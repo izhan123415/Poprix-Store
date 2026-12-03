@@ -1,0 +1,6 @@
+{
+  "name": "POPRIX",
+  "description": "POPRIX — Contemporary luxury high-street fashion storefront, Breakout-inspired product showcase, Shopify-grade checkout, and Owner Dropshipping & Pricing Studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

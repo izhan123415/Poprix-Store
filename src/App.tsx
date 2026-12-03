@@ -1,0 +1,718 @@
+import { useCallback, useEffect, useState } from 'react';
+import { BrandFooter } from './components/BrandFooter';
+import { CartDrawer } from './components/CartDrawer';
+import { CheckoutPage } from './components/CheckoutPage';
+import {
+  CustomerAccountDrawer,
+  type CustomerOrderRecord,
+} from './components/CustomerAccountDrawer';
+import { Navbar, type AppView } from './components/Navbar';
+import { OwnerAuthGate } from './components/OwnerAuthGate';
+import { OwnerDashboard, type OwnerTab } from './components/OwnerDashboard';
+import { ProductDetailPage } from './components/ProductDetailPage';
+import { StorefrontHome } from './components/StorefrontHome';
+import { WishlistDrawer } from './components/WishlistDrawer';
+import type {
+  CartItem,
+  CountryCode,
+  CustomerInfo,
+  FulfillmentStatus,
+  Order,
+  PaymentMethod,
+  Product,
+  ProductCategory,
+  ProductColor,
+  ProductSubCategory,
+  StoreDataPayload,
+  StoreSettings,
+} from './types/store';
+
+const CART_STORAGE_KEY = 'poprix_shopping_bag_v1';
+const COUNTRY_STORAGE_KEY = 'poprix_country_code_v1';
+const WISHLIST_STORAGE_KEY = 'poprix_wishlist_ids_v1';
+const RECENT_ORDERS_KEY = 'poprix_recent_orders_v1';
+
+const FALLBACK_SETTINGS: StoreSettings = {
+  storeName: 'POPRIX',
+  announcementEnabled: true,
+  announcementText: 'Enjoy Free Shipping on All Prepaid Orders! · Use code POPRIX10 for 10% off',
+  currencyCode: 'PKR',
+  currencySymbol: 'Rs. ',
+  freeShippingThreshold: 10000,
+  standardShippingRate: 350,
+  codEnabled: true,
+  promoCode: 'POPRIX10',
+  promoDiscountPercent: 10,
+  heroEyebrow: 'Autumn / Winter 2026',
+  heroTitle: 'Artisanal Collection',
+  heroSubtitle:
+    'Architectural outerwear, heavyweight combed fleece, and court-inspired piqué knitwear crafted for modern daily wear.',
+  heroCtaLabel: 'Explore Collection',
+  accentColor: '#4A3222',
+  ownerEmail: 'izhanali3335@gmail.com',
+  supportEmail: 'support@poprix.com',
+  orderAlertsEnabled: true,
+  newsletterWelcomeEnabled: true,
+  heroSlides: [
+    {
+      id: 'slide_1',
+      title: 'Artisanal Collection',
+      subtitle: 'Architectural Outerwear, Selvedge Denim & Heavyweight Fleece',
+      ctaLabel: 'Shop Collection',
+      image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+      targetFilter: 'All',
+    },
+  ],
+  categoryStripItems: [
+    {
+      label: 'POLOS',
+      subCategory: 'Polos',
+      image: '/src/assets/images/product_polo_emerald_1796288216364.jpg',
+    },
+    {
+      label: 'SHIRTS',
+      subCategory: 'Shirts',
+      image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+    },
+    {
+      label: 'SWEATSHIRTS & HOODIES',
+      subCategory: 'Sweatshirts & Hoodies',
+      image: '/src/assets/images/product_oversized_hoodie_1796288217124.jpg',
+    },
+    {
+      label: 'SWEATERS',
+      subCategory: 'Sweaters',
+      image: '/src/assets/images/product_knit_sweater_1796288219661.jpg',
+    },
+    {
+      label: 'OUTERWEAR',
+      subCategory: 'Outerwear',
+      image: '/src/assets/images/product_jacket_obsidian_1796288217206.jpg',
+    },
+    {
+      label: 'DENIM',
+      subCategory: 'Denim',
+      image: '/src/assets/images/denim_straight_indigo_1796292610560.jpg',
+    },
+  ],
+  sectionImages: {
+    focusBanner: '/src/assets/images/product_jacket_obsidian_1796288217206.jpg',
+    denimBanner: '/src/assets/images/product_denim_cargo_1796288218944.jpg',
+    moodBasics: '/src/assets/images/product_oversized_hoodie_1796288217124.jpg',
+    moodKnits: '/src/assets/images/product_knit_sweater_1796288219661.jpg',
+    footwearBanner: '/src/assets/images/footwear_chelsea_boots_1796292611596.jpg',
+    promoBannerBg: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+    womenSplit: '/src/assets/images/denim_balloon_vintage_1796292611470.jpg',
+    juniorsSplit: '/src/assets/images/product_polo_emerald_1796288216364.jpg',
+  },
+  promoBanner: {
+    enabled: true,
+    headline: 'NEW STYLES AT SPECIAL PRICES',
+    subheadline: 'FLAT 50% & 30% OFF',
+    badgeText: 'LIMITED SEASONAL MARKDOWN',
+  },
+  sectionTitles: {
+    categoriesInFocus: 'Categories in Focus',
+    denimDrop: 'New Denim Drop',
+    denimSubtitle: 'New fits and fresh washes to switch up your rotation.',
+    shopTheMood: 'Shop The Mood',
+    footwear: 'Footwear',
+    mustHaves: 'Must-Haves',
+    community: 'COMMUNITY',
+  },
+  sectionVisibility: {
+    categoryStrip: true,
+    categoriesInFocus: true,
+    denimDrop: true,
+    shopTheMood: true,
+    footwearCapsule: true,
+    mustHaves: true,
+    promoBanner: true,
+    communityGrid: true,
+    genderSplit: true,
+    newsletter: true,
+  },
+};
+
+function isOwnerUrl(): boolean {
+  return (
+    window.location.pathname.toLowerCase().startsWith('/owner') ||
+    window.location.hash.toLowerCase() === '#owner'
+  );
+}
+
+export default function App() {
+  const [storeData, setStoreData] = useState<StoreDataPayload>({
+    products: [],
+    dropshippers: [],
+    orders: [],
+    settings: FALLBACK_SETTINGS,
+    newsletterSubscribers: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<AppView>(() => (isOwnerUrl() ? 'owner' : 'store'));
+  const [ownerInitialTab] = useState<OwnerTab>('overview');
+  // Owner session token stored strictly in React memory (never persisted to Web Storage)
+  const [ownerToken, setOwnerToken] = useState<string | null>(null);
+
+  const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
+  const [activeSubCategory, setActiveSubCategory] = useState<ProductSubCategory | 'All'>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+
+  const [cartOpen, setCartOpen] = useState(false);
+  const [wishlistOpen, setWishlistOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [promoCode, setPromoCode] = useState('');
+
+  const [countryCode, setCountryCode] = useState<CountryCode>(() => {
+    try {
+      const saved = localStorage.getItem(COUNTRY_STORAGE_KEY) as CountryCode | null;
+      return saved || 'PK';
+    } catch {
+      return 'PK';
+    }
+  });
+
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(WISHLIST_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [recentOrders, setRecentOrders] = useState<CustomerOrderRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem(RECENT_ORDERS_KEY);
+      return saved ? (JSON.parse(saved) as CustomerOrderRecord[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as CartItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COUNTRY_STORAGE_KEY, countryCode);
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [countryCode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [wishlistIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(RECENT_ORDERS_KEY, JSON.stringify(recentOrders));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }, [recentOrders]);
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      if (isOwnerUrl()) {
+        setView('owner');
+      } else {
+        setView((prev) => (prev === 'owner' ? 'store' : prev));
+      }
+    };
+    window.addEventListener('popstate', syncFromUrl);
+    window.addEventListener('hashchange', syncFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncFromUrl);
+      window.removeEventListener('hashchange', syncFromUrl);
+    };
+  }, []);
+
+  const fetchPublicStore = useCallback(async () => {
+    try {
+      const res = await fetch('/api/store');
+      if (!res.ok) throw new Error('Failed to load POPRIX store');
+      const payload = (await res.json()) as StoreDataPayload;
+      setStoreData((prev) => ({
+        ...payload,
+        dropshippers: prev.dropshippers,
+        orders: prev.orders,
+        newsletterSubscribers: prev.newsletterSubscribers,
+      }));
+    } catch (err) {
+      console.error('Store bootstrap error:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchOwnerStore = useCallback(async (token: string) => {
+    try {
+      const res = await fetch('/api/owner/store', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        setOwnerToken(null);
+        return;
+      }
+      if (!res.ok) throw new Error('Failed to load POPRIX Owner Studio');
+      const payload = (await res.json()) as StoreDataPayload;
+      setStoreData(payload);
+    } catch (err) {
+      console.error('Owner bootstrap error:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPublicStore();
+  }, [fetchPublicStore]);
+
+  useEffect(() => {
+    if (view === 'owner' && ownerToken) {
+      fetchOwnerStore(ownerToken);
+    }
+  }, [view, ownerToken, fetchOwnerStore]);
+
+  const ownerFetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
+    const res = await fetch(url, {
+      ...init,
+      headers: {
+        ...(init.headers || {}),
+        Authorization: `Bearer ${ownerToken || ''}`,
+      },
+    });
+    if (res.status === 401) {
+      setOwnerToken(null);
+      throw new Error('Owner session expired. Please unlock Studio again.');
+    }
+    return res;
+  };
+
+  const selectedProduct =
+    storeData.products.find((p) => p.id === selectedProductId) || storeData.products[0] || null;
+
+  const wishlistProducts = storeData.products.filter((p) => p.active && wishlistIds.includes(p.id));
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const handleToggleWishlist = (product: Product) => {
+    setWishlistIds((prev) =>
+      prev.includes(product.id) ? prev.filter((id) => id !== product.id) : [...prev, product.id]
+    );
+  };
+
+  const handleNavigateHome = (
+    cat?: ProductCategory | 'All',
+    sub?: ProductSubCategory | 'All'
+  ) => {
+    if (isOwnerUrl()) {
+      window.history.pushState({}, '', '/');
+    }
+    setView('store');
+    if (cat !== undefined) setActiveCategory(cat);
+    if (sub !== undefined) setActiveSubCategory(sub);
+    window.scrollTo(0, 0);
+  };
+
+  const handleSelectProduct = (product: Product) => {
+    setSelectedProductId(product.id);
+    setView('product');
+    window.scrollTo(0, 0);
+  };
+
+  const handleAddToCart = (
+    product: Product,
+    size: string,
+    color: ProductColor,
+    quantity: number,
+    openDrawer = true
+  ) => {
+    setCart((prev) => {
+      const idx = prev.findIndex(
+        (i) => i.productId === product.id && i.size === size && i.colorName === color.name
+      );
+      if (idx > -1) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], quantity: next[idx].quantity + quantity };
+        return next;
+      }
+      return [
+        ...prev,
+        {
+          productId: product.id,
+          sku: product.sku,
+          title: product.title,
+          price: product.price,
+          costPrice: product.costPrice,
+          image: product.image,
+          size,
+          colorName: color.name,
+          colorHex: color.hex,
+          quantity,
+          supplierName: product.supplierName,
+        },
+      ];
+    });
+    if (openDrawer) {
+      setCartOpen(true);
+    }
+  };
+
+  const handleBuyNow = (
+    product: Product,
+    size: string,
+    color: ProductColor,
+    quantity: number
+  ) => {
+    handleAddToCart(product, size, color, quantity, false);
+    setCartOpen(false);
+    setView('checkout');
+    window.scrollTo(0, 0);
+  };
+
+  const handleUpdateQty = (productId: string, size: string, colorName: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item.productId === productId && item.size === size && item.colorName === colorName
+            ? { ...item, quantity: item.quantity + delta }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  const handleRemoveItem = (productId: string, size: string, colorName: string) => {
+    setCart((prev) =>
+      prev.filter(
+        (item) =>
+          !(item.productId === productId && item.size === size && item.colorName === colorName)
+      )
+    );
+  };
+
+  const handlePlaceOrder = async (payload: {
+    customer: CustomerInfo;
+    items: CartItem[];
+    promoCode?: string;
+    paymentMethod: PaymentMethod;
+  }): Promise<Order> => {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Checkout failed.');
+    }
+    const created = data as Order;
+    setRecentOrders((prev) => [
+      {
+        orderNumber: created.orderNumber,
+        createdAt: created.createdAt,
+        totalInStoreCurrency: created.total,
+        status: created.fulfillmentStatus,
+        itemCount: created.items.reduce((acc, i) => acc + i.quantity, 0),
+      },
+      ...prev.slice(0, 9),
+    ]);
+    setCart([]);
+    await fetchPublicStore();
+    return created;
+  };
+
+  const handleSaveProduct = async (product: Partial<Product> & { id?: string }) => {
+    const isEdit = Boolean(product.id);
+    const res = await ownerFetch(isEdit ? `/api/products/${product.id}` : '/api/products', {
+      method: isEdit ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(product),
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Failed to save product.');
+    }
+    if (ownerToken) await fetchOwnerStore(ownerToken);
+  };
+
+  const handleDeleteProduct = async (productId: string) => {
+    const res = await ownerFetch(`/api/products/${productId}`, { method: 'DELETE' });
+    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+  };
+
+  const handleUpdateDropshipper = async (
+    id: string,
+    patch: {
+      status?: 'connected' | 'disconnected';
+      apiKey?: string;
+      markupPercent?: number;
+      autoSyncInventory?: boolean;
+      syncNow?: boolean;
+    }
+  ) => {
+    const res = await ownerFetch(`/api/dropshippers/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+  };
+
+  const handleAddDropshipper = async (payload: {
+    name: string;
+    region: string;
+    specialty: string;
+    apiEndpoint: string;
+    apiKey: string;
+    markupPercent: number;
+    shippingDays: string;
+  }) => {
+    const res = await ownerFetch('/api/dropshippers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+  };
+
+  const handleImportFromDropshipper = async (
+    dropshipperId: string,
+    supplierSku: string,
+    customRetailPrice?: number
+  ) => {
+    const res = await ownerFetch(`/api/dropshippers/${dropshipperId}/import`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ supplierSku, customRetailPrice }),
+    });
+    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+  };
+
+  const handleUpdateOrderStatus = async (
+    orderId: string,
+    fulfillmentStatus: FulfillmentStatus
+  ) => {
+    const res = await ownerFetch(`/api/orders/${orderId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fulfillmentStatus }),
+    });
+    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+  };
+
+  const handleUpdateSettings = async (patch: Partial<StoreSettings>) => {
+    const res = await ownerFetch('/api/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6">
+        <img
+          src="/assets/aistudio/POPRIX_Luxury_Wordmark_4d993311.png"
+          alt="POPRIX"
+          className="h-9 w-auto object-contain mb-4 opacity-90"
+        />
+        <p className="text-xs text-[#6B6B66] tracking-widest">LOADING ATELIER...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1D1511]">
+      {/* Global pixel-accurate alpha knockout filter turning pure white logo paper 100% transparent */}
+      <svg aria-hidden="true" className="absolute w-0 h-0 overflow-hidden pointer-events-none">
+        <defs>
+          <filter id="poprix-alpha-knockout" colorInterpolationFilters="sRGB">
+            <feColorMatrix
+              type="matrix"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -0.85 -0.85 -0.85 2.35 0"
+            />
+          </filter>
+        </defs>
+      </svg>
+      <Navbar
+        settings={storeData.settings}
+        activeView={view}
+        activeCategory={activeCategory}
+        activeSubCategory={activeSubCategory}
+        searchQuery={searchQuery}
+        cartCount={cartCount}
+        wishlistCount={wishlistProducts.length}
+        countryCode={countryCode}
+        onCountryChange={setCountryCode}
+        onNavigateHome={handleNavigateHome}
+        onSearchChange={setSearchQuery}
+        onOpenWishlist={() => setWishlistOpen(true)}
+        onOpenAccount={() => setAccountOpen(true)}
+        onOpenCart={() => setCartOpen(true)}
+      />
+
+      {view === 'store' && (
+        <StorefrontHome
+          products={storeData.products}
+          settings={storeData.settings}
+          activeCategory={activeCategory}
+          activeSubCategory={activeSubCategory}
+          searchQuery={searchQuery}
+          countryCode={countryCode}
+          wishlistIds={wishlistIds}
+          onToggleWishlist={handleToggleWishlist}
+          onSelectCategory={(cat) => {
+            setActiveCategory(cat);
+            setActiveSubCategory('All');
+            window.scrollTo(0, 0);
+          }}
+          onSelectSubCategory={(sub) => {
+            setActiveSubCategory(sub);
+            setActiveCategory('All');
+            window.scrollTo(0, 0);
+          }}
+          onSearchChange={setSearchQuery}
+          onSelectProduct={handleSelectProduct}
+          onAddToCart={handleAddToCart}
+        />
+      )}
+
+      {view === 'product' && selectedProduct && (
+        <ProductDetailPage
+          key={selectedProduct.id}
+          product={selectedProduct}
+          relatedProducts={storeData.products.filter(
+            (p) => p.active && p.id !== selectedProduct.id
+          )}
+          settings={storeData.settings}
+          countryCode={countryCode}
+          wishlisted={wishlistIds.includes(selectedProduct.id)}
+          onToggleWishlist={handleToggleWishlist}
+          onBack={() => handleNavigateHome()}
+          onSelectProduct={handleSelectProduct}
+          onAddToCart={handleAddToCart}
+          onBuyNow={handleBuyNow}
+        />
+      )}
+
+      {(view === 'store' || view === 'product') && (
+        <BrandFooter
+          settings={storeData.settings}
+          countryCode={countryCode}
+          cartCount={cartCount}
+          onCountryChange={setCountryCode}
+          onSelectCategory={(cat) => {
+            handleNavigateHome(cat, 'All');
+          }}
+          onSelectSubCategory={(sub) => {
+            handleNavigateHome('All', sub);
+          }}
+          onOpenCart={() => setCartOpen(true)}
+        />
+      )}
+
+      {view === 'checkout' && (
+        <CheckoutPage
+          items={cart}
+          settings={storeData.settings}
+          countryCode={countryCode}
+          promoCode={promoCode}
+          onPromoCodeChange={setPromoCode}
+          onBackToStore={() => handleNavigateHome('All', 'All')}
+          onPlaceOrder={handlePlaceOrder}
+        />
+      )}
+
+      {view === 'owner' && !ownerToken && (
+        <OwnerAuthGate
+          onAuthenticated={(token) => setOwnerToken(token)}
+          onExitToStore={() => handleNavigateHome('All', 'All')}
+        />
+      )}
+
+      {view === 'owner' && ownerToken && (
+        <OwnerDashboard
+          key={ownerInitialTab}
+          products={storeData.products}
+          dropshippers={storeData.dropshippers}
+          orders={storeData.orders}
+          settings={storeData.settings}
+          newsletterSubscribers={storeData.newsletterSubscribers || []}
+          ownerToken={ownerToken}
+          initialTab={ownerInitialTab}
+          onExitOwner={() => handleNavigateHome('All', 'All')}
+          onLockOwner={() => {
+            setOwnerToken(null);
+            handleNavigateHome('All', 'All');
+          }}
+          onSaveProduct={handleSaveProduct}
+          onDeleteProduct={handleDeleteProduct}
+          onUpdateDropshipper={handleUpdateDropshipper}
+          onAddDropshipper={handleAddDropshipper}
+          onImportFromDropshipper={handleImportFromDropshipper}
+          onUpdateOrderStatus={handleUpdateOrderStatus}
+          onUpdateSettings={handleUpdateSettings}
+        />
+      )}
+
+      <WishlistDrawer
+        open={wishlistOpen}
+        products={wishlistProducts}
+        settings={storeData.settings}
+        countryCode={countryCode}
+        onClose={() => setWishlistOpen(false)}
+        onRemoveWishlist={handleToggleWishlist}
+        onMoveToBag={(product, size, color) => handleAddToCart(product, size, color, 1)}
+        onSelectProduct={handleSelectProduct}
+      />
+
+      <CustomerAccountDrawer
+        open={accountOpen}
+        settings={storeData.settings}
+        countryCode={countryCode}
+        recentOrders={recentOrders}
+        onCountryChange={setCountryCode}
+        onClose={() => setAccountOpen(false)}
+      />
+
+      <CartDrawer
+        open={cartOpen}
+        items={cart}
+        settings={storeData.settings}
+        countryCode={countryCode}
+        promoCode={promoCode}
+        onPromoCodeChange={setPromoCode}
+        onClose={() => setCartOpen(false)}
+        onUpdateQty={handleUpdateQty}
+        onRemoveItem={handleRemoveItem}
+        onCheckout={() => {
+          setCartOpen(false);
+          setView('checkout');
+          window.scrollTo(0, 0);
+        }}
+      />
+    </div>
+  );
+}

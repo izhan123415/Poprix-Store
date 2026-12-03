@@ -1,0 +1,241 @@
+export type ProductCategory = 'New Arrivals' | 'Men' | 'Women' | 'Juniors' | 'Accessories';
+
+export type ProductSubCategory =
+  | 'T-Shirts'
+  | 'Polos'
+  | 'Shirts'
+  | 'Sweatshirts & Hoodies'
+  | 'Sweaters'
+  | 'Outerwear'
+  | 'Denim'
+  | 'Trousers'
+  | 'Footwear'
+  | 'Accessories';
+
+export type ProductGender = 'MEN' | 'WOMEN' | 'JUNIORS' | 'UNISEX';
+
+export type SupportedCurrency = 'PKR' | 'USD' | 'GBP' | 'AED' | 'SAR' | 'CAD';
+
+export type CountryCode = 'PK' | 'US' | 'GB' | 'AE' | 'SA' | 'CA';
+
+export interface CountryOption {
+  code: CountryCode;
+  name: string;
+  currencyCode: SupportedCurrency;
+  currencySymbol: string;
+  rateFromPKR: number;
+}
+
+export interface ProductColor {
+  name: string;
+  hex: string;
+  stock: number;
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  sku: string;
+  title: string;
+  subtitle: string;
+  category: ProductCategory;
+  subCategory?: ProductSubCategory;
+  gender?: ProductGender;
+  collection: string;
+  price: number;
+  compareAtPrice?: number;
+  costPrice: number;
+  description: string;
+  fabric: string;
+  fit: string;
+  modelInfo: string;
+  careInstructions: string[];
+  sizes: string[];
+  colors: ProductColor[];
+  stockBySize: Record<string, number>;
+  image: string;
+  galleryImages?: string[];
+  badgeText?: string;
+  featured: boolean;
+  active: boolean;
+  dropshipperId?: string;
+  supplierName?: string;
+  supplierSku?: string;
+  createdAt: string;
+}
+
+export interface DropshipperCatalogItem {
+  supplierSku: string;
+  title: string;
+  category: ProductCategory;
+  subCategory?: ProductSubCategory;
+  gender?: ProductGender;
+  collection: string;
+  supplierCost: number;
+  suggestedRetail: number;
+  fabric: string;
+  fit: string;
+  sizes: string[];
+  colors: ProductColor[];
+  image: string;
+  stockAvailable: number;
+}
+
+export interface DropshipperProvider {
+  id: string;
+  name: string;
+  region: string;
+  specialty: string;
+  status: 'connected' | 'disconnected';
+  apiEndpoint: string;
+  apiKeyMasked: string;
+  markupPercent: number;
+  autoSyncInventory: boolean;
+  shippingDays: string;
+  lastSyncedAt: string | null;
+  catalogFeed: DropshipperCatalogItem[];
+}
+
+export interface CartItem {
+  productId: string;
+  sku: string;
+  title: string;
+  price: number;
+  costPrice: number;
+  image: string;
+  size: string;
+  colorName: string;
+  colorHex: string;
+  quantity: number;
+  supplierName?: string;
+}
+
+export interface CustomerInfo {
+  fullName: string;
+  email: string;
+  phone: string;
+  address: string;
+  city: string;
+  postalCode: string;
+  country: string;
+}
+
+export type PaymentMethod = 'cod' | 'card' | 'wallet';
+export type FulfillmentStatus =
+  | 'pending'
+  | 'processing'
+  | 'sent_to_dropshipper'
+  | 'in_transit'
+  | 'delivered';
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  createdAt: string;
+  customer: CustomerInfo;
+  items: CartItem[];
+  subtotal: number;
+  shippingFee: number;
+  discountCode?: string;
+  discountAmount: number;
+  total: number;
+  totalCost: number;
+  grossProfit: number;
+  paymentMethod: PaymentMethod;
+  paymentStatus: 'paid' | 'pending_cod';
+  fulfillmentStatus: FulfillmentStatus;
+}
+
+export interface HeroSlide {
+  id: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  image: string;
+  targetFilter?: string;
+}
+
+export interface CategoryStripItem {
+  label: string;
+  subCategory: ProductSubCategory;
+  image: string;
+}
+
+export interface SectionImages {
+  focusBanner: string;
+  denimBanner: string;
+  moodBasics: string;
+  moodKnits: string;
+  footwearBanner: string;
+  promoBannerBg: string;
+  womenSplit: string;
+  juniorsSplit: string;
+}
+
+export interface StoreSectionVisibility {
+  categoryStrip: boolean;
+  categoriesInFocus: boolean;
+  denimDrop: boolean;
+  shopTheMood: boolean;
+  footwearCapsule: boolean;
+  mustHaves: boolean;
+  promoBanner: boolean;
+  communityGrid: boolean;
+  genderSplit: boolean;
+  newsletter: boolean;
+}
+
+export interface StoreSettings {
+  storeName: string;
+  announcementEnabled: boolean;
+  announcementText: string;
+  currencyCode: SupportedCurrency;
+  currencySymbol: string;
+  freeShippingThreshold: number;
+  standardShippingRate: number;
+  codEnabled: boolean;
+  promoCode: string;
+  promoDiscountPercent: number;
+  heroEyebrow: string;
+  heroTitle: string;
+  heroSubtitle: string;
+  heroCtaLabel: string;
+  accentColor: '#4A3222' | '#5C4033' | '#104934' | '#111111';
+  ownerEmail: string;
+  supportEmail: string;
+  orderAlertsEnabled: boolean;
+  newsletterWelcomeEnabled: boolean;
+  heroSlides: HeroSlide[];
+  categoryStripItems: CategoryStripItem[];
+  sectionImages: SectionImages;
+  promoBanner: {
+    enabled: boolean;
+    headline: string;
+    subheadline: string;
+    badgeText: string;
+  };
+  sectionTitles: {
+    categoriesInFocus: string;
+    denimDrop: string;
+    denimSubtitle: string;
+    shopTheMood: string;
+    footwear: string;
+    mustHaves: string;
+    community: string;
+  };
+  sectionVisibility: StoreSectionVisibility;
+}
+
+export interface StoreDataPayload {
+  products: Product[];
+  dropshippers: DropshipperProvider[];
+  orders: Order[];
+  settings: StoreSettings;
+  newsletterSubscribers?: string[];
+}
+
+export interface OwnerAuthStatus {
+  source: 'env' | 'claimed' | 'unclaimed';
+  authenticated: boolean;
+  ownerEmail: string;
+}
