@@ -160,7 +160,7 @@ test('validateNewsletterEmail validates standard email strings', () => {
   assert.equal(validateNewsletterEmail('invalid-email'), false);
 });
 
-test('filterCatalogProducts filters by subCategory, gender, search query, and sort order', () => {
+test('filterCatalogProducts filters by subCategory, gender, clothing, sale, search query, and sort order', () => {
   const sampleCatalog = [
     {
       active: true,
@@ -172,6 +172,7 @@ test('filterCatalogProducts filters by subCategory, gender, search query, and so
       subCategory: 'Denim',
       gender: 'MEN',
       price: 6990,
+      compareAtPrice: 8490,
     },
     {
       active: true,
@@ -198,6 +199,8 @@ test('filterCatalogProducts filters by subCategory, gender, search query, and so
   ];
 
   assert.equal(filterCatalogProducts(sampleCatalog, { subCategory: 'Denim' }).length, 1);
+  assert.equal(filterCatalogProducts(sampleCatalog, { category: 'Clothing' }).length, 1);
+  assert.equal(filterCatalogProducts(sampleCatalog, { category: 'Sale' }).length, 1);
   assert.equal(filterCatalogProducts(sampleCatalog, { query: 'chelsea' }).length, 1);
   const sorted = filterCatalogProducts(sampleCatalog, { sortBy: 'price-desc' });
   assert.equal(sorted[0].sku, 'PRX-FT-1');

@@ -20,9 +20,9 @@ import type {
   Order,
   PaymentMethod,
   Product,
-  ProductCategory,
   ProductColor,
   ProductSubCategory,
+  StoreCategoryFilter,
   StoreDataPayload,
   StoreSettings,
 } from './types/store';
@@ -44,11 +44,11 @@ const FALLBACK_SETTINGS: StoreSettings = {
   promoCode: 'POPRIX10',
   promoDiscountPercent: 10,
   heroEyebrow: 'Autumn / Winter 2026',
-  heroTitle: 'Artisanal Collection',
+  heroTitle: 'Artisanal Tailoring',
   heroSubtitle:
-    'Architectural outerwear, heavyweight combed fleece, and court-inspired piqué knitwear crafted for modern daily wear.',
-  heroCtaLabel: 'Explore Collection',
-  accentColor: '#4A3222',
+    'Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.',
+  heroCtaLabel: 'SHOP NOW',
+  accentColor: '#252720',
   ownerEmail: 'izhanali3335@gmail.com',
   supportEmail: 'support@poprix.com',
   orderAlertsEnabled: true,
@@ -56,43 +56,47 @@ const FALLBACK_SETTINGS: StoreSettings = {
   heroSlides: [
     {
       id: 'slide_1',
-      title: 'Artisanal Collection',
-      subtitle: 'Architectural Outerwear, Selvedge Denim & Heavyweight Fleece',
-      ctaLabel: 'Shop Collection',
+      title: 'Artisanal Tailoring',
+      subtitle: 'Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.',
+      ctaLabel: 'SHOP NOW',
       image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
       targetFilter: 'All',
     },
   ],
   categoryStripItems: [
     {
-      label: 'POLOS',
+      label: "Men's Collection",
       subCategory: 'Polos',
+      targetCategory: 'Men',
       image: '/src/assets/images/product_polo_emerald_1796288216364.jpg',
     },
     {
-      label: 'SHIRTS',
+      label: "Women's Collection",
+      subCategory: 'Sweaters',
+      targetCategory: 'Women',
+      image: '/src/assets/images/product_knit_sweater_1796288219661.jpg',
+    },
+    {
+      label: 'New Arrivals',
       subCategory: 'Shirts',
+      targetCategory: 'New Arrivals',
       image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
     },
     {
-      label: 'SWEATSHIRTS & HOODIES',
+      label: 'Casual Wear',
       subCategory: 'Sweatshirts & Hoodies',
       image: '/src/assets/images/product_oversized_hoodie_1796288217124.jpg',
     },
     {
-      label: 'SWEATERS',
-      subCategory: 'Sweaters',
-      image: '/src/assets/images/product_knit_sweater_1796288219661.jpg',
-    },
-    {
-      label: 'OUTERWEAR',
+      label: 'Winter Collection',
       subCategory: 'Outerwear',
       image: '/src/assets/images/product_jacket_obsidian_1796288217206.jpg',
     },
     {
-      label: 'DENIM',
-      subCategory: 'Denim',
-      image: '/src/assets/images/denim_straight_indigo_1796292610560.jpg',
+      label: 'Accessories',
+      subCategory: 'Accessories',
+      targetCategory: 'Accessories',
+      image: '/src/assets/images/footwear_chelsea_boots_1796292611596.jpg',
     },
   ],
   sectionImages: {
@@ -155,7 +159,7 @@ export default function App() {
   // Owner session token stored strictly in React memory (never persisted to Web Storage)
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
 
-  const [activeCategory, setActiveCategory] = useState<ProductCategory | 'All'>('All');
+  const [activeCategory, setActiveCategory] = useState<StoreCategoryFilter>('All');
   const [activeSubCategory, setActiveSubCategory] = useState<ProductSubCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
@@ -322,7 +326,7 @@ export default function App() {
   };
 
   const handleNavigateHome = (
-    cat?: ProductCategory | 'All',
+    cat?: StoreCategoryFilter,
     sub?: ProductSubCategory | 'All'
   ) => {
     if (isOwnerUrl()) {
@@ -532,19 +536,19 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F7F5F0] flex flex-col items-center justify-center p-6">
         <img
           src="/assets/aistudio/POPRIX_Luxury_Wordmark_4d993311.png"
           alt="POPRIX"
           className="h-9 w-auto object-contain mb-4 opacity-90"
         />
-        <p className="text-xs text-[#6B6B66] tracking-widest">LOADING ATELIER...</p>
+        <p className="text-xs text-[#77736C] tracking-widest">LOADING ATELIER...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1D1511]">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#252720]">
       {/* Global pixel-accurate alpha knockout filter turning pure white logo paper 100% transparent */}
       <svg aria-hidden="true" className="absolute w-0 h-0 overflow-hidden pointer-events-none">
         <defs>

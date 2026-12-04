@@ -10,6 +10,7 @@ interface ProductCardProps {
   countryCode: CountryCode;
   wishlisted?: boolean;
   dark?: boolean;
+  labelOverride?: string;
   onToggleWishlist?: (product: Product) => void;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (
@@ -26,6 +27,7 @@ export function ProductCard({
   countryCode,
   wishlisted = false,
   dark = false,
+  labelOverride,
   onToggleWishlist,
   onSelectProduct,
   onAddToCart,
@@ -46,47 +48,61 @@ export function ProductCard({
       )
     : 0;
 
-  const accent = settings.accentColor || '#4A3222';
+  const hoverImage =
+    product.galleryImages?.find((img) => img && img !== product.image) || null;
+  const topLabel =
+    labelOverride ||
+    (hasDiscount ? `-${discountPct}%` : product.badgeText || (product.category === 'New Arrivals' ? 'New Arrival' : ''));
 
   return (
     <article className="group flex flex-col">
-      {/* Studio Tall Portrait Frame */}
+      {/* Editorial Tall Portrait Image Frame with Smooth Hover Image Transition */}
       <div
-        className={`relative aspect-[3/4] overflow-hidden border transition-colors ${
+        className={`relative aspect-[3/4] overflow-hidden border transition-colors duration-300 ${
           dark
-            ? 'bg-[#221914] border-white/15 group-hover:border-white/40'
-            : 'bg-[#F1ECE4] border-[#E6DFD5] group-hover:border-[#8C6D53]'
+            ? 'bg-[#252720] border-[#E6E0D6]/20 group-hover:border-[#A58B65]'
+            : 'bg-[#FFFFFF] border-[#E6E0D6] group-hover:border-[#A58B65]'
         }`}
       >
         <button
           type="button"
           onClick={() => onSelectProduct(product)}
           aria-label={`View ${product.title}`}
-          className="block w-full h-full text-left cursor-pointer"
+          className="relative block w-full h-full text-left cursor-pointer overflow-hidden"
         >
           <StudioProductMedia
             src={product.image}
             alt={product.title}
             tintHex={selectedColor.hex}
             dark={dark}
-            className="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            className="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
+          {hoverImage && (
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-out pointer-events-none">
+              <StudioProductMedia
+                src={hoverImage}
+                alt={`${product.title} alternate view`}
+                dark={dark}
+                className="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+              />
+            </div>
+          )}
         </button>
 
-        {/* Top-Left Editorial Tag (Season / Savings) */}
-        {(product.badgeText || hasDiscount) && (
+        {/* Minimal Editorial Tag (New Arrival / Savings) */}
+        {topLabel && (
           <div
-            className={`absolute top-2.5 left-2.5 px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] uppercase border ${
+            className={`absolute top-3 left-3 px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] uppercase border ${
               dark
-                ? 'bg-[#140F0C]/90 text-white border-white/20'
-                : 'bg-[#FAF7F2]/95 text-[#4A3222] border-[#DFD5C7]'
+                ? 'bg-[#22231F]/90 text-[#F7F5F0] border-[#E6E0D6]/20'
+                : 'bg-[#FFFFFF]/95 text-[#252720] border-[#E6E0D6]'
             }`}
           >
-            {hasDiscount ? `-${discountPct}%` : product.badgeText}
+            {topLabel}
           </div>
         )}
 
-        {/* Top-Right Wishlist Favorite Icon */}
+        {/* Wishlist Icon */}
         {onToggleWishlist && (
           <button
             type="button"
@@ -99,21 +115,20 @@ export function ProductCard({
                 ? `Remove ${product.title} from favorites`
                 : `Save ${product.title} to favorites`
             }
-            className={`absolute top-2.5 right-2.5 w-8 h-8 flex items-center justify-center border transition-colors cursor-pointer ${
+            className={`absolute top-3 right-3 w-8 h-8 flex items-center justify-center border transition-colors cursor-pointer ${
               wishlisted
-                ? 'text-white border-[#4A3222]'
+                ? 'bg-[#252720] text-[#FFFFFF] border-[#252720]'
                 : dark
-                ? 'bg-[#140F0C]/85 text-[#FAF7F2] border-white/20 hover:bg-black'
-                : 'bg-[#FAF7F2]/90 text-[#1D1511] border-[#DFD5C7] hover:bg-white'
+                ? 'bg-[#22231F]/85 text-[#F7F5F0] border-[#E6E0D6]/20 hover:bg-[#252720]'
+                : 'bg-[#FFFFFF]/90 text-[#252720] border-[#E6E0D6] hover:border-[#252720]'
             }`}
-            style={wishlisted ? { backgroundColor: accent } : undefined}
           >
-            <Heart className={`w-3.5 h-3.5 ${wishlisted ? 'fill-white' : ''}`} />
+            <Heart className={`w-3.5 h-3.5 ${wishlisted ? 'fill-[#FFFFFF]' : ''}`} strokeWidth={1.65} />
           </button>
         )}
 
-        {/* Quick-Add Size + Bag Tray */}
-        <div className="absolute inset-x-2.5 bottom-2.5 bg-[#FAF7F2]/95 backdrop-blur-sm border border-[#DDD3C5] p-2 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 focus-within:opacity-100 focus-within:translate-y-0 transition-all duration-200 shadow-lg">
+        {/* Quick-Add Size & Bag Overlay */}
+        <div className="absolute inset-x-2.5 bottom-2.5 bg-[#FFFFFF]/95 backdrop-blur-md border border-[#E6E0D6] p-2 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 focus-within:opacity-100 focus-within:translate-y-0 transition-all duration-300 shadow-sm">
           <div className="flex items-center justify-between gap-1 mb-1.5 overflow-x-auto">
             {product.sizes.slice(0, 5).map((sz) => {
               const inStock = (product.stockBySize[sz] ?? 0) > 0;
@@ -124,12 +139,12 @@ export function ProductCard({
                   type="button"
                   disabled={!inStock}
                   onClick={() => setQuickSize(sz)}
-                  className={`flex-1 py-1 text-[10px] font-semibold transition-colors ${
+                  className={`flex-1 py-1 text-[10px] font-medium transition-colors ${
                     !inStock
-                      ? 'text-[#B5ABA0] line-through cursor-not-allowed'
+                      ? 'text-[#77736C]/45 line-through cursor-not-allowed'
                       : active
-                      ? 'bg-[#4A3222] text-white cursor-pointer'
-                      : 'text-[#1D1511] hover:bg-[#EAE3D8] cursor-pointer'
+                      ? 'bg-[#252720] text-[#FFFFFF] cursor-pointer'
+                      : 'text-[#252720] hover:bg-[#F7F5F0] cursor-pointer'
                   }`}
                 >
                   {sz}
@@ -140,28 +155,27 @@ export function ProductCard({
           <button
             type="button"
             onClick={() => onAddToCart(product, quickSize, selectedColor, 1)}
-            className="w-full py-1.5 text-white text-[10px] font-semibold tracking-[0.14em] uppercase hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 cursor-pointer"
-            style={{ backgroundColor: accent }}
+            className="w-full py-2 bg-[#252720] text-[#FFFFFF] text-[10px] font-semibold tracking-[0.14em] uppercase hover:bg-[#22231F] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <ShoppingBag className="w-3 h-3" />
-            <span>Add to Bag</span>
+            <ShoppingBag className="w-3 h-3" strokeWidth={1.75} />
+            <span>Quick Add</span>
           </button>
         </div>
       </div>
 
-      {/* Rich Editorial Product Metadata */}
-      <div className="pt-3 flex flex-col flex-1">
-        <div className="flex items-center justify-between gap-2 mb-0.5">
+      {/* Clean Editorial Product Details */}
+      <div className="pt-3.5 flex flex-col flex-1">
+        <div className="flex items-center justify-between gap-2 mb-1">
           <span
-            className={`text-[9px] font-semibold tracking-[0.16em] uppercase truncate ${
-              dark ? 'text-white/70' : 'text-[#7B5A44]'
+            className={`text-[10px] font-medium tracking-[0.14em] uppercase truncate ${
+              dark ? 'text-[#A58B65]' : 'text-[#A58B65]'
             }`}
           >
             {product.collection}
           </span>
           <span
-            className={`text-[9px] font-mono uppercase shrink-0 ${
-              dark ? 'text-white/45' : 'text-[#8C7E71]'
+            className={`text-[10px] uppercase tracking-wider shrink-0 ${
+              dark ? 'text-[#F7F5F0]/55' : 'text-[#77736C]'
             }`}
           >
             {product.subCategory || product.category}
@@ -171,29 +185,25 @@ export function ProductCard({
         <button
           type="button"
           onClick={() => onSelectProduct(product)}
-          className={`text-left text-xs font-semibold tracking-wide uppercase hover:underline underline-offset-4 line-clamp-1 cursor-pointer ${
-            dark ? 'text-[#FAF7F2]' : 'text-[#1D1511]'
+          className={`text-left text-[13px] font-medium tracking-wide hover:underline underline-offset-4 line-clamp-1 cursor-pointer ${
+            dark ? 'text-[#F7F5F0]' : 'text-[#252720]'
           }`}
         >
           {product.title}
         </button>
 
-        <p
-          className={`text-[10px] tracking-wider uppercase mt-0.5 line-clamp-1 ${
-            dark ? 'text-white/55' : 'text-[#7A6B5D]'
-          }`}
-        >
-          {product.subtitle}
-        </p>
-
         <div className="flex items-baseline gap-2 mt-1.5 tabular-nums">
-          <span className={`text-xs font-bold ${dark ? 'text-white' : 'text-[#1D1511]'}`}>
+          <span
+            className={`text-[13px] font-semibold ${
+              dark ? 'text-[#FFFFFF]' : 'text-[#252720]'
+            }`}
+          >
             {formatDisplayPrice(product.price, settings.currencyCode, countryCode)}
           </span>
           {hasDiscount && (
             <span
-              className={`text-[11px] line-through ${
-                dark ? 'text-white/40' : 'text-[#9A8B7D]'
+              className={`text-xs line-through ${
+                dark ? 'text-[#F7F5F0]/45' : 'text-[#77736C]'
               }`}
             >
               {formatDisplayPrice(product.compareAtPrice!, settings.currencyCode, countryCode)}
@@ -201,8 +211,8 @@ export function ProductCard({
           )}
         </div>
 
-        {/* Square Color Swatches + Active Shade Name */}
-        <div className="flex items-center gap-2 mt-2" aria-label="Color variants">
+        {/* Available Color Swatches */}
+        <div className="flex items-center gap-2 mt-2" aria-label="Color options">
           <div className="flex items-center gap-1.5">
             {product.colors.slice(0, 4).map((color) => {
               const active = selectedColor.name === color.name;
@@ -213,14 +223,14 @@ export function ProductCard({
                   title={color.name}
                   aria-label={`Select color ${color.name}`}
                   onClick={() => setSelectedColor(color)}
-                  className={`w-2.5 h-2.5 border transition-all cursor-pointer ${
+                  className={`w-3 h-3 border transition-all cursor-pointer ${
                     active
                       ? dark
-                        ? 'ring-1 ring-offset-1 ring-offset-[#19120E] ring-white border-white'
-                        : 'ring-1 ring-offset-1 ring-offset-[#FAF7F2] ring-[#4A3222] border-[#4A3222]'
+                        ? 'ring-1 ring-offset-1 ring-offset-[#22231F] ring-[#A58B65] border-[#FFFFFF]'
+                        : 'ring-1 ring-offset-1 ring-offset-[#F7F5F0] ring-[#252720] border-[#252720]'
                       : dark
-                      ? 'border-white/30'
-                      : 'border-black/25'
+                      ? 'border-[#E6E0D6]/35'
+                      : 'border-[#E6E0D6]'
                   }`}
                   style={{ backgroundColor: color.hex }}
                 />
@@ -228,8 +238,8 @@ export function ProductCard({
             })}
           </div>
           <span
-            className={`text-[10px] truncate ${
-              dark ? 'text-white/50' : 'text-[#847567]'
+            className={`text-[11px] truncate ${
+              dark ? 'text-[#F7F5F0]/60' : 'text-[#77736C]'
             }`}
           >
             {selectedColor.name}

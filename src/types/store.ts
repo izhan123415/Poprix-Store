@@ -1,4 +1,5 @@
 export type ProductCategory = 'New Arrivals' | 'Men' | 'Women' | 'Juniors' | 'Accessories';
+export type StoreCategoryFilter = ProductCategory | 'All' | 'Clothing' | 'Sale';
 
 export type ProductSubCategory =
   | 'T-Shirts'
@@ -158,6 +159,7 @@ export interface HeroSlide {
 export interface CategoryStripItem {
   label: string;
   subCategory: ProductSubCategory;
+  targetCategory?: StoreCategoryFilter;
   image: string;
 }
 
@@ -200,7 +202,7 @@ export interface StoreSettings {
   heroTitle: string;
   heroSubtitle: string;
   heroCtaLabel: string;
-  accentColor: '#4A3222' | '#5C4033' | '#104934' | '#111111';
+  accentColor: '#252720' | '#4A3222' | '#5C4033' | '#104934' | '#111111';
   ownerEmail: string;
   supportEmail: string;
   orderAlertsEnabled: boolean;

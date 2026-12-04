@@ -717,6 +717,7 @@ export function OwnerDashboard({
                 </div>
                 <div className="flex flex-wrap gap-3">
                   {[
+                    { hex: '#252720' as const, label: 'Atelier Charcoal' },
                     { hex: '#4A3222' as const, label: 'Smoked Walnut Wood' },
                     { hex: '#5C4033' as const, label: 'Atelier Espresso' },
                     { hex: '#104934' as const, label: 'Forest Emerald' },

@@ -218,19 +218,32 @@ export function filterCatalogProducts<
     subCategory?: string;
     gender?: string;
     price: number;
+    compareAtPrice?: number;
   }
 >(products: T[], filters: CatalogFilterInput): T[] {
   let result = products.filter((p) => p.active);
 
   if (filters.category && filters.category !== 'All') {
     const targetCat = filters.category.toLowerCase();
-    result = result.filter(
-      (p) =>
-        p.category.toLowerCase() === targetCat ||
-        (p.gender && p.gender.toLowerCase() === targetCat) ||
-        (targetCat === 'men' && p.gender === 'UNISEX') ||
-        (targetCat === 'women' && p.gender === 'UNISEX')
-    );
+    if (targetCat === 'sale') {
+      result = result.filter(
+        (p) => Boolean(p.compareAtPrice) && (p.compareAtPrice ?? 0) > p.price
+      );
+    } else if (targetCat === 'clothing') {
+      result = result.filter(
+        (p) =>
+          p.category.toLowerCase() !== 'accessories' &&
+          !['accessories', 'footwear'].includes((p.subCategory || '').toLowerCase())
+      );
+    } else {
+      result = result.filter(
+        (p) =>
+          p.category.toLowerCase() === targetCat ||
+          (p.gender && p.gender.toLowerCase() === targetCat) ||
+          (targetCat === 'men' && p.gender === 'UNISEX') ||
+          (targetCat === 'women' && p.gender === 'UNISEX')
+      );
+    }
   }
 
   if (filters.subCategory && filters.subCategory !== 'All') {
