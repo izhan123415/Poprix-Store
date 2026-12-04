@@ -240,4 +240,5 @@ export interface OwnerAuthStatus {
   source: 'env' | 'claimed' | 'unclaimed';
   authenticated: boolean;
   ownerEmail: string;
+  storageMode?: 'persistent' | 'ephemeral';
 }

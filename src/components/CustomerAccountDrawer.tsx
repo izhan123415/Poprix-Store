@@ -44,7 +44,10 @@ export function CustomerAccountDrawer({
         <div className="px-6 py-4 border-b border-[#E6E0D6] bg-[#FFFFFF] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <User className="w-4 h-4 text-[#252720]" strokeWidth={1.75} />
-            <h2 className="text-base font-medium text-[#252720]">
+            <h2
+              className="text-base font-semibold text-[#252720]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
               Client Preferences &amp; Orders
             </h2>
           </div>
@@ -140,7 +143,7 @@ export function CustomerAccountDrawer({
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-[#A58B65] shrink-0 mt-0.5" />
               <p>
-                <strong className="text-[#252720]">POPRIX Client Guarantee:</strong> Cash on Delivery
+                <strong className="text-[#252720]">AVOR Client Guarantee:</strong> Cash on Delivery
                 &amp; Express Courier with 7-day unworn exchange protection.
               </p>
             </div>

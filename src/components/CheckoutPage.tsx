@@ -284,7 +284,7 @@ export function CheckoutPage({
                 Express Checkout
               </h1>
               <p className="text-xs text-[#77736C]">
-                Encrypted POPRIX checkout with nationwide Cash on Delivery and instant card billing.
+                Encrypted AVOR checkout with nationwide Cash on Delivery and instant card billing.
               </p>
             </div>
 

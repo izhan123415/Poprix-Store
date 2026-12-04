@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   DropshipperProvider,
@@ -8,23 +9,71 @@ import type {
   StoreSettings,
 } from '../src/types/store';
 
-const DB_DIR = path.resolve(process.cwd(), 'data');
-const DB_FILE = path.join(DB_DIR, 'poprix-db.json');
+export interface StoragePaths {
+  dbDir: string;
+  dbFile: string;
+  uploadDir: string;
+  isEphemeral: boolean;
+}
+
+function isDirWritable(dir: string): boolean {
+  try {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const probe = path.join(dir, `.probe-${process.pid}`);
+    fs.writeFileSync(probe, 'ok', 'utf8');
+    fs.unlinkSync(probe);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getStoragePaths(): StoragePaths {
+  const preferTmp = process.env.VERCEL === '1' || process.env.VERCEL_ENV !== undefined;
+  const localDir = path.resolve(process.cwd(), 'data');
+  if (!preferTmp && isDirWritable(localDir)) {
+    const uploadDir = path.join(localDir, 'uploads');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    return {
+      dbDir: localDir,
+      dbFile: path.join(localDir, 'avor-db.json'),
+      uploadDir,
+      isEphemeral: false,
+    };
+  }
+  const tmpBase = path.join(os.tmpdir(), 'avor-data');
+  const tmpUpload = path.join(tmpBase, 'uploads');
+  try {
+    fs.mkdirSync(tmpUpload, { recursive: true });
+  } catch {
+    // Ignore if tmpdir creation fails; readStoreData falls back to seed in memory
+  }
+  return {
+    dbDir: tmpBase,
+    dbFile: path.join(tmpBase, 'avor-db.json'),
+    uploadDir: tmpUpload,
+    isEphemeral: true,
+  };
+}
 
 export interface PersistedStoreRecord extends StoreDataPayload {
   ownerAuthHash?: string;
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
-  storeName: 'POPRIX',
+  storeName: 'AVOR',
   announcementEnabled: true,
-  announcementText: 'Complimentary Express Shipping on Prepaid Orders · Code POPRIX10 for 10% Off',
+  announcementText: 'Complimentary Express Shipping on Prepaid Orders · Code AVOR10 for 10% Off',
   currencyCode: 'PKR',
   currencySymbol: 'Rs. ',
   freeShippingThreshold: 10000,
   standardShippingRate: 350,
   codEnabled: true,
-  promoCode: 'POPRIX10',
+  promoCode: 'AVOR10',
   promoDiscountPercent: 10,
   heroEyebrow: 'Autumn / Winter 2026',
   heroTitle: 'Artisanal Tailoring',
@@ -33,7 +82,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   heroCtaLabel: 'SHOP NOW',
   accentColor: '#252720',
   ownerEmail: 'izhanali3335@gmail.com',
-  supportEmail: 'support@poprix.store',
+  supportEmail: 'support@avor.store',
   orderAlertsEnabled: true,
   newsletterWelcomeEnabled: true,
   heroSlides: [
@@ -133,7 +182,7 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: 'prod_jacket_03',
     slug: 'suede-overlay-jacket',
-    sku: 'PRX-OW-301',
+    sku: 'AVR-OW-301',
     title: 'SUEDE OVERLAY JACKET',
     subtitle: 'RELAXED FIT | MEN',
     category: 'Men',
@@ -177,7 +226,7 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: 'prod_overshirt_06',
     slug: 'textured-wool-shacket',
-    sku: 'PRX-OW-601',
+    sku: 'AVR-OW-601',
     title: 'TEXTURED WOOL SHACKET',
     subtitle: 'RELAXED FIT | MEN',
     category: 'Men',
@@ -211,13 +260,13 @@ export const SEED_PRODUCTS: Product[] = [
     ],
     featured: true,
     active: true,
-    supplierName: 'POPRIX Atelier Direct',
+    supplierName: 'AVOR Atelier Direct',
     createdAt: '2026-11-26T10:00:00.000Z',
   },
   {
     id: 'prod_jacket_faux_07',
     slug: 'faux-fur-collared-bomber',
-    sku: 'PRX-OW-318',
+    sku: 'AVR-OW-318',
     title: 'FAUX-FUR COLLARED BOMBER',
     subtitle: 'RELAXED FIT | WOMEN',
     category: 'Women',
@@ -252,13 +301,13 @@ export const SEED_PRODUCTS: Product[] = [
     badgeText: 'New',
     featured: true,
     active: true,
-    supplierName: 'POPRIX Atelier Direct',
+    supplierName: 'AVOR Atelier Direct',
     createdAt: '2026-11-27T10:00:00.000Z',
   },
   {
     id: 'prod_hoodie_02',
     slug: 'heavyweight-boxy-fleece-hoodie',
-    sku: 'PRX-HD-209',
+    sku: 'AVR-HD-209',
     title: 'HEAVYWEIGHT BOXY FLEECE HOODIE',
     subtitle: 'BOXY FIT | UNISEX',
     category: 'New Arrivals',
@@ -294,13 +343,13 @@ export const SEED_PRODUCTS: Product[] = [
     badgeText: 'Best Seller',
     featured: true,
     active: true,
-    supplierName: 'POPRIX Atelier Direct',
+    supplierName: 'AVOR Atelier Direct',
     createdAt: '2026-11-20T10:00:00.000Z',
   },
   {
     id: 'prod_knit_05',
     slug: 'merino-ribbed-crewneck-knit',
-    sku: 'PRX-KN-518',
+    sku: 'AVR-KN-518',
     title: 'MERINO RIBBED CREWNECK KNIT',
     subtitle: 'RELAXED FIT | WOMEN',
     category: 'Women',
@@ -344,7 +393,7 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: 'prod_polo_01',
     slug: 'heritage-pique-knit-polo',
-    sku: 'PRX-PL-104',
+    sku: 'AVR-PL-104',
     title: 'HERITAGE PIQUÉ KNIT POLO',
     subtitle: 'TAILORED FIT | MEN',
     category: 'Men',
@@ -380,13 +429,13 @@ export const SEED_PRODUCTS: Product[] = [
     badgeText: 'Signature Drop',
     featured: true,
     active: true,
-    supplierName: 'POPRIX Atelier Direct',
+    supplierName: 'AVOR Atelier Direct',
     createdAt: '2026-11-18T10:00:00.000Z',
   },
   {
     id: 'prod_denim_04',
     slug: 'baggy-fit-utility-jeans',
-    sku: 'PRX-DN-405',
+    sku: 'AVR-DN-405',
     title: 'BAGGY FIT JEANS',
     subtitle: 'BAGGY FIT | MEN',
     category: 'New Arrivals',
@@ -420,13 +469,13 @@ export const SEED_PRODUCTS: Product[] = [
     ],
     featured: true,
     active: true,
-    supplierName: 'POPRIX Atelier Direct',
+    supplierName: 'AVOR Atelier Direct',
     createdAt: '2026-11-24T10:00:00.000Z',
   },
   {
     id: 'prod_denim_straight',
     slug: 'straight-fit-vintage-jeans',
-    sku: 'PRX-DN-412',
+    sku: 'AVR-DN-412',
     title: 'STRAIGHT FIT JEANS',
     subtitle: 'STRAIGHT FIT | MEN',
     category: 'Men',
@@ -463,7 +512,7 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: 'prod_denim_relaxed',
     slug: 'relaxed-fit-charcoal-jeans',
-    sku: 'PRX-DN-418',
+    sku: 'AVR-DN-418',
     title: 'RELAXED FIT JEANS',
     subtitle: 'RELAXED FIT | MEN',
     category: 'Men',
@@ -493,13 +542,13 @@ export const SEED_PRODUCTS: Product[] = [
     ],
     featured: true,
     active: true,
-    supplierName: 'POPRIX Atelier Direct',
+    supplierName: 'AVOR Atelier Direct',
     createdAt: '2026-11-28T11:00:00.000Z',
   },
   {
     id: 'prod_denim_balloon',
     slug: 'balloon-fit-wide-jeans',
-    sku: 'PRX-DN-424',
+    sku: 'AVR-DN-424',
     title: 'BALLOON FIT JEANS',
     subtitle: 'BALLOON FIT | WOMEN',
     category: 'Women',
@@ -529,13 +578,13 @@ export const SEED_PRODUCTS: Product[] = [
     ],
     featured: true,
     active: true,
-    supplierName: 'POPRIX Atelier Direct',
+    supplierName: 'AVOR Atelier Direct',
     createdAt: '2026-11-28T12:00:00.000Z',
   },
   {
     id: 'prod_foot_chelsea',
     slug: 'faux-leather-chelsea-boots',
-    sku: 'PRX-FT-701',
+    sku: 'AVR-FT-701',
     title: 'FAUX LEATHER CHELSEA BOOTS',
     subtitle: 'MEN | FOOTWEAR',
     category: 'Accessories',
@@ -567,13 +616,13 @@ export const SEED_PRODUCTS: Product[] = [
     badgeText: 'New Drop',
     featured: true,
     active: true,
-    supplierName: 'POPRIX Footwear Lab',
+    supplierName: 'AVOR Footwear Lab',
     createdAt: '2026-11-29T09:00:00.000Z',
   },
   {
     id: 'prod_foot_sneaker',
     slug: 'multi-piece-low-top-sneakers',
-    sku: 'PRX-FT-702',
+    sku: 'AVR-FT-702',
     title: 'MULTI-PIECE LOW-TOP SNEAKERS',
     subtitle: 'MEN | FOOTWEAR',
     category: 'Accessories',
@@ -603,13 +652,13 @@ export const SEED_PRODUCTS: Product[] = [
     ],
     featured: true,
     active: true,
-    supplierName: 'POPRIX Footwear Lab',
+    supplierName: 'AVOR Footwear Lab',
     createdAt: '2026-11-29T10:00:00.000Z',
   },
   {
     id: 'prod_foot_loafer',
     slug: 'faux-leather-penny-loafers',
-    sku: 'PRX-FT-703',
+    sku: 'AVR-FT-703',
     title: 'FAUX LEATHER LOAFERS',
     subtitle: 'MEN | FOOTWEAR',
     category: 'Accessories',
@@ -639,13 +688,13 @@ export const SEED_PRODUCTS: Product[] = [
     ],
     featured: true,
     active: true,
-    supplierName: 'POPRIX Footwear Lab',
+    supplierName: 'AVOR Footwear Lab',
     createdAt: '2026-11-29T11:00:00.000Z',
   },
   {
     id: 'prod_foot_moctoe',
     slug: 'suede-moc-toe-boots',
-    sku: 'PRX-FT-704',
+    sku: 'AVR-FT-704',
     title: 'SUEDE MOC-TOE SHOES',
     subtitle: 'MEN | FOOTWEAR',
     category: 'Accessories',
@@ -669,13 +718,13 @@ export const SEED_PRODUCTS: Product[] = [
     image: '/src/assets/images/footwear_court_sneakers_1796292611873.jpg',
     featured: false,
     active: false,
-    supplierName: 'POPRIX Footwear Lab',
+    supplierName: 'AVOR Footwear Lab',
     createdAt: '2026-11-29T12:00:00.000Z',
   },
   {
     id: 'prod_tee_08',
     slug: 'heavyweight-boxy-crew-tee',
-    sku: 'PRX-TS-108',
+    sku: 'AVR-TS-108',
     title: 'HEAVYWEIGHT BOXY CREW TEE',
     subtitle: 'RELAXED FIT | MEN',
     category: 'New Arrivals',
@@ -714,7 +763,7 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: 'prod_trouser_09',
     slug: 'pleated-wide-tailored-trousers',
-    sku: 'PRX-TR-502',
+    sku: 'AVR-TR-502',
     title: 'PLEATED WIDE TAILORED TROUSERS',
     subtitle: 'RELAXED FIT | WOMEN',
     category: 'Women',
@@ -744,13 +793,13 @@ export const SEED_PRODUCTS: Product[] = [
     ],
     featured: true,
     active: true,
-    supplierName: 'POPRIX Atelier Direct',
+    supplierName: 'AVOR Atelier Direct',
     createdAt: '2026-11-30T09:00:00.000Z',
   },
   {
     id: 'prod_belt_10',
     slug: 'full-grain-bridle-leather-belt',
-    sku: 'PRX-AC-901',
+    sku: 'AVR-AC-901',
     title: 'FULL-GRAIN BRIDLE LEATHER BELT',
     subtitle: 'UNISEX | ACCESSORIES',
     category: 'Accessories',
@@ -786,7 +835,7 @@ export const SEED_PRODUCTS: Product[] = [
   {
     id: 'prod_junior_11',
     slug: 'junior-varsity-fleece-hoodie',
-    sku: 'PRX-JR-801',
+    sku: 'AVR-JR-801',
     title: 'JUNIOR VARSITY FLEECE HOODIE',
     subtitle: 'RELAXED FIT | JUNIORS',
     category: 'Juniors',
@@ -817,7 +866,7 @@ export const SEED_PRODUCTS: Product[] = [
     badgeText: 'Juniors',
     featured: true,
     active: true,
-    supplierName: 'POPRIX Atelier Direct',
+    supplierName: 'AVOR Atelier Direct',
     createdAt: '2026-11-30T11:00:00.000Z',
   },
 ];
@@ -829,7 +878,7 @@ export const SEED_DROPSHIPPERS: DropshipperProvider[] = [
     region: 'Europe & North America',
     specialty: 'Tailored Outerwear, Merino Knitwear & Boutique Basics',
     status: 'connected',
-    apiEndpoint: 'https://api.spocket.co/v2/poprix-sync',
+    apiEndpoint: 'https://api.spocket.co/v2/avor-sync',
     apiKeyMasked: 'spk_live_••••••94a2',
     markupPercent: 135,
     autoSyncInventory: true,
@@ -968,7 +1017,7 @@ export const SEED_DROPSHIPPERS: DropshipperProvider[] = [
 export const SEED_ORDERS: Order[] = [
   {
     id: 'ord_1001',
-    orderNumber: 'PRX-1042',
+    orderNumber: 'AVR-1042',
     createdAt: '2026-12-02T14:22:00.000Z',
     customer: {
       fullName: 'Hamza Tariq',
@@ -982,7 +1031,7 @@ export const SEED_ORDERS: Order[] = [
     items: [
       {
         productId: 'prod_polo_01',
-        sku: 'PRX-PL-104',
+        sku: 'AVR-PL-104',
         title: 'HERITAGE PIQUÉ KNIT POLO',
         price: 5490,
         costPrice: 2150,
@@ -991,7 +1040,7 @@ export const SEED_ORDERS: Order[] = [
         colorName: 'Forest Emerald',
         colorHex: '#104934',
         quantity: 2,
-        supplierName: 'POPRIX Atelier Direct',
+        supplierName: 'AVOR Atelier Direct',
       },
     ],
     subtotal: 10980,
@@ -1006,7 +1055,7 @@ export const SEED_ORDERS: Order[] = [
   },
   {
     id: 'ord_1002',
-    orderNumber: 'PRX-1041',
+    orderNumber: 'AVR-1041',
     createdAt: '2026-12-01T19:05:00.000Z',
     customer: {
       fullName: 'Ayesha Siddiqui',
@@ -1020,7 +1069,7 @@ export const SEED_ORDERS: Order[] = [
     items: [
       {
         productId: 'prod_jacket_03',
-        sku: 'PRX-OW-301',
+        sku: 'AVR-OW-301',
         title: 'SUEDE OVERLAY JACKET',
         price: 21990,
         costPrice: 9400,
@@ -1034,7 +1083,7 @@ export const SEED_ORDERS: Order[] = [
     ],
     subtotal: 21990,
     shippingFee: 0,
-    discountCode: 'POPRIX10',
+    discountCode: 'AVOR10',
     discountAmount: 2199,
     total: 19791,
     totalCost: 9400,
@@ -1045,25 +1094,40 @@ export const SEED_ORDERS: Order[] = [
   },
 ];
 
+let memoryFallbackRecord: PersistedStoreRecord | null = null;
+
+function buildSeedRecord(): PersistedStoreRecord {
+  return {
+    products: SEED_PRODUCTS,
+    dropshippers: SEED_DROPSHIPPERS,
+    orders: SEED_ORDERS,
+    settings: DEFAULT_SETTINGS,
+    newsletterSubscribers: [],
+  };
+}
+
 export function readStoreData(): PersistedStoreRecord {
+  const { dbDir, dbFile } = getStoragePaths();
   try {
-    if (!fs.existsSync(DB_DIR)) {
-      fs.mkdirSync(DB_DIR, { recursive: true });
+    if (!fs.existsSync(dbDir)) {
+      fs.mkdirSync(dbDir, { recursive: true });
     }
-    if (!fs.existsSync(DB_FILE)) {
-      const seed: PersistedStoreRecord = {
-        products: SEED_PRODUCTS,
-        dropshippers: SEED_DROPSHIPPERS,
-        orders: SEED_ORDERS,
-        settings: DEFAULT_SETTINGS,
-        newsletterSubscribers: [],
-      };
-      fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2), 'utf8');
+    if (!fs.existsSync(dbFile)) {
+      if (memoryFallbackRecord) {
+        return memoryFallbackRecord;
+      }
+      const seed = buildSeedRecord();
+      try {
+        fs.writeFileSync(dbFile, JSON.stringify(seed, null, 2), 'utf8');
+      } catch {
+        // Fallback to in-memory seed when host filesystem is read-only
+      }
+      memoryFallbackRecord = seed;
       return seed;
     }
-    const raw = fs.readFileSync(DB_FILE, 'utf8');
+    const raw = fs.readFileSync(dbFile, 'utf8');
     const parsed = JSON.parse(raw) as PersistedStoreRecord;
-    return {
+    const record: PersistedStoreRecord = {
       products: Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS,
       dropshippers: Array.isArray(parsed.dropshippers) ? parsed.dropshippers : SEED_DROPSHIPPERS,
       orders: Array.isArray(parsed.orders) ? parsed.orders : SEED_ORDERS,
@@ -1103,20 +1167,27 @@ export function readStoreData(): PersistedStoreRecord {
         : [],
       ownerAuthHash: typeof parsed.ownerAuthHash === 'string' ? parsed.ownerAuthHash : undefined,
     };
+    memoryFallbackRecord = record;
+    return record;
   } catch {
-    return {
-      products: SEED_PRODUCTS,
-      dropshippers: SEED_DROPSHIPPERS,
-      orders: SEED_ORDERS,
-      settings: DEFAULT_SETTINGS,
-      newsletterSubscribers: [],
-    };
+    if (memoryFallbackRecord) {
+      return memoryFallbackRecord;
+    }
+    const seed = buildSeedRecord();
+    memoryFallbackRecord = seed;
+    return seed;
   }
 }
 
 export function writeStoreData(data: PersistedStoreRecord): void {
-  if (!fs.existsSync(DB_DIR)) {
-    fs.mkdirSync(DB_DIR, { recursive: true });
+  memoryFallbackRecord = data;
+  const { dbDir, dbFile } = getStoragePaths();
+  try {
+    if (!fs.existsSync(dbDir)) {
+      fs.mkdirSync(dbDir, { recursive: true });
+    }
+    fs.writeFileSync(dbFile, JSON.stringify(data, null, 2), 'utf8');
+  } catch {
+    // Keep memoryFallbackRecord updated even if serverless filesystem rejects writes
   }
-  fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf8');
 }

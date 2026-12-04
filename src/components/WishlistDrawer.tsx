@@ -38,7 +38,10 @@ export function WishlistDrawer({
         <div className="px-6 py-4 border-b border-[#E6E0D6] bg-[#FFFFFF] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Heart className="w-4 h-4 text-[#A58B65]" strokeWidth={1.75} />
-            <h2 className="text-base font-medium text-[#252720] tabular-nums">
+            <h2
+              className="text-base font-semibold text-[#252720] tabular-nums"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
               Saved Favorites ({products.length})
             </h2>
           </div>
@@ -60,7 +63,7 @@ export function WishlistDrawer({
                 No saved items yet
               </p>
               <p className="text-xs text-[#77736C] max-w-xs mb-6 leading-relaxed">
-                Tap the heart icon on any POPRIX garment to curate your personal wishlist.
+                Tap the heart icon on any AVOR garment to curate your personal wishlist.
               </p>
               <button
                 type="button"

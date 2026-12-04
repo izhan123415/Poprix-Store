@@ -39,7 +39,7 @@ import {
   calculateMargin,
   formatMoney,
 } from '../utils/commerce';
-import { downloadPoprixOwnerGuidePdf } from '../utils/ownerGuidePdf';
+import { downloadAvorOwnerGuidePdf } from '../utils/ownerGuidePdf';
 import { StudioProductMedia } from './StudioProductMedia';
 
 export type OwnerTab =
@@ -95,14 +95,20 @@ const STUDIO_IMAGE_PRESETS = [
   { label: 'Slate Boxy Hoodie', url: '/src/assets/images/product_oversized_hoodie_1796288217124.jpg' },
   { label: 'Obsidian Bomber Jacket', url: '/src/assets/images/product_jacket_obsidian_1796288217206.jpg' },
   { label: 'Indigo Utility Denim', url: '/src/assets/images/product_denim_cargo_1796288218944.jpg' },
+  { label: 'Straight Fit Indigo Jeans', url: '/src/assets/images/denim_straight_indigo_1796292610560.jpg' },
+  { label: 'Relaxed Charcoal Jeans', url: '/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg' },
+  { label: 'Balloon Fit Vintage Jeans', url: '/src/assets/images/denim_balloon_vintage_1796292611470.jpg' },
   { label: 'Merino Oatmeal Knit', url: '/src/assets/images/product_knit_sweater_1796288219661.jpg' },
   { label: 'Campaign Overshirt', url: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg' },
-  { label: 'Studio: Chelsea Boot', url: 'svg:chelsea-boot' },
-  { label: 'Studio: Low-Top Sneaker', url: 'svg:low-top-sneaker' },
-  { label: 'Studio: Penny Loafer', url: 'svg:penny-loafer' },
-  { label: 'Studio: Crew T-Shirt', url: 'svg:crew-tee' },
-  { label: 'Studio: Pleated Trousers', url: 'svg:pleated-trouser' },
-  { label: 'Studio: Bridle Leather Belt', url: 'svg:leather-belt' },
+  { label: 'Leather Chelsea Boots', url: '/src/assets/images/footwear_chelsea_boots_1796292611596.jpg' },
+  { label: 'Court Low-Top Sneakers', url: '/src/assets/images/footwear_court_sneakers_1796292611873.jpg' },
+  { label: 'Espresso Penny Loafers', url: '/src/assets/images/footwear_penny_loafers_1796292610944.jpg' },
+  { label: 'Studio: Chelsea Boot (Vector)', url: 'svg:chelsea-boot' },
+  { label: 'Studio: Low-Top Sneaker (Vector)', url: 'svg:low-top-sneaker' },
+  { label: 'Studio: Penny Loafer (Vector)', url: 'svg:penny-loafer' },
+  { label: 'Studio: Crew T-Shirt (Vector)', url: 'svg:crew-tee' },
+  { label: 'Studio: Pleated Trousers (Vector)', url: 'svg:pleated-trouser' },
+  { label: 'Studio: Bridle Leather Belt (Vector)', url: 'svg:leather-belt' },
 ];
 
 interface ImageAssetFieldProps {
@@ -138,9 +144,9 @@ function ImageAssetField({
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-[11px] font-medium text-[#555552]">{label}</label>
+      <label className="block text-[11px] font-medium text-[#77736C]">{label}</label>
       <div className="flex items-start gap-2.5">
-        <div className="w-12 h-14 bg-[#F4F4F4] border border-[#D5D5D0] shrink-0 overflow-hidden">
+        <div className="w-12 h-14 bg-[#F7F5F0] border border-[#E6E0D6] shrink-0 overflow-hidden">
           <StudioProductMedia src={value} alt={label} variant="thumb" />
         </div>
         <div className="flex-1 space-y-1.5 min-w-0">
@@ -151,7 +157,7 @@ function ImageAssetField({
                 if (e.target.value !== '__custom__') onChange(e.target.value);
               }}
               aria-label={`${label} preset`}
-              className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs bg-white border border-[#D5D5D0]"
+              className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs bg-white border border-[#E6E0D6] text-[#252720]"
             >
               {presetList.map((preset) => (
                 <option key={preset.url} value={preset.url}>
@@ -163,7 +169,7 @@ function ImageAssetField({
               )}
             </select>
 
-            <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#111111] text-white text-[11px] font-semibold hover:bg-[#104934] transition-colors cursor-pointer shrink-0">
+            <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#252720] text-white text-[11px] font-semibold hover:bg-[#A58B65] transition-colors cursor-pointer shrink-0">
               <Upload className="w-3 h-3" />
               <span>{uploading ? 'Uploading...' : 'Upload'}</span>
               <input
@@ -178,8 +184,8 @@ function ImageAssetField({
             type="text"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Paste image URL or upload above"
-            className="w-full px-2.5 py-1 text-[11px] font-mono bg-white border border-[#D5D5D0] text-[#333330]"
+            placeholder="Paste hosted https:// URL or upload PNG/JPG/WEBP above"
+            className="w-full px-2.5 py-1 text-[11px] font-mono bg-white border border-[#E6E0D6] text-[#252720]"
           />
         </div>
       </div>
@@ -219,7 +225,7 @@ export function OwnerDashboard({
     category: 'New Arrivals' as ProductCategory,
     subCategory: 'Outerwear' as ProductSubCategory,
     gender: 'MEN' as ProductGender,
-    collection: 'POPRIX Studio',
+    collection: 'AVOR Studio',
     costPrice: 2200,
     price: 5490,
     compareAtPrice: 6990,
@@ -258,6 +264,8 @@ export function OwnerDashboard({
     setTimeout(() => setStatusMessage(''), 3500);
   };
 
+  const [galleryUploading, setGalleryUploading] = useState(false);
+
   const uploadAsset = async (file: File): Promise<string | null> => {
     if (file.size > 5 * 1024 * 1024) {
       setErrorMessage('Image must be smaller than 5 MB.');
@@ -278,9 +286,10 @@ export function OwnerDashboard({
         },
         body: JSON.stringify({ filename: file.name, dataUrl }),
       });
-      const body = await res.json();
-      if (!res.ok) {
-        setErrorMessage(body.error || 'Image upload failed.');
+      const contentType = res.headers.get('content-type') || '';
+      const body = contentType.includes('application/json') ? await res.json() : null;
+      if (!res.ok || !body?.url) {
+        setErrorMessage(body?.error || 'Image upload failed.');
         return null;
       }
       notify(`Uploaded image "${file.name}".`);
@@ -289,6 +298,31 @@ export function OwnerDashboard({
       setErrorMessage('Failed to upload image file.');
       return null;
     }
+  };
+
+  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    setGalleryUploading(true);
+    const uploadedUrls: string[] = [];
+    for (const file of files) {
+      const url = await uploadAsset(file);
+      if (url) uploadedUrls.push(url);
+    }
+    if (uploadedUrls.length > 0) {
+      setProdForm((f) => {
+        const existing = f.galleryImagesText
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        return {
+          ...f,
+          galleryImagesText: [...existing, ...uploadedUrls].join(', '),
+        };
+      });
+    }
+    setGalleryUploading(false);
+    e.target.value = '';
   };
 
   const metrics = useMemo(() => {
@@ -315,11 +349,11 @@ export function OwnerDashboard({
     setProdForm({
       title: '',
       subtitle: 'RELAXED FIT | MEN',
-      sku: `PRX-${Math.floor(1000 + Math.random() * 8999)}`,
+      sku: `AVR-${Math.floor(1000 + Math.random() * 8999)}`,
       category: 'New Arrivals',
       subCategory: 'Outerwear',
       gender: 'MEN',
-      collection: 'POPRIX Studio',
+      collection: 'AVOR Studio',
       costPrice: 2200,
       price: 5490,
       compareAtPrice: 6990,
@@ -404,7 +438,7 @@ export function OwnerDashboard({
       notify(
         editingProductId
           ? 'Product pricing, stock & details updated.'
-          : 'New product published to POPRIX storefront.'
+          : 'New product published to AVOR storefront.'
       );
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Failed to save product.');
@@ -412,8 +446,8 @@ export function OwnerDashboard({
   };
 
   const handleDownloadGuide = () => {
-    downloadPoprixOwnerGuidePdf(settingsDraft);
-    notify('Downloaded POPRIX-Owner-User-Guide.pdf.');
+    downloadAvorOwnerGuidePdf(settingsDraft);
+    notify('Downloaded AVOR-Owner-User-Guide.pdf.');
   };
 
   const handleExportSubscribersCsv = () => {
@@ -422,7 +456,7 @@ export function OwnerDashboard({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'poprix-newsletter-subscribers.csv';
+    a.download = 'avor-newsletter-subscribers.csv';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -517,7 +551,7 @@ export function OwnerDashboard({
         <div className="bg-white border-b border-[#E5E5E3] px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs text-[#6B6B66]">
-              POPRIX Studio / <span className="text-[#111111] font-medium capitalize">{activeTab}</span>
+              AVOR Studio / <span className="text-[#111111] font-medium capitalize">{activeTab}</span>
             </p>
             <h1 className="text-lg font-semibold text-[#111111]">
               {activeTab === 'overview' && 'Executive Store Overview'}
@@ -626,7 +660,7 @@ export function OwnerDashboard({
                     OWNER PLAYBOOK
                   </p>
                   <h2 className="text-base font-semibold">
-                    Need the complete POPRIX Store Operations Guide?
+                    Need the complete AVOR Store Operations Guide?
                   </h2>
                   <p className="text-xs text-white/75 mt-1 max-w-xl">
                     Download the step-by-step PDF covering how to update banners, add products &amp; inventory, connect dropshippers, and manage multi-country pricing &amp; email alerts.
@@ -1243,7 +1277,7 @@ export function OwnerDashboard({
                     Connected Fulfillment &amp; Dropshipping Network
                   </h2>
                   <p className="text-xs text-[#6B6B66]">
-                    Connect suppliers, configure automatic retail markup rules, and import products directly to POPRIX.
+                    Connect suppliers, configure automatic retail markup rules, and import products directly to AVOR.
                   </p>
                 </div>
                 <button
@@ -1410,7 +1444,7 @@ export function OwnerDashboard({
                                         item.supplierSku,
                                         calculatedRetail
                                       );
-                                      notify(`Imported "${item.title}" to your POPRIX Storefront.`);
+                                      notify(`Imported "${item.title}" to your AVOR Storefront.`);
                                     }}
                                     className={`px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                                       alreadyImported
@@ -1421,7 +1455,7 @@ export function OwnerDashboard({
                                     }`}
                                   >
                                     {alreadyImported
-                                      ? 'In POPRIX Catalog'
+                                      ? 'In AVOR Catalog'
                                       : !isConnected
                                       ? 'Connect Supplier First'
                                       : 'Import to Store'}
@@ -1678,7 +1712,7 @@ export function OwnerDashboard({
                         onChange={(e) =>
                           setSettingsDraft((s) => ({ ...s, supportEmail: e.target.value }))
                         }
-                        placeholder="support@poprix.com"
+                        placeholder="support@avor.store"
                         className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
                       />
                     </div>
@@ -1791,7 +1825,7 @@ export function OwnerDashboard({
           <div className="bg-white border border-[#E5E5E3] w-full max-w-2xl p-6 my-8 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#E5E5E3]">
               <h3 className="text-lg font-semibold text-[#111111]">
-                {editingProductId ? 'Edit Product, Pricing & Stock' : 'Publish New Product to POPRIX'}
+                {editingProductId ? 'Edit Product, Pricing & Stock' : 'Publish New Product to AVOR'}
               </h3>
               <button
                 type="button"
@@ -1890,26 +1924,75 @@ export function OwnerDashboard({
                 </div>
               </div>
 
-              <div className="p-4 bg-[#F8F8F7] border border-[#E5E5E3] space-y-3">
+              <div className="p-4 bg-[#F7F5F0] border border-[#E6E0D6] space-y-3.5">
                 <ImageAssetField
-                  label="Main Product Photo (Upload custom image, preset, or URL)"
+                  label="Main Product Photo (Upload custom image, preset, or hosted URL)"
                   allowSvg
                   value={prodForm.image}
                   onUploadFile={uploadAsset}
                   onChange={(url) => setProdForm((f) => ({ ...f, image: url }))}
                 />
-                <div>
-                  <label className="block text-[11px] font-medium text-[#555552] mb-1">
-                    Extra Gallery Angle URLs (comma-separated, optional)
-                  </label>
+
+                <div className="pt-3 border-t border-[#E6E0D6] space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block text-[11px] font-medium text-[#77736C]">
+                      Gallery Angles for Product Detail Slider (optional)
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#252720] text-white text-[11px] font-semibold hover:bg-[#A58B65] transition-colors cursor-pointer">
+                      <Upload className="w-3 h-3" />
+                      <span>{galleryUploading ? 'Uploading...' : '+ Upload Gallery Photos'}</span>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleGalleryUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {prodForm.galleryImagesText.trim() && (
+                    <div className="flex flex-wrap gap-2">
+                      {prodForm.galleryImagesText
+                        .split(',')
+                        .map((s) => s.trim())
+                        .filter(Boolean)
+                        .map((imgUrl, idx) => (
+                          <div
+                            key={`${imgUrl}-${idx}`}
+                            className="relative w-14 h-16 bg-white border border-[#E6E0D6] overflow-hidden group"
+                          >
+                            <StudioProductMedia src={imgUrl} alt={`Gallery angle ${idx + 1}`} variant="thumb" />
+                            <button
+                              type="button"
+                              aria-label={`Remove gallery image ${idx + 1}`}
+                              onClick={() =>
+                                setProdForm((f) => {
+                                  const next = f.galleryImagesText
+                                    .split(',')
+                                    .map((s) => s.trim())
+                                    .filter(Boolean)
+                                    .filter((_, i) => i !== idx);
+                                  return { ...f, galleryImagesText: next.join(', ') };
+                                })
+                              }
+                              className="absolute top-0.5 right-0.5 w-4 h-4 bg-[#252720]/85 text-white flex items-center justify-center text-[10px] hover:bg-red-700 cursor-pointer"
+                            >
+                              <X className="w-2.5 h-2.5" />
+                            </button>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+
                   <input
                     type="text"
                     value={prodForm.galleryImagesText}
                     onChange={(e) =>
                       setProdForm((f) => ({ ...f, galleryImagesText: e.target.value }))
                     }
-                    placeholder="/uploads/angle-2.jpg, /uploads/angle-3.jpg"
-                    className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#D5D5D0]"
+                    placeholder="Or paste comma-separated image URLs (e.g. https://.../angle2.jpg, https://.../angle3.jpg)"
+                    className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#E6E0D6]"
                   />
                 </div>
               </div>

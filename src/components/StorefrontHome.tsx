@@ -204,7 +204,7 @@ export function StorefrontHome({
       setNewsletterEmail('');
       setNewsletterStatus({
         type: 'success',
-        message: 'Welcome to POPRIX — you are subscribed to our private updates.',
+        message: 'Welcome to AVOR — you are subscribed to our private updates.',
       });
     } catch {
       setNewsletterStatus({ type: 'error', message: 'Network error. Please try again.' });
@@ -272,7 +272,7 @@ export function StorefrontHome({
                 No garments matched your selection
               </p>
               <p className="text-xs text-[#77736C] mb-6">
-                Return to the full catalog to browse current POPRIX collections.
+                Return to the full catalog to browse current AVOR collections.
               </p>
               <button
                 type="button"
@@ -475,7 +475,7 @@ export function StorefrontHome({
               <div className="lg:col-span-7 relative aspect-[4/3] sm:aspect-[16/11] overflow-hidden bg-[#FFFFFF] border border-[#E6E0D6] group">
                 <img
                   src={sectionImages.focusBanner}
-                  alt="POPRIX Winter Tailoring Campaign"
+                  alt="AVOR Winter Tailoring Campaign"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.02]"
                 />
@@ -492,7 +492,7 @@ export function StorefrontHome({
                   Quiet Architecture for Modern Daily Wear
                 </h2>
                 <p className="text-sm text-[#77736C] leading-relaxed">
-                  Designed between clean tailoring and effortless drape, each POPRIX capsule pairs
+                  Designed between clean tailoring and effortless drape, each AVOR capsule pairs
                   structured wool-blend outerwear with enzyme-washed 480 GSM fleece and 13.5oz
                   rope-dyed indigo denim.
                 </p>
@@ -600,7 +600,7 @@ export function StorefrontHome({
               <div className="lg:col-span-6 space-y-6">
                 <div>
                   <p className="text-[10px] font-semibold tracking-[0.26em] uppercase text-[#A58B65] mb-2">
-                    THE POPRIX STANDARD
+                    THE AVOR STANDARD
                   </p>
                   <h2
                     className="text-3xl sm:text-4xl font-medium tracking-tight text-[#252720] leading-[1.15] mb-4"
@@ -666,7 +666,7 @@ export function StorefrontHome({
                 <div className="aspect-[3/4] overflow-hidden bg-[#FFFFFF] border border-[#E6E0D6]">
                   <img
                     src={sectionImages.moodKnits}
-                    alt="POPRIX Merino Knitwear Craft"
+                    alt="AVOR Merino Knitwear Craft"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
@@ -674,7 +674,7 @@ export function StorefrontHome({
                 <div className="aspect-[3/4] overflow-hidden bg-[#FFFFFF] border border-[#E6E0D6] mt-6 sm:mt-10">
                   <img
                     src={sectionImages.footwearBanner}
-                    alt="POPRIX Leather Footwear Finish"
+                    alt="AVOR Leather Footwear Finish"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />

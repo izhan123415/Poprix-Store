@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Playfair Display", Georgia, serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-display: "Syne", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -14,7 +14,9 @@
     scroll-behavior: smooth;
   }
 
-  h1, h2, .font-editorial {
+  h1, h2, h3, .font-editorial {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 }
@@ -38,7 +40,7 @@
   animation: editorial-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes poprix-marquee {
+@keyframes avor-marquee {
   0% {
     transform: translate3d(0, 0, 0);
   }
@@ -47,16 +49,16 @@
   }
 }
 
-.poprix-marquee-track {
-  animation: poprix-marquee 38s linear infinite;
+.avor-marquee-track {
+  animation: avor-marquee 38s linear infinite;
   will-change: transform;
 }
 
-.poprix-marquee-paused {
+.avor-marquee-paused {
   animation-play-state: paused;
 }
 
-.poprix-marquee-wrapper:hover .poprix-marquee-track {
+.avor-marquee-wrapper:hover .avor-marquee-track {
   animation-play-state: paused;
 }
 

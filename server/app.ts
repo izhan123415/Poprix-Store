@@ -1,0 +1,804 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import express, { type Express, type NextFunction, type Request, type Response } from 'express';
+import { getStoragePaths, readStoreData, writeStoreData } from './storeData';
+import type {
+  DropshipperCatalogItem,
+  Order,
+  Product,
+  StoreSettings,
+} from '../src/types/store';
+import {
+  applyMarkupRule,
+  calculateCartTotals,
+  validateCheckoutForm,
+  validateNewsletterEmail,
+} from '../src/utils/commerce';
+
+const FALLBACK_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
+
+function getSessionSecret(): string {
+  const configured = (process.env.OWNER_SESSION_SECRET || '').trim();
+  return configured || FALLBACK_SESSION_SECRET;
+}
+
+export function hashPasscode(passcode: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(passcode, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+export function verifyPasscodeHash(passcode: string, storedHash: string): boolean {
+  const [salt, keyHex] = storedHash.split(':');
+  if (!salt || !keyHex) return false;
+  const derived = crypto.scryptSync(passcode, salt, 64);
+  const keyBuf = Buffer.from(keyHex, 'hex');
+  if (derived.length !== keyBuf.length) return false;
+  return crypto.timingSafeEqual(derived, keyBuf);
+}
+
+export function safeEqualStrings(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+export function signOwnerToken(ownerEmail: string): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      role: 'owner',
+      email: ownerEmail,
+      exp: Date.now() + 1000 * 60 * 60 * 12,
+    })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSessionSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifyOwnerToken(token?: string): boolean {
+  if (!token) return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  const expected = crypto.createHmac('sha256', getSessionSecret()).update(payload).digest('base64url');
+  if (!safeEqualStrings(sig, expected)) return false;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      role?: string;
+      exp?: number;
+    };
+    return parsed.role === 'owner' && typeof parsed.exp === 'number' && parsed.exp > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeImageUrl(url?: string): string | undefined {
+  if (!url || typeof url !== 'string') return undefined;
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/')) return trimmed;
+  if (/^svg:[a-z0-9-]+$/i.test(trimmed)) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function sanitizeHttpUrl(url?: string, fallback = 'https://api.supplier-bridge.io/v1/sync'): string {
+  if (!url || typeof url !== 'string') return fallback;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function extractBearer(req: Request): string | undefined {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) return undefined;
+  return header.slice(7).trim();
+}
+
+function requireOwnerAuth(req: Request, res: Response, next: NextFunction): void {
+  const token = extractBearer(req);
+  if (!verifyOwnerToken(token)) {
+    res.status(401).json({ error: 'Owner authentication required.' });
+    return;
+  }
+  next();
+}
+
+export function createApiApp(): Express {
+  const app = express();
+
+  // Normalize pre-parsed req.body (e.g. Vercel serverless runtime) so express.json() never hangs reading a drained stream
+  app.use((req: Request & { _body?: boolean }, res: Response, next: NextFunction) => {
+    if (req.body !== undefined && req.body !== null) {
+      if (Buffer.isBuffer(req.body)) {
+        const raw = req.body.toString('utf8').trim();
+        if (!raw) {
+          req.body = {};
+        } else {
+          try {
+            req.body = JSON.parse(raw);
+          } catch {
+            res.status(400).json({ error: 'Malformed JSON request payload.' });
+            return;
+          }
+        }
+      } else if (typeof req.body === 'string') {
+        const raw = req.body.trim();
+        if (!raw) {
+          req.body = {};
+        } else if (raw.startsWith('{') || raw.startsWith('[')) {
+          try {
+            req.body = JSON.parse(raw);
+          } catch {
+            res.status(400).json({ error: 'Malformed JSON request payload.' });
+            return;
+          }
+        }
+      }
+      req._body = true;
+    }
+    next();
+  });
+
+  app.use(express.json({ limit: '8mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '8mb' }));
+
+  const { uploadDir, isEphemeral } = getStoragePaths();
+  app.use('/uploads', express.static(uploadDir));
+
+  // Public Storefront payload (strips sensitive owner data & supplier costs)
+  app.get('/api/store', (_req, res) => {
+    const data = readStoreData();
+    res.json({
+      products: data.products.map((p) => ({
+        ...p,
+        costPrice: 0,
+      })),
+      dropshippers: [],
+      orders: [],
+      settings: data.settings,
+    });
+  });
+
+  // Owner Auth Status
+  app.get('/api/owner/status', (req, res) => {
+    const data = readStoreData();
+    const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
+    const source = envPasscode
+      ? 'env'
+      : data.ownerAuthHash
+      ? 'claimed'
+      : 'unclaimed';
+    const authenticated = verifyOwnerToken(extractBearer(req));
+    res.json({
+      source,
+      authenticated,
+      ownerEmail: data.settings.ownerEmail,
+      storageMode: isEphemeral ? 'ephemeral' : 'persistent',
+    });
+  });
+
+  // One-Time First-Run Owner Passcode Claim (only when OWNER_PASSCODE env unset and unclaimed)
+  app.post('/api/owner/setup', (req, res) => {
+    const data = readStoreData();
+    const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
+    if (envPasscode || data.ownerAuthHash) {
+      res.status(409).json({ error: 'Owner passcode is already configured. Please sign in.' });
+      return;
+    }
+    const rawBody = (req.body && typeof req.body === 'object' ? req.body : {}) as {
+      passcode?: unknown;
+    };
+    const passcode = typeof rawBody.passcode === 'string' ? rawBody.passcode.trim() : '';
+    if (passcode.length < 6) {
+      res.status(400).json({ error: 'Choose an Owner Passcode of at least 6 characters.' });
+      return;
+    }
+    data.ownerAuthHash = hashPasscode(passcode);
+    writeStoreData(data);
+    const token = signOwnerToken(data.settings.ownerEmail);
+    res.status(201).json({ token, ownerEmail: data.settings.ownerEmail });
+  });
+
+  // Owner Sign-In
+  app.post('/api/owner/login', (req, res) => {
+    const data = readStoreData();
+    const rawBody = (req.body && typeof req.body === 'object' ? req.body : {}) as {
+      passcode?: unknown;
+    };
+    const candidate = typeof rawBody.passcode === 'string' ? rawBody.passcode.trim() : '';
+    if (!candidate) {
+      res.status(400).json({ error: 'Passcode is required.' });
+      return;
+    }
+    const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
+    const valid = envPasscode
+      ? safeEqualStrings(candidate, envPasscode)
+      : data.ownerAuthHash
+      ? verifyPasscodeHash(candidate, data.ownerAuthHash)
+      : false;
+
+    if (!valid) {
+      res.status(401).json({ error: 'Invalid Owner Passcode.' });
+      return;
+    }
+    const token = signOwnerToken(data.settings.ownerEmail);
+    res.json({ token, ownerEmail: data.settings.ownerEmail });
+  });
+
+  // Full Owner Studio Payload (requires valid Bearer token)
+  app.get('/api/owner/store', requireOwnerAuth, (_req, res) => {
+    const data = readStoreData();
+    res.json({
+      products: data.products,
+      dropshippers: data.dropshippers,
+      orders: data.orders,
+      settings: data.settings,
+      newsletterSubscribers: data.newsletterSubscribers || [],
+    });
+  });
+
+  // Owner Image Upload endpoint (writes safely inside resolved uploadDir)
+  app.post('/api/owner/upload', requireOwnerAuth, (req, res) => {
+    const { filename, dataUrl } = req.body as { filename?: string; dataUrl?: string };
+    if (!dataUrl || typeof dataUrl !== 'string') {
+      res.status(400).json({ error: 'Image file data is required.' });
+      return;
+    }
+    const match = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!match) {
+      res.status(400).json({ error: 'Only PNG, JPG, or WEBP images are supported.' });
+      return;
+    }
+    const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+    const buf = Buffer.from(match[2], 'base64');
+    if (buf.byteLength > 5 * 1024 * 1024) {
+      res.status(400).json({ error: 'Image must be smaller than 5 MB.' });
+      return;
+    }
+    const safeStem = (filename || 'avor-asset')
+      .toLowerCase()
+      .replace(/\.[^.]+$/, '')
+      .replace(/[^a-z0-9_-]+/g, '-')
+      .slice(0, 40);
+    const outName = `${safeStem || 'asset'}-${Date.now()}.${ext}`;
+    const activeUploadDir = getStoragePaths().uploadDir;
+    if (!fs.existsSync(activeUploadDir)) {
+      fs.mkdirSync(activeUploadDir, { recursive: true });
+    }
+    const resolved = path.resolve(activeUploadDir, outName);
+    if (!resolved.startsWith(activeUploadDir + path.sep)) {
+      res.status(400).json({ error: 'Invalid upload path.' });
+      return;
+    }
+    fs.writeFileSync(resolved, buf);
+    res.status(201).json({ url: `/uploads/${outName}` });
+  });
+
+  // Update Store Settings & Website Customizer (owner only)
+  app.patch('/api/settings', requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const incoming = req.body as Partial<StoreSettings>;
+
+    const sanitizedSlides =
+      Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0
+        ? incoming.heroSlides.map((slide, i) => ({
+            ...slide,
+            image:
+              sanitizeImageUrl(slide.image) ||
+              data.settings.heroSlides[i]?.image ||
+              '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+          }))
+        : data.settings.heroSlides;
+
+    const sanitizedCategories =
+      Array.isArray(incoming.categoryStripItems) && incoming.categoryStripItems.length > 0
+        ? incoming.categoryStripItems.map((cat, i) => ({
+            ...cat,
+            image:
+              sanitizeImageUrl(cat.image) ||
+              data.settings.categoryStripItems[i]?.image ||
+              '/src/assets/images/product_polo_emerald_1796288216364.jpg',
+          }))
+        : data.settings.categoryStripItems;
+
+    const mergedSectionImages = { ...data.settings.sectionImages };
+    if (incoming.sectionImages) {
+      for (const key of Object.keys(mergedSectionImages) as (keyof StoreSettings['sectionImages'])[]) {
+        const clean = sanitizeImageUrl(incoming.sectionImages[key]);
+        if (clean) mergedSectionImages[key] = clean;
+      }
+    }
+
+    data.settings = {
+      ...data.settings,
+      ...incoming,
+      sectionImages: mergedSectionImages,
+      categoryStripItems: sanitizedCategories,
+      promoBanner: incoming.promoBanner
+        ? { ...data.settings.promoBanner, ...incoming.promoBanner }
+        : data.settings.promoBanner,
+      sectionTitles: incoming.sectionTitles
+        ? { ...data.settings.sectionTitles, ...incoming.sectionTitles }
+        : data.settings.sectionTitles,
+      sectionVisibility: incoming.sectionVisibility
+        ? { ...data.settings.sectionVisibility, ...incoming.sectionVisibility }
+        : data.settings.sectionVisibility,
+      heroSlides: sanitizedSlides,
+    };
+    writeStoreData(data);
+    res.json(data.settings);
+  });
+
+  // Public Newsletter signup persistence
+  app.post('/api/newsletter', (req, res) => {
+    const { email } = req.body as { email?: string };
+    if (!email || !validateNewsletterEmail(email)) {
+      res.status(400).json({ error: 'Please enter a valid email address.' });
+      return;
+    }
+    const cleanEmail = email.trim().toLowerCase();
+    const data = readStoreData();
+    const subs = Array.isArray(data.newsletterSubscribers) ? data.newsletterSubscribers : [];
+    if (!subs.includes(cleanEmail)) {
+      subs.push(cleanEmail);
+    }
+    data.newsletterSubscribers = subs;
+    writeStoreData(data);
+    res.status(201).json({ subscribed: true, email: cleanEmail });
+  });
+
+  // Create new product (owner only)
+  app.post('/api/products', requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const body = req.body as Partial<Product>;
+    if (!body.title || !body.title.trim()) {
+      res.status(400).json({ error: 'Product title is required.' });
+      return;
+    }
+    const price = Number(body.price);
+    const costPrice = Number(body.costPrice ?? 0);
+    if (!Number.isFinite(price) || price <= 0) {
+      res.status(400).json({ error: 'Valid retail price is required.' });
+      return;
+    }
+
+    const id = `prod_${Date.now()}`;
+    const slug = body.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+
+    const sizes =
+      Array.isArray(body.sizes) && body.sizes.length > 0
+        ? body.sizes
+        : ['XS', 'S', 'M', 'L', 'XL'];
+    const defaultStock: Record<string, number> = {};
+    for (const s of sizes) {
+      defaultStock[s] = Math.max(0, Math.floor(Number(body.stockBySize?.[s] ?? 15) || 0));
+    }
+
+    const safeMainImage =
+      sanitizeImageUrl(body.image) || '/src/assets/images/product_polo_emerald_1796288216364.jpg';
+    const safeGallery = Array.isArray(body.galleryImages)
+      ? body.galleryImages
+          .map((u) => sanitizeImageUrl(u))
+          .filter((u): u is string => Boolean(u))
+      : undefined;
+
+    const newProduct: Product = {
+      id,
+      slug: `${slug}-${id.slice(-4)}`,
+      sku: body.sku?.trim() || `AVR-${Math.floor(1000 + Math.random() * 9000)}`,
+      title: body.title.trim(),
+      subtitle: body.subtitle?.trim() || 'RELAXED FIT | MEN',
+      category: body.category || 'New Arrivals',
+      subCategory: body.subCategory || 'Outerwear',
+      gender: body.gender || 'MEN',
+      collection: body.collection?.trim() || 'AVOR Studio',
+      price,
+      compareAtPrice:
+        body.compareAtPrice && Number(body.compareAtPrice) > price
+          ? Number(body.compareAtPrice)
+          : undefined,
+      costPrice: Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : 0,
+      description:
+        body.description?.trim() ||
+        'Crafted with precision tailoring and breathable heavyweight fabric for effortless daily wear.',
+      fabric: body.fabric?.trim() || '100% Combed Cotton',
+      fit: body.fit?.trim() || 'Tailored Contemporary Fit',
+      modelInfo: body.modelInfo?.trim() || 'Model is 183cm wearing size M',
+      careInstructions:
+        Array.isArray(body.careInstructions) && body.careInstructions.length > 0
+          ? body.careInstructions
+          : ['Machine wash cold gentle cycle', 'Dry flat away from direct heat'],
+      sizes,
+      colors:
+        Array.isArray(body.colors) && body.colors.length > 0
+          ? body.colors
+          : [
+              { name: 'Obsidian Black', hex: '#252720', stock: 25 },
+              { name: 'Champagne Stone', hex: '#A58B65', stock: 20 },
+            ],
+      stockBySize: defaultStock,
+      image: safeMainImage,
+      galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : undefined,
+      badgeText: body.badgeText?.trim() || undefined,
+      featured: body.featured ?? true,
+      active: body.active ?? true,
+      dropshipperId: body.dropshipperId,
+      supplierName: body.supplierName?.trim() || 'AVOR Atelier Direct',
+      supplierSku: body.supplierSku,
+      createdAt: new Date().toISOString(),
+    };
+
+    data.products.unshift(newProduct);
+    writeStoreData(data);
+    res.status(201).json(newProduct);
+  });
+
+  // Update existing product (owner only)
+  app.patch('/api/products/:id', requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const index = data.products.findIndex((p) => p.id === req.params.id);
+    if (index === -1) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+
+    const patch = req.body as Partial<Product>;
+    const current = data.products[index];
+    const safeImage =
+      patch.image !== undefined ? sanitizeImageUrl(patch.image) || current.image : current.image;
+    const safeGallery =
+      patch.galleryImages !== undefined
+        ? Array.isArray(patch.galleryImages)
+          ? patch.galleryImages
+              .map((u) => sanitizeImageUrl(u))
+              .filter((u): u is string => Boolean(u))
+          : current.galleryImages
+        : current.galleryImages;
+
+    const updated: Product = {
+      ...current,
+      ...patch,
+      image: safeImage,
+      galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : undefined,
+      price: patch.price !== undefined ? Number(patch.price) : current.price,
+      costPrice: patch.costPrice !== undefined ? Number(patch.costPrice) : current.costPrice,
+      compareAtPrice:
+        patch.compareAtPrice !== undefined
+          ? patch.compareAtPrice && Number(patch.compareAtPrice) > 0
+            ? Number(patch.compareAtPrice)
+            : undefined
+          : current.compareAtPrice,
+    };
+
+    data.products[index] = updated;
+    writeStoreData(data);
+    res.json(updated);
+  });
+
+  // Delete product (owner only)
+  app.delete('/api/products/:id', requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const exists = data.products.some((p) => p.id === req.params.id);
+    if (!exists) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+    data.products = data.products.filter((p) => p.id !== req.params.id);
+    writeStoreData(data);
+    res.json({ deleted: true, id: req.params.id });
+  });
+
+  // Connect / Configure / Sync Dropshipper (owner only)
+  app.patch('/api/dropshippers/:id', requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const idx = data.dropshippers.findIndex((d) => d.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Dropshipper provider not found.' });
+      return;
+    }
+
+    const { status, apiKey, markupPercent, autoSyncInventory, syncNow } = req.body as {
+      status?: 'connected' | 'disconnected';
+      apiKey?: string;
+      markupPercent?: number;
+      autoSyncInventory?: boolean;
+      syncNow?: boolean;
+    };
+
+    const current = data.dropshippers[idx];
+    const maskedKey =
+      apiKey && apiKey.trim().length > 0
+        ? `${apiKey.trim().slice(0, 6)}••••••${apiKey.trim().slice(-4)}`
+        : current.apiKeyMasked ||
+          (status === 'connected' ? `key_live_••••••${current.id.slice(-4)}` : '');
+
+    data.dropshippers[idx] = {
+      ...current,
+      status: status ?? current.status,
+      apiKeyMasked: status === 'disconnected' ? '' : maskedKey,
+      markupPercent: markupPercent !== undefined ? Number(markupPercent) : current.markupPercent,
+      autoSyncInventory: autoSyncInventory ?? current.autoSyncInventory,
+      lastSyncedAt:
+        status === 'connected' || syncNow ? new Date().toISOString() : current.lastSyncedAt,
+    };
+
+    writeStoreData(data);
+    res.json(data.dropshippers[idx]);
+  });
+
+  // Add custom dropshipper supplier (owner only)
+  app.post('/api/dropshippers', requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const { name, region, specialty, apiEndpoint, apiKey, markupPercent, shippingDays } =
+      req.body as {
+        name: string;
+        region: string;
+        specialty: string;
+        apiEndpoint: string;
+        apiKey: string;
+        markupPercent: number;
+        shippingDays: string;
+      };
+    if (!name?.trim()) {
+      res.status(400).json({ error: 'Supplier name is required.' });
+      return;
+    }
+    const id = `ds_${Date.now()}`;
+    const newProvider = {
+      id,
+      name: name.trim(),
+      region: region?.trim() || 'Global Supplier Network',
+      specialty: specialty?.trim() || 'Apparel & Accessories',
+      status: 'connected' as const,
+      apiEndpoint: sanitizeHttpUrl(apiEndpoint),
+      apiKeyMasked: apiKey?.trim()
+        ? `${apiKey.trim().slice(0, 5)}••••••${apiKey.trim().slice(-3)}`
+        : `sup_live_••••••${id.slice(-4)}`,
+      markupPercent: Number(markupPercent) || 130,
+      autoSyncInventory: true,
+      shippingDays: shippingDays?.trim() || '4–7 Business Days',
+      lastSyncedAt: new Date().toISOString(),
+      catalogFeed: [
+        {
+          supplierSku: `SUP-${Math.floor(100 + Math.random() * 899)}`,
+          title: `${name.trim()} Signature Relaxed Overshirt`,
+          category: 'New Arrivals' as const,
+          subCategory: 'Outerwear' as const,
+          gender: 'MEN' as const,
+          collection: 'Supplier Capsule',
+          supplierCost: 2600,
+          suggestedRetail: applyMarkupRule(
+            2600,
+            Number(markupPercent) || 130,
+            data.settings.currencyCode
+          ),
+          fabric: '100% Heavyweight Twill Cotton',
+          fit: 'Relaxed Contemporary Fit',
+          sizes: ['S', 'M', 'L', 'XL'],
+          colors: [
+            { name: 'Obsidian Black', hex: '#252720', stock: 30 },
+            { name: 'Champagne Stone', hex: '#A58B65', stock: 22 },
+          ],
+          image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+          stockAvailable: 52,
+        },
+      ],
+    };
+
+    data.dropshippers.push(newProvider);
+    writeStoreData(data);
+    res.status(201).json(newProvider);
+  });
+
+  // Import product from connected dropshipper (owner only)
+  app.post('/api/dropshippers/:id/import', requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const provider = data.dropshippers.find((d) => d.id === req.params.id);
+    if (!provider) {
+      res.status(404).json({ error: 'Dropshipper not found.' });
+      return;
+    }
+    if (provider.status !== 'connected') {
+      res.status(400).json({ error: 'Connect this dropshipper before importing products.' });
+      return;
+    }
+
+    const { supplierSku, customRetailPrice } = req.body as {
+      supplierSku: string;
+      customRetailPrice?: number;
+    };
+    const item: DropshipperCatalogItem | undefined = provider.catalogFeed.find(
+      (c) => c.supplierSku === supplierSku
+    );
+    if (!item) {
+      res.status(404).json({ error: 'Supplier SKU not found in feed.' });
+      return;
+    }
+
+    const existing = data.products.find((p) => p.supplierSku === supplierSku);
+    if (existing) {
+      res.status(409).json({ error: 'This supplier SKU is already imported in your catalog.' });
+      return;
+    }
+
+    const retailPrice =
+      customRetailPrice && Number(customRetailPrice) > 0
+        ? Number(customRetailPrice)
+        : applyMarkupRule(item.supplierCost, provider.markupPercent, data.settings.currencyCode);
+
+    const stockBySize: Record<string, number> = {};
+    for (const s of item.sizes) {
+      stockBySize[s] = Math.max(4, Math.floor(item.stockAvailable / item.sizes.length));
+    }
+
+    const importedProduct: Product = {
+      id: `prod_${Date.now()}`,
+      slug: `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString().slice(-4)}`,
+      sku: `AVR-${item.supplierSku}`,
+      title: item.title,
+      subtitle: `${item.fit.toUpperCase()} | ${item.gender || 'UNISEX'}`,
+      category: item.category,
+      subCategory: item.subCategory || 'Outerwear',
+      gender: item.gender || 'UNISEX',
+      collection: item.collection,
+      price: retailPrice,
+      compareAtPrice: Math.round(retailPrice * 1.2),
+      costPrice: item.supplierCost,
+      description: `Curated high-street piece fulfilled directly via ${provider.name} (${provider.shippingDays}). Engineered with ${item.fabric.toLowerCase()} in a ${item.fit.toLowerCase()}.`,
+      fabric: item.fabric,
+      fit: item.fit,
+      modelInfo: 'Standard studio silhouette · True to size',
+      careInstructions: ['Machine wash cold with similar colors', 'Do not bleach · Dry flat'],
+      sizes: item.sizes,
+      colors: item.colors,
+      stockBySize,
+      image: item.image,
+      badgeText: 'New Import',
+      featured: true,
+      active: true,
+      dropshipperId: provider.id,
+      supplierName: provider.name,
+      supplierSku: item.supplierSku,
+      createdAt: new Date().toISOString(),
+    };
+
+    data.products.unshift(importedProduct);
+    writeStoreData(data);
+    res.status(201).json(importedProduct);
+  });
+
+  // Public Shopify-style Checkout Order placement (uses authoritative server product pricing & cost)
+  app.post('/api/orders', (req, res) => {
+    const data = readStoreData();
+    const { customer, items, promoCode, paymentMethod } = req.body as {
+      customer: Order['customer'];
+      items: Order['items'];
+      promoCode?: string;
+      paymentMethod: Order['paymentMethod'];
+    };
+
+    if (!Array.isArray(items) || items.length === 0) {
+      res.status(400).json({ error: 'Your shopping bag is empty.' });
+      return;
+    }
+
+    const validationErrors = validateCheckoutForm(customer);
+    if (Object.keys(validationErrors).length > 0) {
+      res.status(400).json({
+        error: 'Please complete all required shipping fields.',
+        validationErrors,
+      });
+      return;
+    }
+
+    const authoritativeItems: Order['items'] = [];
+    for (const clientItem of items) {
+      const serverProd = data.products.find((p) => p.id === clientItem.productId && p.active);
+      if (!serverProd) {
+        res.status(400).json({ error: 'One or more items in your bag are no longer available.' });
+        return;
+      }
+      const qty = Math.floor(Number(clientItem.quantity));
+      if (!Number.isFinite(qty) || qty < 1 || qty > 50) {
+        res.status(400).json({ error: 'Invalid item quantity.' });
+        return;
+      }
+      authoritativeItems.push({
+        ...clientItem,
+        quantity: qty,
+        price: serverProd.price,
+        costPrice: serverProd.costPrice,
+        title: serverProd.title,
+        sku: serverProd.sku,
+        image: serverProd.image,
+        supplierName: serverProd.supplierName,
+      });
+    }
+
+    const totals = calculateCartTotals(authoritativeItems, data.settings, promoCode);
+    const hasDropshippedItem = authoritativeItems.some((i) => {
+      const p = data.products.find((prod) => prod.id === i.productId);
+      return Boolean(p?.dropshipperId);
+    });
+
+    const nextNumber = 1043 + data.orders.length;
+    const newOrder: Order = {
+      id: `ord_${Date.now()}`,
+      orderNumber: `AVR-${nextNumber}`,
+      createdAt: new Date().toISOString(),
+      customer,
+      items: authoritativeItems,
+      subtotal: totals.subtotal,
+      shippingFee: totals.shippingFee,
+      discountCode: totals.discountApplied ? promoCode?.trim().toUpperCase() : undefined,
+      discountAmount: totals.discountAmount,
+      total: totals.total,
+      totalCost: totals.totalCost,
+      grossProfit: totals.grossProfit,
+      paymentMethod: paymentMethod || 'cod',
+      paymentStatus: paymentMethod === 'cod' ? 'pending_cod' : 'paid',
+      fulfillmentStatus: hasDropshippedItem ? 'sent_to_dropshipper' : 'processing',
+    };
+
+    for (const item of authoritativeItems) {
+      const prod = data.products.find((p) => p.id === item.productId);
+      if (prod && prod.stockBySize[item.size] !== undefined) {
+        prod.stockBySize[item.size] = Math.max(0, prod.stockBySize[item.size] - item.quantity);
+      }
+    }
+
+    data.orders.unshift(newOrder);
+    writeStoreData(data);
+    res.status(201).json(newOrder);
+  });
+
+  // Update Order Fulfillment Status (owner only)
+  app.patch('/api/orders/:id', requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const order = data.orders.find((o) => o.id === req.params.id);
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+    const { fulfillmentStatus, paymentStatus } = req.body as Partial<Order>;
+    if (fulfillmentStatus) order.fulfillmentStatus = fulfillmentStatus;
+    if (paymentStatus) order.paymentStatus = paymentStatus;
+    writeStoreData(data);
+    res.json(order);
+  });
+
+  // Safe JSON error handler
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Malformed JSON request payload.' });
+      return;
+    }
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    res.status(500).json({ error: 'Internal server error.' });
+  });
+
+  return app;
+}

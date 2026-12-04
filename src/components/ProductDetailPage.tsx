@@ -278,15 +278,13 @@ export function ProductDetailPage({
             {/* Brand Wordmark Lockup + Wishlist Heart */}
             <div className="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-[#E6E0D6]">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="h-5 w-20 overflow-hidden shrink-0">
-                  <img
-                    src="/assets/aistudio/POPRIX_Luxury_Wordmark_4d993311.png"
-                    alt="POPRIX"
-                    style={{ filter: 'url(#poprix-alpha-knockout)' }}
-                    className="w-full h-full object-contain scale-[1.24] origin-center"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
+                <img
+                  src="/assets/aistudio/Avore_f9baab46.png"
+                  alt="AVOR"
+                  style={{ filter: 'url(#avor-alpha-knockout)' }}
+                  className="h-3 w-auto object-contain shrink-0"
+                  referrerPolicy="no-referrer"
+                />
                 <span className="text-[10px] uppercase tracking-[0.14em] text-[#A58B65] truncate">
                   · {product.collection}
                 </span>
@@ -531,15 +529,13 @@ export function ProductDetailPage({
                   {product.collection}
                 </p>
               </div>
-              <div className="h-6 w-24 overflow-hidden shrink-0">
-                <img
-                  src="/assets/aistudio/POPRIX_Luxury_Wordmark_4d993311.png"
-                  alt="POPRIX"
-                  style={{ filter: 'url(#poprix-alpha-knockout) brightness(0) invert(1)' }}
-                  className="w-full h-full object-contain scale-[1.24] origin-right"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
+              <img
+                src="/assets/aistudio/Avore_f9baab46.png"
+                alt="AVOR"
+                style={{ filter: 'url(#avor-alpha-knockout) brightness(0) invert(1)' }}
+                className="h-3 sm:h-3.5 w-auto object-contain shrink-0"
+                referrerPolicy="no-referrer"
+              />
             </div>
           </div>
         </div>
@@ -638,7 +634,7 @@ export function ProductDetailPage({
               {specTab === 'tailoring' && (
                 <div className="space-y-3">
                   <p className="text-[#252720]">
-                    Patterned on POPRIX&apos;s signature seasonal block for clean shoulder drop and
+                    Patterned on AVOR&apos;s signature seasonal block for clean shoulder drop and
                     structured layering without bulk.
                   </p>
                   <p>
@@ -845,7 +841,7 @@ export function ProductDetailPage({
                   className="text-lg font-medium text-[#252720]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  POPRIX Size Chart
+                  AVOR Size Chart
                 </h3>
                 <p className="text-xs text-[#77736C]">Garment flat measurements in inches</p>
               </div>

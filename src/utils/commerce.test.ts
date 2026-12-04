@@ -14,7 +14,7 @@ import {
 import type { CartItem, StoreSettings } from '../types/store';
 
 const mockSettings: StoreSettings = {
-  storeName: 'POPRIX',
+  storeName: 'AVOR',
   announcementEnabled: true,
   announcementText: 'Complimentary shipping over Rs. 10,000',
   currencyCode: 'PKR',
@@ -22,7 +22,7 @@ const mockSettings: StoreSettings = {
   freeShippingThreshold: 10000,
   standardShippingRate: 350,
   codEnabled: true,
-  promoCode: 'POPRIX10',
+  promoCode: 'AVOR10',
   promoDiscountPercent: 10,
   heroEyebrow: 'Autumn / Winter',
   heroTitle: 'Artisanal Collection',
@@ -30,7 +30,7 @@ const mockSettings: StoreSettings = {
   heroCtaLabel: 'Explore Collection',
   accentColor: '#111111',
   ownerEmail: 'izhanali3335@gmail.com',
-  supportEmail: 'support@poprix.store',
+  supportEmail: 'support@avor.store',
   orderAlertsEnabled: true,
   newsletterWelcomeEnabled: true,
   heroSlides: [],
@@ -77,7 +77,7 @@ const mockSettings: StoreSettings = {
 const sampleItems: CartItem[] = [
   {
     productId: 'p1',
-    sku: 'PRX-POLO-01',
+    sku: 'AVR-POLO-01',
     title: 'Heritage Piqué Knit Polo',
     price: 5990,
     costPrice: 2400,
@@ -111,7 +111,7 @@ test('calculateCartTotals handles shipping threshold and promo discount', () => 
   const withPromo = calculateCartTotals(
     [{ ...sampleItems[0], quantity: 2 }],
     mockSettings,
-    'poprix10'
+    'avor10'
   );
   assert.equal(withPromo.subtotal, 11980);
   assert.equal(withPromo.discountApplied, true);
@@ -140,7 +140,7 @@ test('validateCheckoutForm rejects invalid inputs and accepts complete form', ()
 
   const valid = validateCheckoutForm({
     fullName: 'Izhan Ali',
-    email: 'izhan@poprix.com',
+    email: 'izhan@avor.store',
     phone: '+92 300 1234567',
     address: 'House 42, Gulberg III',
     city: 'Lahore',
@@ -156,7 +156,7 @@ test('formatMoney renders PKR and USD cleanly', () => {
 });
 
 test('validateNewsletterEmail validates standard email strings', () => {
-  assert.equal(validateNewsletterEmail('client@poprix.pk'), true);
+  assert.equal(validateNewsletterEmail('client@avor.pk'), true);
   assert.equal(validateNewsletterEmail('invalid-email'), false);
 });
 
@@ -166,7 +166,7 @@ test('filterCatalogProducts filters by subCategory, gender, clothing, sale, sear
       active: true,
       title: 'BAGGY FIT JEANS',
       collection: 'New Denim Drop',
-      sku: 'PRX-DN-1',
+      sku: 'AVR-DN-1',
       fabric: '13.5oz Denim',
       category: 'Men',
       subCategory: 'Denim',
@@ -178,7 +178,7 @@ test('filterCatalogProducts filters by subCategory, gender, clothing, sale, sear
       active: true,
       title: 'FAUX LEATHER CHELSEA BOOTS',
       collection: 'Footwear',
-      sku: 'PRX-FT-1',
+      sku: 'AVR-FT-1',
       fabric: 'Faux Leather',
       category: 'Accessories',
       subCategory: 'Footwear',
@@ -189,7 +189,7 @@ test('filterCatalogProducts filters by subCategory, gender, clothing, sale, sear
       active: false,
       title: 'HIDDEN DRAFT',
       collection: 'Draft',
-      sku: 'PRX-999',
+      sku: 'AVR-999',
       fabric: 'Cotton',
       category: 'Men',
       subCategory: 'Denim',
@@ -203,7 +203,7 @@ test('filterCatalogProducts filters by subCategory, gender, clothing, sale, sear
   assert.equal(filterCatalogProducts(sampleCatalog, { category: 'Sale' }).length, 1);
   assert.equal(filterCatalogProducts(sampleCatalog, { query: 'chelsea' }).length, 1);
   const sorted = filterCatalogProducts(sampleCatalog, { sortBy: 'price-desc' });
-  assert.equal(sorted[0].sku, 'PRX-FT-1');
+  assert.equal(sorted[0].sku, 'AVR-FT-1');
 });
 
 test('convertCurrencyAmount and formatDisplayPrice convert PKR across supported countries', () => {

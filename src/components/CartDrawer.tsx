@@ -66,7 +66,10 @@ export function CartDrawer({
         <div className="px-6 py-4 border-b border-[#E6E0D6] bg-[#FFFFFF] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="w-4 h-4 text-[#252720]" strokeWidth={1.75} />
-            <h2 className="text-base font-medium text-[#252720] tabular-nums">
+            <h2
+              className="text-base font-semibold text-[#252720] tabular-nums"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
               Shopping Bag ({totals.itemCount})
             </h2>
           </div>
@@ -117,7 +120,7 @@ export function CartDrawer({
               <ShoppingBag className="w-10 h-10 text-[#77736C]/50 mb-3" strokeWidth={1.5} />
               <p className="text-base font-medium text-[#252720] mb-1">Your bag is empty</p>
               <p className="text-xs text-[#77736C] max-w-xs mb-6 leading-relaxed">
-                Explore POPRIX tailored outerwear, merino knitwear, and contemporary denim.
+                Explore AVOR tailored outerwear, merino knitwear, and contemporary denim.
               </p>
               <button
                 type="button"

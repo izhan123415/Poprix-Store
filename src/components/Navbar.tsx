@@ -120,14 +120,14 @@ export function Navbar({
                 onSearchChange('');
                 onNavigateHome('All', 'All');
               }}
-              aria-label="POPRIX Home"
-              className="flex items-center shrink-0 h-10 w-32 sm:w-40 overflow-hidden cursor-pointer"
+              aria-label="AVOR Home"
+              className="flex items-center shrink-0 py-1 cursor-pointer"
             >
               <img
-                src="/assets/aistudio/POPRIX_Luxury_Wordmark_4d993311.png"
-                alt="POPRIX"
-                style={{ filter: 'url(#poprix-alpha-knockout)' }}
-                className="w-full h-full object-contain scale-[1.28] origin-center"
+                src="/assets/aistudio/Avore_f9baab46.png"
+                alt="AVOR"
+                style={{ filter: 'url(#avor-alpha-knockout)' }}
+                className="h-3.5 sm:h-[18px] w-auto object-contain"
                 referrerPolicy="no-referrer"
               />
             </button>
@@ -252,7 +252,7 @@ export function Navbar({
                   }
                 }}
                 placeholder="Search outerwear, merino knitwear, denim, footwear..."
-                aria-label="Search POPRIX catalog"
+                aria-label="Search AVOR catalog"
                 className="flex-1 text-xs tracking-wide bg-transparent text-[#252720] placeholder:text-[#77736C] focus:outline-none"
               />
               {searchQuery && (
@@ -282,17 +282,17 @@ export function Navbar({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="POPRIX Store Navigation"
+          aria-label="AVOR Store Navigation"
           className="fixed inset-0 z-50 flex bg-black/45 backdrop-blur-[1px]"
         >
           <div className="w-full max-w-xs bg-[#F7F5F0] h-full flex flex-col border-r border-[#E6E0D6] shadow-2xl">
             <div className="px-6 py-4 border-b border-[#E6E0D6] flex items-center justify-between bg-[#FFFFFF]">
-              <div className="h-8 w-32 overflow-hidden">
+              <div className="flex items-center py-0.5">
                 <img
-                  src="/assets/aistudio/POPRIX_Luxury_Wordmark_4d993311.png"
-                  alt="POPRIX"
-                  style={{ filter: 'url(#poprix-alpha-knockout)' }}
-                  className="w-full h-full object-contain scale-[1.28] origin-center"
+                  src="/assets/aistudio/Avore_f9baab46.png"
+                  alt="AVOR"
+                  style={{ filter: 'url(#avor-alpha-knockout)' }}
+                  className="h-3.5 w-auto object-contain"
                 />
               </div>
               <button

@@ -41,17 +41,17 @@ export function BrandFooter({
     message: string;
   }>({ type: 'idle', message: '' });
 
-  const supportAddress = settings.supportEmail || settings.ownerEmail || 'concierge@poprix.store';
+  const supportAddress = settings.supportEmail || settings.ownerEmail || 'concierge@avor.store';
 
   const topicDetails: Record<
     FooterTopicKey,
     { title: string; subtitle: string; body: string[] }
   > = {
     about: {
-      title: 'About POPRIX',
+      title: 'About AVOR',
       subtitle: 'Contemporary Architecture & Mill Craftsmanship',
       body: [
-        'POPRIX is a contemporary fashion house focused on restrained silhouettes, heavyweight natural fabrics, and enduring neutral tones.',
+        'AVOR is a contemporary fashion house focused on restrained silhouettes, heavyweight natural fabrics, and enduring neutral tones.',
         'Each release is crafted in small batches from 480 GSM combed cotton, 12-gauge Australian merino wool, and 13.5oz rope-dyed indigo denim.',
       ],
     },
@@ -84,14 +84,14 @@ export function BrandFooter({
       subtitle: '7-Day Unworn Exchange Guarantee',
       body: [
         'Unworn garments with original tags and packaging intact qualify for a complimentary size exchange or store credit within 7 days of delivery.',
-        `To initiate an exchange, contact ${supportAddress} with your POPRIX order number.`,
+        `To initiate an exchange, contact ${supportAddress} with your AVOR order number.`,
       ],
     },
     privacy: {
       title: 'Privacy Policy',
       subtitle: 'Client Data & Confidentiality',
       body: [
-        'POPRIX collects only the contact, shipping, and billing information required to fulfill your orders and share requested collection updates.',
+        'AVOR collects only the contact, shipping, and billing information required to fulfill your orders and share requested collection updates.',
         'We never sell, rent, or distribute client contact details to third-party marketing lists.',
       ],
     },
@@ -123,7 +123,7 @@ export function BrandFooter({
         return;
       }
       setFooterEmail('');
-      setFooterStatus({ type: 'success', message: 'Subscribed to POPRIX updates.' });
+      setFooterStatus({ type: 'success', message: 'Subscribed to AVOR updates.' });
     } catch {
       setFooterStatus({ type: 'error', message: 'Network error. Please try again.' });
     }
@@ -136,12 +136,12 @@ export function BrandFooter({
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-16 pb-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
         {/* Brand Summary & Socials */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="h-11 w-40 -ml-1 overflow-hidden">
+          <div className="flex items-center">
             <img
-              src="/assets/aistudio/POPRIX_Luxury_Wordmark_4d993311.png"
-              alt="POPRIX"
-              style={{ filter: 'url(#poprix-alpha-knockout) brightness(0) invert(1)' }}
-              className="w-full h-full object-contain scale-[1.24] origin-left"
+              src="/assets/aistudio/Avore_f9baab46.png"
+              alt="AVOR"
+              style={{ filter: 'url(#avor-alpha-knockout) brightness(0) invert(1)' }}
+              className="h-5 sm:h-6 w-auto object-contain"
               referrerPolicy="no-referrer"
             />
           </div>
@@ -154,15 +154,15 @@ export function BrandFooter({
               href="https://instagram.com"
               target="_blank"
               rel="noreferrer"
-              aria-label="POPRIX on Instagram"
+              aria-label="AVOR on Instagram"
               className="inline-flex items-center gap-2 text-xs text-[#F7F5F0]/80 hover:text-[#A58B65] transition-colors"
             >
               <Instagram className="w-4 h-4" strokeWidth={1.65} />
-              <span>@poprix.atelier</span>
+              <span>@avor.atelier</span>
             </a>
             <a
               href={`mailto:${supportAddress}`}
-              aria-label="Email POPRIX Concierge"
+              aria-label="Email AVOR Concierge"
               className="inline-flex items-center gap-1.5 text-xs text-[#F7F5F0]/80 hover:text-[#A58B65] transition-colors"
             >
               <Mail className="w-4 h-4" strokeWidth={1.65} />
@@ -274,7 +274,7 @@ export function BrandFooter({
       {/* Subtle Divider + Currency + Copyright */}
       <div className="border-t border-[#E6E0D6]/15">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-5 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#F7F5F0]/65">
-          <p>&copy; {new Date().getFullYear()} POPRIX. All Rights Reserved.</p>
+          <p>&copy; {new Date().getFullYear()} AVOR. All Rights Reserved.</p>
 
           <div className="flex flex-wrap items-center gap-3">
             <div className="inline-flex items-center gap-2 border border-[#E6E0D6]/20 bg-[#252720] px-3 py-1.5 text-[#F7F5F0]">
@@ -306,13 +306,13 @@ export function BrandFooter({
       </div>
 
       {/* Full-Width Gradient Signature Wordmark */}
-      <div className="w-full overflow-hidden pt-2 pb-1 select-none pointer-events-none">
+      <div className="w-full overflow-hidden pt-4 pb-2 select-none pointer-events-none">
         <p
           aria-hidden="true"
-          className="text-center font-bold uppercase tracking-[-0.04em] leading-[0.82] text-[20vw] sm:text-[18vw] bg-gradient-to-b from-[#F7F5F0]/22 via-[#F7F5F0]/8 to-transparent bg-clip-text text-transparent"
+          className="text-center font-bold uppercase tracking-[0.06em] leading-[0.88] text-[16vw] sm:text-[14.5vw] bg-gradient-to-b from-[#F7F5F0]/22 via-[#F7F5F0]/8 to-transparent bg-clip-text text-transparent"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          {settings.storeName || 'POPRIX'}
+          {settings.storeName || 'AVOR'}
         </p>
       </div>
 
@@ -328,7 +328,7 @@ export function BrandFooter({
             <div className="flex items-start justify-between gap-4 pb-4 mb-5 border-b border-[#E6E0D6]">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A58B65] mb-1">
-                  POPRIX ATELIER
+                  AVOR ATELIER
                 </p>
                 <h3
                   className="text-2xl font-medium text-[#252720]"

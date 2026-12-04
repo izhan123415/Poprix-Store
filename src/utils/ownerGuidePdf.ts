@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import type { StoreSettings } from '../types/store';
 
-export function buildPoprixOwnerGuidePdf(settings: StoreSettings): jsPDF {
+export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
@@ -52,46 +52,46 @@ export function buildPoprixOwnerGuidePdf(settings: StoreSettings): jsPDF {
   };
 
   // Header Banner
-  doc.setFillColor(17, 17, 17);
+  doc.setFillColor(37, 39, 32);
   doc.rect(0, 0, pageWidth, 108, 'F');
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(247, 245, 240);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
-  doc.text('POPRIX', margin, 48);
+  doc.text('AVOR', margin, 48);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.text('OFFICIAL OWNER OPERATIONS & STOREFRONT PLAYBOOK', margin, 68);
-  doc.setTextColor(190, 210, 200);
+  doc.setTextColor(165, 139, 101);
   doc.text(`Owner Account: ${settings.ownerEmail || 'izhanali3335@gmail.com'}   |   Store Base: ${settings.currencyCode}`, margin, 86);
 
   y = 138;
 
   addParagraph(
-    'Welcome to your POPRIX Storefront & Owner Operations Studio. Customer browsers never see any Owner controls. This guide explains how to access your private Owner Studio, update banners and images, manage products and stock, connect dropshippers, configure multi-country pricing, and connect your email.'
+    'Welcome to your AVOR Storefront & Owner Operations Studio. Customer browsers never see any Owner controls. This guide explains how to sign in to your private Owner Studio, upload banners and product photos, manage pricing and stock, connect dropshippers, and configure multi-country pricing.'
   );
 
   addSectionTitle('01', 'Private Owner Access (Hidden From Customers)');
   addBullet(
     'Private URL',
-    'Public visitors see only the customer storefront (Men, Women, Juniors, Favorites, Bag, Checkout). Open /owner (or add #owner to your store URL) whenever you want to manage your business.'
+    'Public visitors see only the customer storefront. Open /#owner or /owner at the end of your store URL whenever you want to manage your store.'
   );
   addBullet(
-    'Passcode Protection',
-    'On your first visit to /owner, choose a private Owner Passcode (stored securely hashed on the server) or configure OWNER_PASSCODE in your hosting Secrets panel before sharing the store.'
+    'Passcode Protection & Vercel Setup',
+    'On your first visit to /#owner, choose a private Owner Passcode (min 6 characters). If hosting on Vercel, add OWNER_PASSCODE in Vercel Project Settings -> Environment Variables and redeploy so your login passcode always persists across server restarts.'
   );
   addBullet(
     'Sign Out Anytime',
     'Use the "Lock Studio" button in the Owner sidebar before leaving a shared computer.'
   );
 
-  addSectionTitle('02', 'Website Customizer (Banners, Images & Theme)');
+  addSectionTitle('02', 'Website Customizer (Banners, Category Photos & Theme)');
   addBullet(
-    'Upload Custom Images',
-    'Open Website Customizer -> click "Upload Image" next to any Hero Slide, Category Strip card, Denim Banner, Mood Split, Footwear Banner, or Promo Banner. Files upload straight to your store server.'
+    'Upload or Paste Image URLs',
+    'Open Website Customizer -> click "Upload" next to any Hero Slide, Top Category card, Editorial Banner, or Split Card, OR paste a permanent hosted image URL (https://...) directly into the URL field and click "Publish Customizations Live".'
   );
   addBullet(
     'Switch Accent Theme',
-    'Pick between Monochrome Noir (#111111), Forest Emerald (#104934), or Atelier Espresso (#5C4033) and click "Publish Customizations Live".'
+    'Pick between Atelier Charcoal (#252720), Smoked Walnut Wood (#4A3222), Atelier Espresso (#5C4033), or Forest Emerald (#104934) and click "Publish Customizations Live".'
   );
   addBullet(
     'Show / Hide Sections',
@@ -119,7 +119,7 @@ export function buildPoprixOwnerGuidePdf(settings: StoreSettings): jsPDF {
   );
   addBullet(
     'One-Click Catalog Import',
-    'Click "Import to Store" on any supplier item to publish it straight into your POPRIX storefront with automatic profit calculations.'
+    'Click "Import to Store" on any supplier item to publish it straight into your AVOR storefront with automatic profit calculations.'
   );
   addBullet(
     'Order Routing',
@@ -141,12 +141,12 @@ export function buildPoprixOwnerGuidePdf(settings: StoreSettings): jsPDF {
   // Footer
   doc.setFontSize(8.5);
   doc.setTextColor(130, 130, 125);
-  doc.text('POPRIX Atelier Operations Guide  ·  Generated directly from POPRIX Studio', margin, pageHeight - 28);
+  doc.text('AVOR Atelier Operations Guide  ·  Generated directly from AVOR Studio', margin, pageHeight - 28);
 
   return doc;
 }
 
-export function downloadPoprixOwnerGuidePdf(settings: StoreSettings): void {
-  const doc = buildPoprixOwnerGuidePdf(settings);
-  doc.save('POPRIX-Owner-User-Guide.pdf');
+export function downloadAvorOwnerGuidePdf(settings: StoreSettings): void {
+  const doc = buildAvorOwnerGuidePdf(settings);
+  doc.save('AVOR-Owner-User-Guide.pdf');
 }

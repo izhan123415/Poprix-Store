@@ -27,21 +27,21 @@ import type {
   StoreSettings,
 } from './types/store';
 
-const CART_STORAGE_KEY = 'poprix_shopping_bag_v1';
-const COUNTRY_STORAGE_KEY = 'poprix_country_code_v1';
-const WISHLIST_STORAGE_KEY = 'poprix_wishlist_ids_v1';
-const RECENT_ORDERS_KEY = 'poprix_recent_orders_v1';
+const CART_STORAGE_KEY = 'avor_shopping_bag_v1';
+const COUNTRY_STORAGE_KEY = 'avor_country_code_v1';
+const WISHLIST_STORAGE_KEY = 'avor_wishlist_ids_v1';
+const RECENT_ORDERS_KEY = 'avor_recent_orders_v1';
 
 const FALLBACK_SETTINGS: StoreSettings = {
-  storeName: 'POPRIX',
+  storeName: 'AVOR',
   announcementEnabled: true,
-  announcementText: 'Enjoy Free Shipping on All Prepaid Orders! · Use code POPRIX10 for 10% off',
+  announcementText: 'Enjoy Free Shipping on All Prepaid Orders! · Use code AVOR10 for 10% off',
   currencyCode: 'PKR',
   currencySymbol: 'Rs. ',
   freeShippingThreshold: 10000,
   standardShippingRate: 350,
   codEnabled: true,
-  promoCode: 'POPRIX10',
+  promoCode: 'AVOR10',
   promoDiscountPercent: 10,
   heroEyebrow: 'Autumn / Winter 2026',
   heroTitle: 'Artisanal Tailoring',
@@ -50,7 +50,7 @@ const FALLBACK_SETTINGS: StoreSettings = {
   heroCtaLabel: 'SHOP NOW',
   accentColor: '#252720',
   ownerEmail: 'izhanali3335@gmail.com',
-  supportEmail: 'support@poprix.com',
+  supportEmail: 'support@avor.store',
   orderAlertsEnabled: true,
   newsletterWelcomeEnabled: true,
   heroSlides: [
@@ -256,7 +256,7 @@ export default function App() {
   const fetchPublicStore = useCallback(async () => {
     try {
       const res = await fetch('/api/store');
-      if (!res.ok) throw new Error('Failed to load POPRIX store');
+      if (!res.ok) throw new Error('Failed to load AVOR store');
       const payload = (await res.json()) as StoreDataPayload;
       setStoreData((prev) => ({
         ...payload,
@@ -280,7 +280,7 @@ export default function App() {
         setOwnerToken(null);
         return;
       }
-      if (!res.ok) throw new Error('Failed to load POPRIX Owner Studio');
+      if (!res.ok) throw new Error('Failed to load AVOR Owner Studio');
       const payload = (await res.json()) as StoreDataPayload;
       setStoreData(payload);
     } catch (err) {
@@ -446,6 +446,19 @@ export default function App() {
     return created;
   };
 
+  const readErrorMessage = async (res: Response, fallback: string): Promise<string> => {
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      try {
+        const body = (await res.json()) as { error?: string };
+        return body.error || fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    return fallback;
+  };
+
   const handleSaveProduct = async (product: Partial<Product> & { id?: string }) => {
     const isEdit = Boolean(product.id);
     const res = await ownerFetch(isEdit ? `/api/products/${product.id}` : '/api/products', {
@@ -454,15 +467,17 @@ export default function App() {
       body: JSON.stringify(product),
     });
     if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || 'Failed to save product.');
+      throw new Error(await readErrorMessage(res, 'Failed to save product.'));
     }
     if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
   const handleDeleteProduct = async (productId: string) => {
     const res = await ownerFetch(`/api/products/${productId}`, { method: 'DELETE' });
-    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+    if (!res.ok) {
+      throw new Error(await readErrorMessage(res, 'Failed to delete product.'));
+    }
+    if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
   const handleUpdateDropshipper = async (
@@ -480,7 +495,10 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
     });
-    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+    if (!res.ok) {
+      throw new Error(await readErrorMessage(res, 'Failed to update supplier.'));
+    }
+    if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
   const handleAddDropshipper = async (payload: {
@@ -497,7 +515,10 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+    if (!res.ok) {
+      throw new Error(await readErrorMessage(res, 'Failed to connect custom supplier.'));
+    }
+    if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
   const handleImportFromDropshipper = async (
@@ -510,7 +531,10 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ supplierSku, customRetailPrice }),
     });
-    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+    if (!res.ok) {
+      throw new Error(await readErrorMessage(res, 'Failed to import supplier product.'));
+    }
+    if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
   const handleUpdateOrderStatus = async (
@@ -522,7 +546,10 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fulfillmentStatus }),
     });
-    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+    if (!res.ok) {
+      throw new Error(await readErrorMessage(res, 'Failed to update order status.'));
+    }
+    if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
   const handleUpdateSettings = async (patch: Partial<StoreSettings>) => {
@@ -531,16 +558,19 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
     });
-    if (res.ok && ownerToken) await fetchOwnerStore(ownerToken);
+    if (!res.ok) {
+      throw new Error(await readErrorMessage(res, 'Failed to save store settings.'));
+    }
+    if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F7F5F0] flex flex-col items-center justify-center p-6">
         <img
-          src="/assets/aistudio/POPRIX_Luxury_Wordmark_4d993311.png"
-          alt="POPRIX"
-          className="h-9 w-auto object-contain mb-4 opacity-90"
+          src="/assets/aistudio/Avore_f9baab46.png"
+          alt="AVOR"
+          className="h-5 sm:h-6 w-auto object-contain mb-4 opacity-90"
         />
         <p className="text-xs text-[#77736C] tracking-widest">LOADING ATELIER...</p>
       </div>
@@ -552,7 +582,7 @@ export default function App() {
       {/* Global pixel-accurate alpha knockout filter turning pure white logo paper 100% transparent */}
       <svg aria-hidden="true" className="absolute w-0 h-0 overflow-hidden pointer-events-none">
         <defs>
-          <filter id="poprix-alpha-knockout" colorInterpolationFilters="sRGB">
+          <filter id="avor-alpha-knockout" colorInterpolationFilters="sRGB">
             <feColorMatrix
               type="matrix"
               values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -0.85 -0.85 -0.85 2.35 0"
