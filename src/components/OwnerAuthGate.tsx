@@ -84,7 +84,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [initialError]);
 
   useEffect(() => {
     void loadStatus();
@@ -164,8 +164,8 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#F7F5F0]/80 via-[#F7F5F0]/90 to-[#F7F5F0] pointer-events-none" />
 
-      <div className="relative z-10 w-full max-w-md bg-white text-[#252720] border border-[#E6E0D6] p-8 shadow-[0_24px_60px_rgba(37,39,32,0.08)]">
-        <div className="flex items-center justify-between pb-5 mb-6 border-b border-[#E6E0D6]">
+      <div className="relative z-10 w-full max-w-md bg-white text-[#252720] p-8 sm:p-9 shadow-[0_28px_72px_rgba(37,39,32,0.10)]">
+        <div className="flex items-center justify-between pb-4 mb-6">
           <div className="flex items-center py-0.5">
             <img
               src="/assets/aistudio/Avore_f9baab46.png"
@@ -201,31 +201,31 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
             </div>
 
             {status?.source === 'env' && (
-              <div className="p-3 bg-[#F7F5F0] border border-[#E6E0D6] text-[11px] text-[#252720] leading-relaxed">
+              <div className="p-3.5 bg-[#F7F5F0] text-[11px] text-[#252720] leading-relaxed">
                 <span className="font-semibold text-[#A58B65] uppercase tracking-wider block mb-0.5">
                   Secret Passcode Active
                 </span>
-                Sign in with the <code className="font-mono bg-white px-1 py-0.5 border border-[#E6E0D6]">OWNER_PASSCODE</code> configured in your server Secrets / Environment Variables.
+                Sign in with the <code className="font-mono bg-white px-1.5 py-0.5">OWNER_PASSCODE</code> configured in your server Secrets / Environment Variables.
               </div>
             )}
 
             {status?.storageMode === 'ephemeral' && status?.source !== 'env' && (
-              <div className="p-3 bg-[#F7F5F0] border border-[#E6E0D6] text-[11px] text-[#252720] leading-relaxed">
+              <div className="p-3.5 bg-[#F7F5F0] text-[11px] text-[#252720] leading-relaxed">
                 <span className="font-semibold text-[#A58B65] uppercase tracking-wider block mb-0.5">
                   Vercel Serverless Note
                 </span>
-                Set <code className="font-mono bg-white px-1 py-0.5 border border-[#E6E0D6]">OWNER_PASSCODE</code> and <code className="font-mono bg-white px-1 py-0.5 border border-[#E6E0D6]">OWNER_SESSION_SECRET</code> in Vercel Environment Variables so sign-in persists across serverless restarts.
+                Set <code className="font-mono bg-white px-1.5 py-0.5">OWNER_PASSCODE</code> and <code className="font-mono bg-white px-1.5 py-0.5">OWNER_SESSION_SECRET</code> in Vercel Environment Variables so sign-in persists across serverless restarts.
               </div>
             )}
 
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 text-xs text-red-700 space-y-2">
+              <div className="p-3.5 bg-red-50 text-xs text-red-700 space-y-2">
                 <p>{error}</p>
                 {apiUnavailable && (
                   <button
                     type="button"
                     onClick={() => void loadStatus()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-red-300 text-[11px] font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-[11px] font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
                   >
                     <RefreshCw className="w-3 h-3" />
                     <span>Retry Connection</span>
@@ -252,7 +252,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-10 py-2.5 text-sm border border-[#E6E0D6] bg-white text-[#252720] focus:outline-none focus:border-[#252720] disabled:bg-[#F7F5F0]"
+                  className="w-full pl-9 pr-10 py-3 text-sm bg-[#F7F5F0] text-[#252720] focus:outline-none focus:bg-[#EFECE4] disabled:opacity-60"
                 />
                 <button
                   type="button"
@@ -283,7 +283,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
                     value={confirmPasscode}
                     onChange={(e) => setConfirmPasscode(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-[#E6E0D6] bg-white text-[#252720] focus:outline-none focus:border-[#252720] disabled:bg-[#F7F5F0]"
+                    className="w-full pl-9 pr-3 py-3 text-sm bg-[#F7F5F0] text-[#252720] focus:outline-none focus:bg-[#EFECE4] disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -292,7 +292,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
             <button
               type="submit"
               disabled={submitting || apiUnavailable}
-              className="w-full py-3 bg-[#252720] text-white text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#A58B65] disabled:bg-[#E6E0D6] disabled:text-[#77736C] transition-colors cursor-pointer"
+              className="w-full py-3.5 bg-[#252720] text-white text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#A58B65] disabled:bg-[#EFECE4] disabled:text-[#77736C] transition-colors cursor-pointer"
             >
               {submitting
                 ? 'Verifying...'
@@ -304,7 +304,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
             <button
               type="button"
               onClick={onExitToStore}
-              className="w-full py-2.5 border border-[#E6E0D6] text-xs font-semibold text-[#77736C] hover:text-[#252720] hover:border-[#252720] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-3 bg-[#F7F5F0] text-xs font-semibold text-[#77736C] hover:text-[#252720] hover:bg-[#EFECE4] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Return to Public Storefront</span>

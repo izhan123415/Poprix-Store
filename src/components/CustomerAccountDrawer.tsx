@@ -37,11 +37,11 @@ export function CustomerAccountDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Client Account & Region"
-      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
     >
       <div className="flex-1" onClick={onClose} />
-      <div className="w-full max-w-md bg-[#F7F5F0] h-full flex flex-col border-l border-[#E6E0D6] shadow-2xl">
-        <div className="px-6 py-4 border-b border-[#E6E0D6] bg-[#FFFFFF] flex items-center justify-between">
+      <div className="w-full max-w-md bg-[#F7F5F0] h-full flex flex-col shadow-2xl">
+        <div className="px-6 py-4 bg-[#FFFFFF] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <User className="w-4 h-4 text-[#252720]" strokeWidth={1.75} />
             <h2
@@ -63,7 +63,7 @@ export function CustomerAccountDrawer({
 
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-7">
           {/* Country & Currency Selector */}
-          <div className="bg-[#FFFFFF] border border-[#E6E0D6] p-4 space-y-3">
+          <div className="bg-[#FFFFFF] p-5 space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#252720]">
               <Globe className="w-4 h-4 text-[#A58B65]" />
               <span>Shipping Destination &amp; Currency</span>
@@ -79,7 +79,7 @@ export function CustomerAccountDrawer({
               aria-label="Account country and currency selector"
               value={countryCode}
               onChange={(e) => onCountryChange(e.target.value as CountryCode)}
-              className="w-full px-3 py-2.5 text-xs font-medium bg-[#F7F5F0] border border-[#E6E0D6] text-[#252720] focus:outline-none focus:border-[#252720]"
+              className="w-full px-3.5 py-2.5 text-xs font-medium bg-[#F7F5F0] text-[#252720] focus:outline-none focus:bg-[#EFECE4] cursor-pointer"
             >
               {COUNTRY_OPTIONS.map((opt) => (
                 <option key={opt.code} value={opt.code}>
@@ -96,7 +96,7 @@ export function CustomerAccountDrawer({
               <span>Your Recent Orders ({recentOrders.length})</span>
             </div>
             {recentOrders.length === 0 ? (
-              <div className="border border-[#E6E0D6] p-5 text-center bg-[#FFFFFF]">
+              <div className="p-5 text-center bg-[#FFFFFF]">
                 <p className="text-xs font-medium text-[#252720] mb-1">
                   No orders placed in this session yet
                 </p>
@@ -109,7 +109,7 @@ export function CustomerAccountDrawer({
                 {recentOrders.map((ord) => (
                   <div
                     key={ord.orderNumber}
-                    className="border border-[#E6E0D6] p-4 bg-[#FFFFFF] flex items-center justify-between gap-3"
+                    className="p-4 bg-[#FFFFFF] flex items-center justify-between gap-3"
                   >
                     <div>
                       <p className="text-xs font-mono font-semibold text-[#252720]">
@@ -139,7 +139,7 @@ export function CustomerAccountDrawer({
           </div>
 
           {/* Client Care & Concierge */}
-          <div className="border-t border-[#E6E0D6] pt-5 space-y-3 text-xs text-[#77736C]">
+          <div className="bg-[#FFFFFF] p-5 space-y-3 text-xs text-[#77736C]">
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-[#A58B65] shrink-0 mt-0.5" />
               <p>

@@ -31,11 +31,11 @@ export function WishlistDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Saved Favorites"
-      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
     >
       <div className="flex-1" onClick={onClose} />
-      <div className="w-full max-w-md bg-[#F7F5F0] h-full flex flex-col border-l border-[#E6E0D6] shadow-2xl">
-        <div className="px-6 py-4 border-b border-[#E6E0D6] bg-[#FFFFFF] flex items-center justify-between">
+      <div className="w-full max-w-md bg-[#F7F5F0] h-full flex flex-col shadow-2xl">
+        <div className="px-6 py-4 bg-[#FFFFFF] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Heart className="w-4 h-4 text-[#A58B65]" strokeWidth={1.75} />
             <h2
@@ -55,20 +55,18 @@ export function WishlistDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4 divide-y divide-[#E6E0D6]">
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
           {products.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-12">
               <Heart className="w-10 h-10 text-[#77736C]/50 mb-3" strokeWidth={1.5} />
-              <p className="text-base font-medium text-[#252720] mb-1">
-                No saved items yet
-              </p>
+              <p className="text-base font-medium text-[#252720] mb-1">No saved items yet</p>
               <p className="text-xs text-[#77736C] max-w-xs mb-6 leading-relaxed">
                 Tap the heart icon on any AVOR garment to curate your personal wishlist.
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-3 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#22231F] transition-colors cursor-pointer"
+                className="px-7 py-3.5 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#A58B65] transition-colors cursor-pointer"
               >
                 Explore Collection
               </button>
@@ -85,14 +83,14 @@ export function WishlistDrawer({
                 stock: 10,
               };
               return (
-                <div key={product.id} className="py-4 flex gap-4">
+                <div key={product.id} className="p-3.5 bg-[#FFFFFF] flex gap-4">
                   <button
                     type="button"
                     onClick={() => {
                       onClose();
                       onSelectProduct(product);
                     }}
-                    className="w-20 h-24 bg-[#FFFFFF] border border-[#E6E0D6] shrink-0 overflow-hidden cursor-pointer"
+                    className="w-20 h-24 bg-[#F2EFE9] shrink-0 overflow-hidden cursor-pointer"
                   >
                     <StudioProductMedia src={product.image} alt={product.title} variant="thumb" />
                   </button>
@@ -105,7 +103,7 @@ export function WishlistDrawer({
                             onClose();
                             onSelectProduct(product);
                           }}
-                          className="text-xs font-semibold uppercase tracking-wide text-[#252720] text-left hover:underline truncate cursor-pointer"
+                          className="text-xs font-semibold uppercase tracking-wide text-[#252720] text-left hover:text-[#A58B65] truncate cursor-pointer"
                         >
                           {product.title}
                         </button>
@@ -131,7 +129,7 @@ export function WishlistDrawer({
                           onMoveToBag(product, defaultSize, defaultColor);
                           onClose();
                         }}
-                        className="flex-1 py-2 px-3 bg-[#252720] text-[#FFFFFF] text-[11px] font-semibold uppercase tracking-wider hover:bg-[#22231F] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="flex-1 py-2 px-3 bg-[#252720] text-[#FFFFFF] text-[11px] font-semibold uppercase tracking-wider hover:bg-[#A58B65] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <ShoppingBag className="w-3.5 h-3.5" />
                         <span>Move to Bag ({defaultSize})</span>
@@ -143,7 +141,7 @@ export function WishlistDrawer({
                           onSelectProduct(product);
                         }}
                         aria-label={`Inspect ${product.title}`}
-                        className="p-2 bg-[#FFFFFF] border border-[#E6E0D6] text-[#252720] hover:border-[#252720] cursor-pointer"
+                        className="p-2 bg-[#F7F5F0] text-[#252720] hover:bg-[#EFECE4] transition-colors cursor-pointer"
                       >
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>

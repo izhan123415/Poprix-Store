@@ -133,7 +133,7 @@ export function BrandFooter({
 
   return (
     <footer className="bg-[#22231F] text-[#F7F5F0] relative overflow-hidden">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-16 pb-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-20 pb-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
         {/* Brand Summary & Socials */}
         <div className="lg:col-span-4 space-y-5">
           <div className="flex items-center">
@@ -249,11 +249,11 @@ export function BrandFooter({
               onChange={(e) => setFooterEmail(e.target.value)}
               placeholder="Your email address"
               aria-label="Footer newsletter email"
-              className="flex-1 min-w-0 px-3.5 py-2.5 text-xs bg-[#252720] border border-[#E6E0D6]/20 text-[#F7F5F0] placeholder:text-[#F7F5F0]/45 focus:outline-none focus:border-[#A58B65]"
+              className="flex-1 min-w-0 px-4 py-3 text-xs bg-[#2C2D27] text-[#F7F5F0] placeholder:text-[#F7F5F0]/45 focus:outline-none focus:bg-[#33352E] transition-colors"
             />
             <button
               type="submit"
-              className="px-4 py-2.5 bg-[#F7F5F0] text-[#252720] text-xs font-semibold uppercase tracking-wider hover:bg-[#FFFFFF] transition-colors cursor-pointer shrink-0"
+              className="px-5 py-3 bg-[#F7F5F0] text-[#252720] text-xs font-semibold uppercase tracking-wider hover:bg-[#FFFFFF] transition-colors cursor-pointer shrink-0"
             >
               Subscribe
             </button>
@@ -271,19 +271,19 @@ export function BrandFooter({
         </div>
       </div>
 
-      {/* Subtle Divider + Currency + Copyright */}
-      <div className="border-t border-[#E6E0D6]/15">
+      {/* Borderless Bottom Bar */}
+      <div className="bg-[#1C1D1A]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-5 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#F7F5F0]/65">
           <p>&copy; {new Date().getFullYear()} AVOR. All Rights Reserved.</p>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="inline-flex items-center gap-2 border border-[#E6E0D6]/20 bg-[#252720] px-3 py-1.5 text-[#F7F5F0]">
+            <div className="inline-flex items-center gap-2 bg-[#2A2B25] px-3.5 py-2 text-[#F7F5F0]">
               <Globe className="w-3.5 h-3.5 text-[#A58B65] shrink-0" />
               <select
                 aria-label="Footer country and currency selector"
                 value={countryCode}
                 onChange={(e) => onCountryChange(e.target.value as CountryCode)}
-                className="bg-[#252720] text-[#F7F5F0] text-xs font-medium focus:outline-none cursor-pointer"
+                className="bg-[#2A2B25] text-[#F7F5F0] text-xs font-medium focus:outline-none cursor-pointer"
               >
                 {COUNTRY_OPTIONS.map((opt) => (
                   <option key={opt.code} value={opt.code} className="bg-[#252720] text-[#F7F5F0]">
@@ -296,7 +296,7 @@ export function BrandFooter({
             <button
               type="button"
               onClick={onOpenCart}
-              className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#F7F5F0] text-[#252720] font-semibold text-xs hover:bg-[#FFFFFF] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#F7F5F0] text-[#252720] font-semibold text-xs hover:bg-[#FFFFFF] transition-colors cursor-pointer"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span className="tabular-nums">Bag ({cartCount})</span>
@@ -316,7 +316,7 @@ export function BrandFooter({
         </p>
       </div>
 
-      {/* Footer Information / Policy Modal */}
+      {/* Borderless Footer Information / Policy Modal */}
       {activeContent && (
         <div
           role="dialog"
@@ -324,8 +324,8 @@ export function BrandFooter({
           aria-label={activeContent.title}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-[#F7F5F0] text-[#252720] border border-[#E6E0D6] max-w-lg w-full p-6 sm:p-8 shadow-2xl">
-            <div className="flex items-start justify-between gap-4 pb-4 mb-5 border-b border-[#E6E0D6]">
+          <div className="bg-[#F7F5F0] text-[#252720] max-w-lg w-full p-6 sm:p-8 shadow-2xl">
+            <div className="flex items-start justify-between gap-4 pb-4 mb-5">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A58B65] mb-1">
                   AVOR ATELIER
@@ -348,7 +348,7 @@ export function BrandFooter({
               </button>
             </div>
 
-            <div className="space-y-3 text-sm text-[#77736C] leading-relaxed mb-6">
+            <div className="space-y-3 text-sm text-[#77736C] leading-relaxed mb-6 bg-[#FFFFFF] p-5">
               {activeContent.body.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
               ))}
@@ -357,7 +357,7 @@ export function BrandFooter({
             <button
               type="button"
               onClick={() => setActiveTopic(null)}
-              className="w-full py-3 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#22231F] transition-colors cursor-pointer"
+              className="w-full py-3.5 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#A58B65] transition-colors cursor-pointer"
             >
               Close
             </button>

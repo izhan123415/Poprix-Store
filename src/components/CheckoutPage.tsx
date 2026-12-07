@@ -112,10 +112,10 @@ export function CheckoutPage({
 
   if (confirmedOrder) {
     return (
-      <div className="bg-[#F7F5F0] min-h-[calc(100vh-4rem)] py-14">
+      <div className="bg-[#F7F5F0] min-h-[calc(100vh-4rem)] py-16">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="border border-[#E6E0D6] bg-[#FFFFFF] p-8 sm:p-10">
-            <div className="flex items-start gap-4 pb-6 mb-6 border-b border-[#E6E0D6]">
+          <div className="bg-[#FFFFFF] p-8 sm:p-12 shadow-[0_24px_60px_rgba(37,39,32,0.06)]">
+            <div className="flex items-start gap-4 pb-6 mb-6">
               <CheckCircle2 className="w-8 h-8 text-[#A58B65] shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-mono text-[#A58B65] font-semibold mb-1">
@@ -134,7 +134,7 @@ export function CheckoutPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-6 mb-6 border-b border-[#E6E0D6] text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 mb-6 bg-[#F7F5F0] text-xs">
               <div>
                 <p className="font-semibold text-[#252720] mb-1.5">Shipping Destination</p>
                 <p className="text-[#77736C]">{confirmedOrder.customer.fullName}</p>
@@ -172,10 +172,10 @@ export function CheckoutPage({
               {confirmedOrder.items.map((item) => (
                 <div
                   key={`${item.productId}-${item.size}-${item.colorName}`}
-                  className="flex items-center justify-between text-sm"
+                  className="flex items-center justify-between text-sm py-1.5"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-14 bg-[#F7F5F0] border border-[#E6E0D6] shrink-0 overflow-hidden">
+                    <div className="w-12 h-14 bg-[#F2EFE9] shrink-0 overflow-hidden">
                       <StudioProductMedia
                         src={item.image}
                         alt={item.title}
@@ -201,7 +201,7 @@ export function CheckoutPage({
               ))}
             </div>
 
-            <div className="border-t border-[#E6E0D6] pt-4 space-y-1.5 text-sm mb-8">
+            <div className="bg-[#F7F5F0] p-5 space-y-2 text-sm mb-8">
               <div className="flex justify-between text-[#77736C]">
                 <span>Subtotal</span>
                 <span className="tabular-nums text-[#252720]">
@@ -233,7 +233,7 @@ export function CheckoutPage({
                       )}
                 </span>
               </div>
-              <div className="flex justify-between text-base font-semibold text-[#252720] pt-2.5 border-t border-[#E6E0D6]">
+              <div className="flex justify-between text-base font-semibold text-[#252720] pt-2.5">
                 <span>Total</span>
                 <span className="tabular-nums">
                   {formatDisplayPrice(confirmedOrder.total, settings.currencyCode, countryCode)}
@@ -245,13 +245,13 @@ export function CheckoutPage({
               <button
                 type="button"
                 onClick={onBackToStore}
-                className="px-6 py-3 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-wider hover:bg-[#22231F] transition-colors cursor-pointer"
+                className="px-7 py-3.5 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-wider hover:bg-[#A58B65] transition-colors cursor-pointer"
               >
                 Continue Shopping
               </button>
               <a
                 href={`mailto:${settings.supportEmail || settings.ownerEmail}?subject=Order%20${confirmedOrder.orderNumber}`}
-                className="px-6 py-3 bg-[#F7F5F0] border border-[#252720] text-[#252720] text-xs font-semibold uppercase tracking-wider hover:bg-[#FFFFFF] transition-colors"
+                className="px-7 py-3.5 bg-[#EFECE4] text-[#252720] text-xs font-semibold uppercase tracking-wider hover:bg-[#252720] hover:text-[#FFFFFF] transition-colors"
               >
                 Contact Client Concierge
               </a>
@@ -264,7 +264,7 @@ export function CheckoutPage({
 
   return (
     <div className="bg-[#F7F5F0] min-h-[calc(100vh-4rem)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-12">
         <button
           type="button"
           onClick={onBackToStore}
@@ -289,15 +289,13 @@ export function CheckoutPage({
             </div>
 
             {submitError && (
-              <div className="p-3.5 border border-red-300 bg-red-50 text-xs text-red-700">
-                {submitError}
-              </div>
+              <div className="p-4 bg-red-50 text-xs text-red-700">{submitError}</div>
             )}
 
             {/* Contact Information */}
             <fieldset className="space-y-4">
-              <legend className="text-sm font-semibold text-[#252720] pb-2 border-b border-[#E6E0D6] w-full">
-                01. Contact Information
+              <legend className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A58B65] pb-1 w-full">
+                Contact Information
               </legend>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -310,7 +308,7 @@ export function CheckoutPage({
                     value={customer.fullName}
                     onChange={(e) => handleFieldChange('fullName', e.target.value)}
                     placeholder="e.g. Izhan Ali"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#FFFFFF] border border-[#E6E0D6] text-[#252720] focus:outline-none focus:border-[#252720]"
+                    className="w-full px-4 py-3 text-sm bg-[#FFFFFF] text-[#252720] focus:outline-none focus:ring-2 focus:ring-[#252720]/20"
                   />
                   {errors.fullName && (
                     <p className="text-xs text-red-600 mt-1">{errors.fullName}</p>
@@ -327,7 +325,7 @@ export function CheckoutPage({
                     value={customer.phone}
                     onChange={(e) => handleFieldChange('phone', e.target.value)}
                     placeholder="+92 300 1234567"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#FFFFFF] border border-[#E6E0D6] text-[#252720] focus:outline-none focus:border-[#252720]"
+                    className="w-full px-4 py-3 text-sm bg-[#FFFFFF] text-[#252720] focus:outline-none focus:ring-2 focus:ring-[#252720]/20"
                   />
                   {errors.phone && (
                     <p className="text-xs text-red-600 mt-1">{errors.phone}</p>
@@ -345,7 +343,7 @@ export function CheckoutPage({
                   value={customer.email}
                   onChange={(e) => handleFieldChange('email', e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#FFFFFF] border border-[#E6E0D6] text-[#252720] focus:outline-none focus:border-[#252720]"
+                  className="w-full px-4 py-3 text-sm bg-[#FFFFFF] text-[#252720] focus:outline-none focus:ring-2 focus:ring-[#252720]/20"
                 />
                 {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
               </div>
@@ -353,8 +351,8 @@ export function CheckoutPage({
 
             {/* Shipping Address */}
             <fieldset className="space-y-4">
-              <legend className="text-sm font-semibold text-[#252720] pb-2 border-b border-[#E6E0D6] w-full">
-                02. Shipping Address
+              <legend className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A58B65] pb-1 w-full">
+                Shipping Address
               </legend>
               <div>
                 <label htmlFor="checkout-address" className="block text-xs font-medium text-[#252720] mb-1.5">
@@ -366,7 +364,7 @@ export function CheckoutPage({
                   value={customer.address}
                   onChange={(e) => handleFieldChange('address', e.target.value)}
                   placeholder="House 42, Street 7, Gulberg III"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#FFFFFF] border border-[#E6E0D6] text-[#252720] focus:outline-none focus:border-[#252720]"
+                  className="w-full px-4 py-3 text-sm bg-[#FFFFFF] text-[#252720] focus:outline-none focus:ring-2 focus:ring-[#252720]/20"
                 />
                 {errors.address && <p className="text-xs text-red-600 mt-1">{errors.address}</p>}
               </div>
@@ -382,7 +380,7 @@ export function CheckoutPage({
                     value={customer.city}
                     onChange={(e) => handleFieldChange('city', e.target.value)}
                     placeholder="Lahore"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#FFFFFF] border border-[#E6E0D6] text-[#252720] focus:outline-none focus:border-[#252720]"
+                    className="w-full px-4 py-3 text-sm bg-[#FFFFFF] text-[#252720] focus:outline-none focus:ring-2 focus:ring-[#252720]/20"
                   />
                   {errors.city && <p className="text-xs text-red-600 mt-1">{errors.city}</p>}
                 </div>
@@ -397,7 +395,7 @@ export function CheckoutPage({
                     value={customer.postalCode}
                     onChange={(e) => handleFieldChange('postalCode', e.target.value)}
                     placeholder="54660"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#FFFFFF] border border-[#E6E0D6] text-[#252720] focus:outline-none focus:border-[#252720]"
+                    className="w-full px-4 py-3 text-sm bg-[#FFFFFF] text-[#252720] focus:outline-none focus:ring-2 focus:ring-[#252720]/20"
                   />
                   {errors.postalCode && (
                     <p className="text-xs text-red-600 mt-1">{errors.postalCode}</p>
@@ -412,7 +410,7 @@ export function CheckoutPage({
                     id="checkout-country"
                     value={customer.country}
                     onChange={(e) => handleFieldChange('country', e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm border border-[#E6E0D6] bg-[#FFFFFF] text-[#252720] focus:outline-none focus:border-[#252720]"
+                    className="w-full px-4 py-3 text-sm bg-[#FFFFFF] text-[#252720] focus:outline-none focus:ring-2 focus:ring-[#252720]/20 cursor-pointer"
                   >
                     {COUNTRY_OPTIONS.map((opt) => (
                       <option key={opt.code} value={opt.name}>
@@ -426,16 +424,16 @@ export function CheckoutPage({
 
             {/* Payment Method */}
             <fieldset className="space-y-3">
-              <legend className="text-sm font-semibold text-[#252720] pb-2 border-b border-[#E6E0D6] w-full">
-                03. Payment Method
+              <legend className="text-xs font-semibold uppercase tracking-[0.16em] text-[#A58B65] pb-1 w-full">
+                Payment Method
               </legend>
 
               {settings.codEnabled && (
                 <label
-                  className={`flex items-start gap-3 p-4 border cursor-pointer transition-colors ${
+                  className={`flex items-start gap-3 p-4 cursor-pointer transition-all ${
                     paymentMethod === 'cod'
-                      ? 'border-[#252720] bg-[#FFFFFF]'
-                      : 'border-[#E6E0D6] bg-[#FFFFFF]/70 hover:border-[#A58B65]'
+                      ? 'bg-[#FFFFFF] ring-2 ring-[#252720]'
+                      : 'bg-[#FFFFFF]/70 hover:bg-[#FFFFFF]'
                   }`}
                 >
                   <input
@@ -461,10 +459,10 @@ export function CheckoutPage({
               )}
 
               <label
-                className={`flex items-start gap-3 p-4 border cursor-pointer transition-colors ${
+                className={`flex items-start gap-3 p-4 cursor-pointer transition-all ${
                   paymentMethod === 'card'
-                    ? 'border-[#252720] bg-[#FFFFFF]'
-                    : 'border-[#E6E0D6] bg-[#FFFFFF]/70 hover:border-[#A58B65]'
+                    ? 'bg-[#FFFFFF] ring-2 ring-[#252720]'
+                    : 'bg-[#FFFFFF]/70 hover:bg-[#FFFFFF]'
                 }`}
               >
                 <input
@@ -490,13 +488,13 @@ export function CheckoutPage({
                         onChange={(e) => setCardLast4(e.target.value)}
                         placeholder="4242 4242 4242 4242"
                         aria-label="Card number"
-                        className="sm:col-span-2 px-3 py-2 text-xs bg-[#F7F5F0] border border-[#E6E0D6] text-[#252720]"
+                        className="sm:col-span-2 px-3 py-2.5 text-xs bg-[#F7F5F0] text-[#252720] focus:outline-none focus:bg-[#EFECE4]"
                       />
                       <input
                         type="text"
                         placeholder="MM / YY"
                         aria-label="Card expiry"
-                        className="px-3 py-2 text-xs bg-[#F7F5F0] border border-[#E6E0D6] text-[#252720]"
+                        className="px-3 py-2.5 text-xs bg-[#F7F5F0] text-[#252720] focus:outline-none focus:bg-[#EFECE4]"
                       />
                     </div>
                   )}
@@ -504,10 +502,10 @@ export function CheckoutPage({
               </label>
 
               <label
-                className={`flex items-start gap-3 p-4 border cursor-pointer transition-colors ${
+                className={`flex items-start gap-3 p-4 cursor-pointer transition-all ${
                   paymentMethod === 'wallet'
-                    ? 'border-[#252720] bg-[#FFFFFF]'
-                    : 'border-[#E6E0D6] bg-[#FFFFFF]/70 hover:border-[#A58B65]'
+                    ? 'bg-[#FFFFFF] ring-2 ring-[#252720]'
+                    : 'bg-[#FFFFFF]/70 hover:bg-[#FFFFFF]'
                 }`}
               >
                 <input
@@ -535,7 +533,7 @@ export function CheckoutPage({
             <button
               type="submit"
               disabled={submitting || items.length === 0}
-              className="w-full py-4 px-6 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#22231F] disabled:bg-neutral-300 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-4 px-6 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#A58B65] disabled:bg-neutral-300 transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <Lock className="w-4 h-4" />
               <span>
@@ -550,27 +548,30 @@ export function CheckoutPage({
             </button>
           </form>
 
-          {/* Right Column: Sticky Order Summary */}
-          <aside className="lg:col-span-5 bg-[#FFFFFF] border border-[#E6E0D6] p-6 lg:sticky lg:top-24">
-            <h2 className="text-base font-medium text-[#252720] pb-4 mb-4 border-b border-[#E6E0D6]">
+          {/* Right Column: Borderless Sticky Order Summary */}
+          <aside className="lg:col-span-5 bg-[#FFFFFF] p-7 lg:sticky lg:top-24 shadow-[0_24px_60px_rgba(37,39,32,0.05)]">
+            <h2
+              className="text-base font-medium text-[#252720] pb-4 mb-4"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
               Order Summary ({totals.itemCount})
             </h2>
 
-            <div className="space-y-4 max-h-80 overflow-y-auto pr-1 mb-5">
+            <div className="space-y-4 max-h-80 overflow-y-auto pr-1 mb-6">
               {items.map((item) => (
                 <div
                   key={`${item.productId}-${item.size}-${item.colorName}`}
                   className="flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="relative w-14 h-16 bg-[#F7F5F0] border border-[#E6E0D6] shrink-0 overflow-hidden">
+                    <div className="relative w-14 h-16 bg-[#F2EFE9] shrink-0 overflow-hidden">
                       <StudioProductMedia
                         src={item.image}
                         alt={item.title}
                         tintHex={item.colorHex}
                         variant="thumb"
                       />
-                      <span className="absolute -top-2 -right-2 w-5 h-5 bg-[#252720] text-[#FFFFFF] text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                      <span className="absolute -top-1 -right-1 w-5 h-5 bg-[#252720] text-[#FFFFFF] text-[10px] font-semibold flex items-center justify-center tabular-nums">
                         {item.quantity}
                       </span>
                     </div>
@@ -592,25 +593,25 @@ export function CheckoutPage({
               ))}
             </div>
 
-            <div className="flex gap-2 pb-5 mb-5 border-b border-[#E6E0D6]">
+            <div className="flex gap-2 pb-5 mb-5">
               <input
                 type="text"
                 value={promoDraft}
                 onChange={(e) => setPromoDraft(e.target.value)}
                 placeholder={`Discount code (${settings.promoCode})`}
                 aria-label="Checkout discount code"
-                className="flex-1 px-3 py-2 text-xs bg-[#F7F5F0] border border-[#E6E0D6] text-[#252720]"
+                className="flex-1 px-3.5 py-2.5 text-xs bg-[#F7F5F0] text-[#252720] focus:outline-none focus:bg-[#EFECE4]"
               />
               <button
                 type="button"
                 onClick={() => onPromoCodeChange(promoDraft.trim().toUpperCase())}
-                className="px-4 py-2 text-xs font-semibold bg-[#252720] text-[#FFFFFF] hover:bg-[#22231F] cursor-pointer"
+                className="px-5 py-2.5 text-xs font-semibold bg-[#252720] text-[#FFFFFF] hover:bg-[#A58B65] transition-colors cursor-pointer"
               >
                 Apply
               </button>
             </div>
 
-            <div className="space-y-2 text-xs">
+            <div className="space-y-2 text-xs bg-[#F7F5F0] p-4">
               <div className="flex justify-between text-[#77736C]">
                 <span>Subtotal</span>
                 <span className="font-medium text-[#252720] tabular-nums">
@@ -642,7 +643,7 @@ export function CheckoutPage({
                       )}
                 </span>
               </div>
-              <div className="flex justify-between text-base font-semibold text-[#252720] pt-3 border-t border-[#E6E0D6]">
+              <div className="flex justify-between text-base font-semibold text-[#252720] pt-2.5">
                 <span>Total</span>
                 <span className="tabular-nums">
                   {formatDisplayPrice(totals.total, settings.currencyCode, countryCode)}
