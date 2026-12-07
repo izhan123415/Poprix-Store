@@ -5,12 +5,9 @@ await esbuild.build({
   bundle: true,
   platform: 'node',
   target: 'node18',
-  format: 'cjs',
+  format: 'esm',
   packages: 'external',
-  outfile: 'api/index.cjs',
-  footer: {
-    js: 'if (typeof module.exports === "object" && typeof module.exports.default === "function") { const fn = module.exports.default; fn.default = fn; module.exports = fn; }',
-  },
+  outfile: 'api/index.js',
 });
 
-console.log('Built api/index.cjs for Vercel serverless runtime.');
+console.log('Built api/index.js (ESM) for Vercel serverless runtime.');
