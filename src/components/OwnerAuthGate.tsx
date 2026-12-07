@@ -55,11 +55,21 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
     setApiUnavailable(false);
     try {
       const res = await fetchWithTimeout('/api/owner/status', { cache: 'no-store' });
-      const data = await readJsonSafely<OwnerAuthStatus & { error?: string }>(res);
+      const rawText = await res.text();
+      let data: (OwnerAuthStatus & { error?: string }) | null = null;
+      try {
+        data = rawText ? (JSON.parse(rawText) as OwnerAuthStatus & { error?: string }) : null;
+      } catch {
+        data = null;
+      }
       if (!res.ok || !data || !data.source) {
         setApiUnavailable(true);
+        const stripped = rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+        const detail = data?.error || stripped;
         setError(
-          `AVOR Owner API returned HTTP ${res.status}. Ensure the Node/Vercel API backend is deployed and running.`
+          detail
+            ? `AVOR Owner API returned HTTP ${res.status}: ${detail}`
+            : `AVOR Owner API returned HTTP ${res.status}. Ensure the latest build is deployed and running.`
         );
         return;
       }
