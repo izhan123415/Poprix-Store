@@ -158,6 +158,7 @@ export default function App() {
   const [ownerInitialTab] = useState<OwnerTab>('overview');
   // Owner session token stored strictly in React memory (never persisted to Web Storage)
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
+  const [ownerAuthError, setOwnerAuthError] = useState('');
 
   const [activeCategory, setActiveCategory] = useState<StoreCategoryFilter>('All');
   const [activeSubCategory, setActiveSubCategory] = useState<ProductSubCategory | 'All'>('All');
@@ -278,13 +279,19 @@ export default function App() {
       });
       if (res.status === 401) {
         setOwnerToken(null);
+        setOwnerAuthError(
+          'Session token could not be verified. If running on multi-instance serverless hosting, set OWNER_SESSION_SECRET alongside OWNER_PASSCODE and redeploy.'
+        );
         return;
       }
       if (!res.ok) throw new Error('Failed to load AVOR Owner Studio');
       const payload = (await res.json()) as StoreDataPayload;
+      setOwnerAuthError('');
       setStoreData(payload);
     } catch (err) {
       console.error('Owner bootstrap error:', err);
+      setOwnerToken(null);
+      setOwnerAuthError('Unable to load Owner Studio data. Please sign in again.');
     }
   }, []);
 
@@ -681,8 +688,15 @@ export default function App() {
 
       {view === 'owner' && !ownerToken && (
         <OwnerAuthGate
-          onAuthenticated={(token) => setOwnerToken(token)}
-          onExitToStore={() => handleNavigateHome('All', 'All')}
+          initialError={ownerAuthError}
+          onAuthenticated={(token) => {
+            setOwnerAuthError('');
+            setOwnerToken(token);
+          }}
+          onExitToStore={() => {
+            setOwnerAuthError('');
+            handleNavigateHome('All', 'All');
+          }}
         />
       )}
 

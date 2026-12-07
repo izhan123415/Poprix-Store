@@ -94,18 +94,25 @@ test('Owner HTTP login, Bearer auth, and OWNER_PASSCODE work end-to-end', async 
   }
 });
 
-test('Pre-parsed req.body (Vercel @vercel/node behavior) signs in immediately without hanging express.json()', async () => {
+test('Getter-only req.body (Vercel @vercel/node behavior) handles GET /api/owner/status and POST /api/owner/login without TypeError 500 or stream hang', async () => {
   const prevPass = process.env.OWNER_PASSCODE;
   process.env.OWNER_PASSCODE = 'vercel-pass-2026';
 
   const app = createApiApp();
-  // Wrap app to simulate @vercel/node setting req.body while Content-Type is still application/json and stream is drained
+  // Wrap app to simulate @vercel/node getter-only req.body property (no setter, throws TypeError if mutated directly)
   const vercelWrapper = http.createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => chunks.push(c));
     req.on('end', () => {
       const raw = Buffer.concat(chunks).toString('utf8');
-      (req as http.IncomingMessage & { body?: unknown }).body = raw ? JSON.parse(raw) : {};
+      const parsedOrEmpty = raw ? JSON.parse(raw) : '';
+      Object.defineProperty(req, 'body', {
+        get() {
+          return parsedOrEmpty;
+        },
+        configurable: true,
+        enumerable: true,
+      });
       app(req as never, res as never);
     });
   });
@@ -114,6 +121,11 @@ test('Pre-parsed req.body (Vercel @vercel/node behavior) signs in immediately wi
 
   try {
     const port = (vercelWrapper.address() as AddressInfo).port;
+    const statusRes = await fetch(`http://127.0.0.1:${port}/api/owner/status`);
+    assert.equal(statusRes.status, 200);
+    const statusJson = (await statusRes.json()) as { source: string };
+    assert.equal(statusJson.source, 'env');
+
     const res = await fetch(`http://127.0.0.1:${port}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

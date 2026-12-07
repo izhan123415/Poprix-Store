@@ -120,44 +120,129 @@ function requireOwnerAuth(req: Request, res: Response, next: NextFunction): void
   next();
 }
 
+type RequestWithBody = Request & {
+  _body?: boolean;
+  __normalizedBody?: unknown;
+};
+
+function readBodyObject<T extends object>(req: Request): Partial<T> {
+  const withBody = req as RequestWithBody;
+  let raw: unknown = withBody.__normalizedBody;
+  if (raw === undefined) {
+    try {
+      raw = req.body;
+    } catch {
+      return {};
+    }
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return {};
+    try {
+      const parsed = JSON.parse(trimmed);
+      return parsed && typeof parsed === 'object' ? (parsed as Partial<T>) : {};
+    } catch {
+      return {};
+    }
+  }
+  if (Buffer.isBuffer(raw)) {
+    const trimmed = raw.toString('utf8').trim();
+    if (!trimmed) return {};
+    try {
+      const parsed = JSON.parse(trimmed);
+      return parsed && typeof parsed === 'object' ? (parsed as Partial<T>) : {};
+    } catch {
+      return {};
+    }
+  }
+  return raw && typeof raw === 'object' ? (raw as Partial<T>) : {};
+}
+
 export function createApiApp(): Express {
   const app = express();
+  const jsonParser = express.json({ limit: '8mb' });
+  const urlencodedParser = express.urlencoded({ extended: true, limit: '8mb' });
 
-  // Normalize pre-parsed req.body (e.g. Vercel serverless runtime) so express.json() never hangs reading a drained stream
-  app.use((req: Request & { _body?: boolean }, res: Response, next: NextFunction) => {
-    if (req.body !== undefined && req.body !== null) {
-      if (Buffer.isBuffer(req.body)) {
-        const raw = req.body.toString('utf8').trim();
+  // Safely read pre-parsed Vercel req.body (getter-only on @vercel/node) without mutating req.body directly
+  app.use((req: RequestWithBody, res: Response, next: NextFunction) => {
+    const descriptor = Object.getOwnPropertyDescriptor(req, 'body');
+    const hasReadOnlyBodyGetter = Boolean(descriptor && descriptor.get && !descriptor.set);
+
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+      req._body = true;
+      next();
+      return;
+    }
+
+    let existingBody: unknown;
+    let bodyGetterThrew = false;
+    try {
+      if (descriptor !== undefined || req.body !== undefined) {
+        existingBody = req.body;
+      }
+    } catch {
+      bodyGetterThrew = true;
+    }
+
+    if (bodyGetterThrew) {
+      res.status(400).json({ error: 'Malformed JSON request payload.' });
+      return;
+    }
+
+    if (hasReadOnlyBodyGetter) {
+      req._body = true;
+    }
+
+    if (existingBody !== undefined && existingBody !== null) {
+      if (Buffer.isBuffer(existingBody)) {
+        const raw = existingBody.toString('utf8').trim();
         if (!raw) {
-          req.body = {};
+          req.__normalizedBody = {};
         } else {
           try {
-            req.body = JSON.parse(raw);
+            req.__normalizedBody = JSON.parse(raw);
           } catch {
             res.status(400).json({ error: 'Malformed JSON request payload.' });
             return;
           }
         }
-      } else if (typeof req.body === 'string') {
-        const raw = req.body.trim();
+      } else if (typeof existingBody === 'string') {
+        const raw = existingBody.trim();
         if (!raw) {
-          req.body = {};
+          req.__normalizedBody = {};
         } else if (raw.startsWith('{') || raw.startsWith('[')) {
           try {
-            req.body = JSON.parse(raw);
+            req.__normalizedBody = JSON.parse(raw);
           } catch {
             res.status(400).json({ error: 'Malformed JSON request payload.' });
             return;
           }
+        } else {
+          req.__normalizedBody = existingBody;
         }
+      } else {
+        req.__normalizedBody = existingBody;
       }
       req._body = true;
     }
     next();
   });
 
-  app.use(express.json({ limit: '8mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '8mb' }));
+  app.use((req: RequestWithBody, res: Response, next: NextFunction) => {
+    if (req._body) {
+      next();
+      return;
+    }
+    jsonParser(req, res, next);
+  });
+
+  app.use((req: RequestWithBody, res: Response, next: NextFunction) => {
+    if (req._body) {
+      next();
+      return;
+    }
+    urlencodedParser(req, res, next);
+  });
 
   const { uploadDir, isEphemeral } = getStoragePaths();
   app.use('/uploads', express.static(uploadDir));
@@ -202,9 +287,7 @@ export function createApiApp(): Express {
       res.status(409).json({ error: 'Owner passcode is already configured. Please sign in.' });
       return;
     }
-    const rawBody = (req.body && typeof req.body === 'object' ? req.body : {}) as {
-      passcode?: unknown;
-    };
+    const rawBody = readBodyObject<{ passcode?: unknown }>(req);
     const passcode = typeof rawBody.passcode === 'string' ? rawBody.passcode.trim() : '';
     if (passcode.length < 6) {
       res.status(400).json({ error: 'Choose an Owner Passcode of at least 6 characters.' });
@@ -219,9 +302,7 @@ export function createApiApp(): Express {
   // Owner Sign-In
   app.post('/api/owner/login', (req, res) => {
     const data = readStoreData();
-    const rawBody = (req.body && typeof req.body === 'object' ? req.body : {}) as {
-      passcode?: unknown;
-    };
+    const rawBody = readBodyObject<{ passcode?: unknown }>(req);
     const candidate = typeof rawBody.passcode === 'string' ? rawBody.passcode.trim() : '';
     if (!candidate) {
       res.status(400).json({ error: 'Passcode is required.' });
@@ -256,7 +337,7 @@ export function createApiApp(): Express {
 
   // Owner Image Upload endpoint (writes safely inside resolved uploadDir)
   app.post('/api/owner/upload', requireOwnerAuth, (req, res) => {
-    const { filename, dataUrl } = req.body as { filename?: string; dataUrl?: string };
+    const { filename, dataUrl } = readBodyObject<{ filename?: string; dataUrl?: string }>(req);
     if (!dataUrl || typeof dataUrl !== 'string') {
       res.status(400).json({ error: 'Image file data is required.' });
       return;
@@ -294,7 +375,7 @@ export function createApiApp(): Express {
   // Update Store Settings & Website Customizer (owner only)
   app.patch('/api/settings', requireOwnerAuth, (req, res) => {
     const data = readStoreData();
-    const incoming = req.body as Partial<StoreSettings>;
+    const incoming = readBodyObject<StoreSettings>(req);
 
     const sanitizedSlides =
       Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0
@@ -348,7 +429,7 @@ export function createApiApp(): Express {
 
   // Public Newsletter signup persistence
   app.post('/api/newsletter', (req, res) => {
-    const { email } = req.body as { email?: string };
+    const { email } = readBodyObject<{ email?: string }>(req);
     if (!email || !validateNewsletterEmail(email)) {
       res.status(400).json({ error: 'Please enter a valid email address.' });
       return;
@@ -367,7 +448,7 @@ export function createApiApp(): Express {
   // Create new product (owner only)
   app.post('/api/products', requireOwnerAuth, (req, res) => {
     const data = readStoreData();
-    const body = req.body as Partial<Product>;
+    const body = readBodyObject<Product>(req);
     if (!body.title || !body.title.trim()) {
       res.status(400).json({ error: 'Product title is required.' });
       return;
@@ -462,7 +543,7 @@ export function createApiApp(): Express {
       return;
     }
 
-    const patch = req.body as Partial<Product>;
+    const patch = readBodyObject<Product>(req);
     const current = data.products[index];
     const safeImage =
       patch.image !== undefined ? sanitizeImageUrl(patch.image) || current.image : current.image;
@@ -517,13 +598,13 @@ export function createApiApp(): Express {
       return;
     }
 
-    const { status, apiKey, markupPercent, autoSyncInventory, syncNow } = req.body as {
+    const { status, apiKey, markupPercent, autoSyncInventory, syncNow } = readBodyObject<{
       status?: 'connected' | 'disconnected';
       apiKey?: string;
       markupPercent?: number;
       autoSyncInventory?: boolean;
       syncNow?: boolean;
-    };
+    }>(req);
 
     const current = data.dropshippers[idx];
     const maskedKey =
@@ -550,7 +631,7 @@ export function createApiApp(): Express {
   app.post('/api/dropshippers', requireOwnerAuth, (req, res) => {
     const data = readStoreData();
     const { name, region, specialty, apiEndpoint, apiKey, markupPercent, shippingDays } =
-      req.body as {
+      readBodyObject<{
         name: string;
         region: string;
         specialty: string;
@@ -558,7 +639,7 @@ export function createApiApp(): Express {
         apiKey: string;
         markupPercent: number;
         shippingDays: string;
-      };
+      }>(req);
     if (!name?.trim()) {
       res.status(400).json({ error: 'Supplier name is required.' });
       return;
@@ -623,10 +704,10 @@ export function createApiApp(): Express {
       return;
     }
 
-    const { supplierSku, customRetailPrice } = req.body as {
-      supplierSku: string;
+    const { supplierSku, customRetailPrice } = readBodyObject<{
+      supplierSku?: string;
       customRetailPrice?: number;
-    };
+    }>(req);
     const item: DropshipperCatalogItem | undefined = provider.catalogFeed.find(
       (c) => c.supplierSku === supplierSku
     );
@@ -690,15 +771,20 @@ export function createApiApp(): Express {
   // Public Shopify-style Checkout Order placement (uses authoritative server product pricing & cost)
   app.post('/api/orders', (req, res) => {
     const data = readStoreData();
-    const { customer, items, promoCode, paymentMethod } = req.body as {
+    const { customer, items, promoCode, paymentMethod } = readBodyObject<{
       customer: Order['customer'];
       items: Order['items'];
       promoCode?: string;
       paymentMethod: Order['paymentMethod'];
-    };
+    }>(req);
 
     if (!Array.isArray(items) || items.length === 0) {
       res.status(400).json({ error: 'Your shopping bag is empty.' });
+      return;
+    }
+
+    if (!customer || typeof customer !== 'object') {
+      res.status(400).json({ error: 'Please complete all required shipping fields.' });
       return;
     }
 
@@ -780,7 +866,7 @@ export function createApiApp(): Express {
       res.status(404).json({ error: 'Order not found.' });
       return;
     }
-    const { fulfillmentStatus, paymentStatus } = req.body as Partial<Order>;
+    const { fulfillmentStatus, paymentStatus } = readBodyObject<Order>(req);
     if (fulfillmentStatus) order.fulfillmentStatus = fulfillmentStatus;
     if (paymentStatus) order.paymentStatus = paymentStatus;
     writeStoreData(data);
@@ -789,6 +875,7 @@ export function createApiApp(): Express {
 
   // Safe JSON error handler
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    console.error('[AVOR API Error]', err instanceof Error ? err.message : err);
     if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
       res.status(400).json({ error: 'Malformed JSON request payload.' });
       return;

@@ -3,6 +3,7 @@ import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, RefreshCw, ShieldCheck } from '
 import type { OwnerAuthStatus } from '../types/store';
 
 interface OwnerAuthGateProps {
+  initialError?: string;
   onAuthenticated: (token: string) => void;
   onExitToStore: () => void;
 }
@@ -32,19 +33,25 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
   }
 }
 
-export function OwnerAuthGate({ onAuthenticated, onExitToStore }: OwnerAuthGateProps) {
+export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStore }: OwnerAuthGateProps) {
   const [status, setStatus] = useState<OwnerAuthStatus | null>(null);
   const [passcode, setPasscode] = useState('');
   const [confirmPasscode, setConfirmPasscode] = useState('');
   const [showPasscode, setShowPasscode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
   const [apiUnavailable, setApiUnavailable] = useState(false);
+
+  useEffect(() => {
+    if (initialError) {
+      setError(initialError);
+    }
+  }, [initialError]);
 
   const loadStatus = useCallback(async () => {
     setLoading(true);
-    setError('');
+    setError(initialError);
     setApiUnavailable(false);
     try {
       const res = await fetchWithTimeout('/api/owner/status', { cache: 'no-store' });
