@@ -27,7 +27,9 @@ import type {
   Order,
   Product,
   ProductCategory,
+  ProductColor,
   ProductGender,
+  ProductSizeChartRow,
   ProductSubCategory,
   SectionImages,
   StoreSettings,
@@ -41,6 +43,29 @@ import {
 } from '../utils/commerce';
 import { downloadAvorOwnerGuidePdf } from '../utils/ownerGuidePdf';
 import { StudioProductMedia } from './StudioProductMedia';
+
+const APPAREL_CHART_PRESET: ProductSizeChartRow[] = [
+  { size: 'XS', chest: '38"', length: '26.5"', shoulder: '17.0"', sleeve: '8.5"' },
+  { size: 'S', chest: '40"', length: '27.5"', shoulder: '17.8"', sleeve: '9.0"' },
+  { size: 'M', chest: '42"', length: '28.5"', shoulder: '18.5"', sleeve: '9.5"' },
+  { size: 'L', chest: '44"', length: '29.5"', shoulder: '19.3"', sleeve: '10.0"' },
+  { size: 'XL', chest: '46"', length: '30.5"', shoulder: '20.0"', sleeve: '10.5"' },
+];
+
+const DENIM_CHART_PRESET: ProductSizeChartRow[] = [
+  { size: 'S', waist: '29–30"', length: '40.5"' },
+  { size: 'M', waist: '31–33"', length: '41.5"' },
+  { size: 'L', waist: '34–36"', length: '42.0"' },
+  { size: 'XL', waist: '37–39"', length: '43.0"' },
+];
+
+const FOOTWEAR_CHART_PRESET: ProductSizeChartRow[] = [
+  { size: '40', footLength: '25.5 cm' },
+  { size: '41', footLength: '26.2 cm' },
+  { size: '42', footLength: '27.0 cm' },
+  { size: '43', footLength: '27.8 cm' },
+  { size: '44', footLength: '28.5 cm' },
+];
 
 export type OwnerTab =
   | 'overview'
@@ -144,9 +169,9 @@ function ImageAssetField({
 
   return (
     <div className="space-y-1.5">
-      <label className="block text-[11px] font-medium text-[#77736C]">{label}</label>
+      <label className="block text-[11px] font-medium text-black/65">{label}</label>
       <div className="flex items-start gap-2.5">
-        <div className="w-12 h-14 bg-[#F7F5F0] border border-[#E6E0D6] shrink-0 overflow-hidden">
+        <div className="w-12 h-14 bg-white border border-black/15 shrink-0 overflow-hidden">
           <StudioProductMedia src={value} alt={label} variant="thumb" />
         </div>
         <div className="flex-1 space-y-1.5 min-w-0">
@@ -157,7 +182,7 @@ function ImageAssetField({
                 if (e.target.value !== '__custom__') onChange(e.target.value);
               }}
               aria-label={`${label} preset`}
-              className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs bg-white border border-[#E6E0D6] text-[#252720]"
+              className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs bg-white border border-black/20 text-black"
             >
               {presetList.map((preset) => (
                 <option key={preset.url} value={preset.url}>
@@ -169,7 +194,7 @@ function ImageAssetField({
               )}
             </select>
 
-            <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-[#252720] text-white text-[11px] font-semibold hover:bg-[#A58B65] transition-colors cursor-pointer shrink-0">
+            <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-black text-white text-[11px] font-semibold hover:bg-[#104934] transition-colors cursor-pointer shrink-0">
               <Upload className="w-3 h-3" />
               <span>{uploading ? 'Uploading...' : 'Upload'}</span>
               <input
@@ -185,7 +210,7 @@ function ImageAssetField({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder="Paste hosted https:// URL or upload PNG/JPG/WEBP above"
-            className="w-full px-2.5 py-1 text-[11px] font-mono bg-white border border-[#E6E0D6] text-[#252720]"
+            className="w-full px-2.5 py-1 text-[11px] font-mono bg-white border border-black/20 text-black"
           />
         </div>
       </div>
@@ -218,6 +243,7 @@ export function OwnerDashboard({
   // Product Form Modal state
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [newSizeLabel, setNewSizeLabel] = useState('');
   const [prodForm, setProdForm] = useState({
     title: '',
     subtitle: '',
@@ -226,18 +252,28 @@ export function OwnerDashboard({
     subCategory: 'Outerwear' as ProductSubCategory,
     gender: 'MEN' as ProductGender,
     collection: 'AVOR Studio',
+    supplierName: 'AVOR Atelier Direct',
+    supplierSku: '',
     costPrice: 2200,
     price: 5490,
     compareAtPrice: 6990,
     fabric: '100% Combed Heavyweight Cotton',
     fit: 'Tailored Contemporary Fit',
     modelInfo: 'Model is 183cm wearing size M',
+    careInstructionsText: 'Machine wash cold gentle cycle\nDry flat away from direct heat',
     description: '',
     image: STUDIO_IMAGE_PRESETS[0].url,
     galleryImagesText: '',
     badgeText: '',
+    featured: true,
     active: true,
     stockBySize: { XS: 10, S: 15, M: 20, L: 15, XL: 10 } as Record<string, number>,
+    colors: [
+      { name: 'Jet Black', hex: '#000000', stock: 25 },
+      { name: 'Forest Emerald', hex: '#104934', stock: 20 },
+    ] as ProductColor[],
+    sizeChartNote: 'Measurements in inches — laid flat across garment',
+    sizeChart: APPAREL_CHART_PRESET as ProductSizeChartRow[],
   });
 
   // Dropshipper modals
@@ -346,6 +382,7 @@ export function OwnerDashboard({
 
   const openNewProductModal = () => {
     setEditingProductId(null);
+    setNewSizeLabel('');
     setProdForm({
       title: '',
       subtitle: 'RELAXED FIT | MEN',
@@ -354,25 +391,36 @@ export function OwnerDashboard({
       subCategory: 'Outerwear',
       gender: 'MEN',
       collection: 'AVOR Studio',
+      supplierName: 'AVOR Atelier Direct',
+      supplierSku: '',
       costPrice: 2200,
       price: 5490,
       compareAtPrice: 6990,
       fabric: '100% Combed Heavyweight Cotton',
       fit: 'Tailored Contemporary Fit',
       modelInfo: 'Model is 183cm wearing size M',
+      careInstructionsText: 'Machine wash cold gentle cycle\nDry flat away from direct heat',
       description:
         'Clean architectural silhouette crafted with breathable heavyweight textile and reinforced seams.',
       image: STUDIO_IMAGE_PRESETS[0].url,
       galleryImagesText: '',
       badgeText: 'New Drop',
+      featured: true,
       active: true,
       stockBySize: { XS: 10, S: 15, M: 20, L: 15, XL: 10 },
+      colors: [
+        { name: 'Jet Black', hex: '#000000', stock: 25 },
+        { name: 'Forest Emerald', hex: '#104934', stock: 20 },
+      ],
+      sizeChartNote: 'Measurements in inches — laid flat across garment',
+      sizeChart: APPAREL_CHART_PRESET.map((r) => ({ ...r })),
     });
     setProductModalOpen(true);
   };
 
   const openEditProductModal = (product: Product) => {
     setEditingProductId(product.id);
+    setNewSizeLabel('');
     setProdForm({
       title: product.title,
       subtitle: product.subtitle,
@@ -381,18 +429,31 @@ export function OwnerDashboard({
       subCategory: product.subCategory || 'Outerwear',
       gender: product.gender || 'MEN',
       collection: product.collection,
+      supplierName: product.supplierName || 'AVOR Atelier Direct',
+      supplierSku: product.supplierSku || '',
       costPrice: product.costPrice,
       price: product.price,
       compareAtPrice: product.compareAtPrice || 0,
       fabric: product.fabric,
       fit: product.fit,
       modelInfo: product.modelInfo || 'Model is 183cm wearing size M',
+      careInstructionsText: (product.careInstructions || []).join('\n'),
       description: product.description,
       image: product.image,
       galleryImagesText: (product.galleryImages || []).join(', '),
       badgeText: product.badgeText || '',
+      featured: product.featured ?? true,
       active: product.active,
       stockBySize: { ...product.stockBySize },
+      colors:
+        Array.isArray(product.colors) && product.colors.length > 0
+          ? product.colors.map((c) => ({ ...c }))
+          : [{ name: 'Jet Black', hex: '#000000', stock: 20 }],
+      sizeChartNote: product.sizeChartNote || 'Measurements in inches — laid flat across garment',
+      sizeChart:
+        Array.isArray(product.sizeChart) && product.sizeChart.length > 0
+          ? product.sizeChart.map((r) => ({ ...r }))
+          : [],
     });
     setProductModalOpen(true);
   };
@@ -409,6 +470,36 @@ export function OwnerDashboard({
       .filter(Boolean);
 
     const sizes = Object.keys(prodForm.stockBySize);
+    if (sizes.length === 0) {
+      setErrorMessage('Add at least one size before publishing.');
+      return;
+    }
+
+    const careInstructions = prodForm.careInstructionsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    const colors = prodForm.colors
+      .map((c) => ({
+        name: c.name.trim(),
+        hex: c.hex.trim() || '#000000',
+        stock: Math.max(0, Number(c.stock) || 0),
+      }))
+      .filter((c) => c.name.length > 0);
+
+    const sizeChart = prodForm.sizeChart
+      .map((row) => ({
+        size: row.size.trim(),
+        chest: row.chest?.trim() || undefined,
+        length: row.length?.trim() || undefined,
+        shoulder: row.shoulder?.trim() || undefined,
+        waist: row.waist?.trim() || undefined,
+        sleeve: row.sleeve?.trim() || undefined,
+        footLength: row.footLength?.trim() || undefined,
+      }))
+      .filter((row) => row.size.length > 0);
+
     try {
       await onSaveProduct({
         id: editingProductId || undefined,
@@ -419,6 +510,8 @@ export function OwnerDashboard({
         subCategory: prodForm.subCategory,
         gender: prodForm.gender,
         collection: prodForm.collection.trim(),
+        supplierName: prodForm.supplierName.trim() || 'AVOR Atelier Direct',
+        supplierSku: prodForm.supplierSku.trim() || undefined,
         costPrice: Number(prodForm.costPrice),
         price: Number(prodForm.price),
         compareAtPrice:
@@ -426,19 +519,27 @@ export function OwnerDashboard({
         fabric: prodForm.fabric.trim(),
         fit: prodForm.fit.trim(),
         modelInfo: prodForm.modelInfo.trim(),
+        careInstructions:
+          careInstructions.length > 0
+            ? careInstructions
+            : ['Machine wash cold gentle cycle'],
         description: prodForm.description.trim(),
         image: prodForm.image.trim(),
         galleryImages: galleryImages.length > 0 ? galleryImages : undefined,
         badgeText: prodForm.badgeText.trim() || undefined,
+        featured: prodForm.featured,
         active: prodForm.active,
         sizes,
         stockBySize: prodForm.stockBySize,
+        colors: colors.length > 0 ? colors : [{ name: 'Jet Black', hex: '#000000', stock: 20 }],
+        sizeChart,
+        sizeChartNote: prodForm.sizeChartNote.trim() || undefined,
       });
       setProductModalOpen(false);
       notify(
         editingProductId
-          ? 'Product pricing, stock & details updated.'
-          : 'New product published to AVOR storefront.'
+          ? 'Product details, inventory & size chart updated.'
+          : 'New product & size chart published to AVOR storefront.'
       );
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Failed to save product.');
@@ -484,12 +585,12 @@ export function OwnerDashboard({
   ];
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#F8F8F7] flex flex-col lg:flex-row">
+    <div className="min-h-[calc(100vh-4rem)] bg-white text-black flex flex-col lg:flex-row">
       {/* Sidebar Navigation */}
-      <aside className="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-[#E5E5E3] shrink-0 flex flex-col justify-between">
+      <aside className="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-black/10 shrink-0 flex flex-col justify-between">
         <div className="p-5">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#6B6B66]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-black/60">
               Private Owner Studio
             </p>
             <Lock className="w-3.5 h-3.5 text-[#104934]" />
@@ -506,8 +607,8 @@ export function OwnerDashboard({
                   onClick={() => setActiveTab(item.id)}
                   className={`flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#111111] text-white'
-                      : 'text-[#555552] hover:bg-[#F7F7F5] hover:text-[#111111]'
+                      ? 'bg-black text-white'
+                      : 'text-black/70 hover:bg-black/5 hover:text-black'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -518,7 +619,7 @@ export function OwnerDashboard({
           </nav>
         </div>
 
-        <div className="hidden lg:block p-5 border-t border-[#E5E5E3] space-y-2">
+        <div className="hidden lg:block p-5 border-t border-black/10 space-y-2">
           <button
             type="button"
             onClick={handleDownloadGuide}
@@ -530,7 +631,7 @@ export function OwnerDashboard({
           <button
             type="button"
             onClick={onExitOwner}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-[#111111] text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-black text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>View Live Storefront</span>
@@ -538,7 +639,7 @@ export function OwnerDashboard({
           <button
             type="button"
             onClick={onLockOwner}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-[#6B6B66] hover:text-red-700 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2 text-xs font-medium text-black/60 hover:text-red-700 cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>Lock Studio</span>
@@ -547,16 +648,16 @@ export function OwnerDashboard({
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0">
-        <div className="bg-white border-b border-[#E5E5E3] px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex-1 min-w-0 bg-white">
+        <div className="bg-white border-b border-black/10 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs text-[#6B6B66]">
-              AVOR Studio / <span className="text-[#111111] font-medium capitalize">{activeTab}</span>
+            <p className="text-xs text-black/60">
+              AVOR Studio / <span className="text-black font-medium capitalize">{activeTab}</span>
             </p>
-            <h1 className="text-lg font-semibold text-[#111111]">
+            <h1 className="text-lg font-semibold text-black">
               {activeTab === 'overview' && 'Executive Store Overview'}
               {activeTab === 'customizer' && 'Website Banners, Images & Theme Customizer'}
-              {activeTab === 'products' && 'Catalog, Inventory, Cost & Retail Pricing'}
+              {activeTab === 'products' && 'Catalog, Size Charts, Inventory & Pricing'}
               {activeTab === 'dropshippers' && 'Dropshipper Supplier Integrations'}
               {activeTab === 'orders' && 'Customer Orders & Fulfillment Queue'}
               {activeTab === 'settings' && 'Currency, Shipping & Email Integration'}
@@ -575,7 +676,7 @@ export function OwnerDashboard({
             <button
               type="button"
               onClick={openNewProductModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#111111] text-white text-xs font-semibold hover:bg-[#104934] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Product</span>
@@ -583,7 +684,7 @@ export function OwnerDashboard({
             <button
               type="button"
               onClick={onExitOwner}
-              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 border border-[#D5D5D0] text-xs font-semibold text-[#111111] whitespace-nowrap shrink-0 cursor-pointer"
+              className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 border border-black/20 text-xs font-semibold text-black whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Storefront</span>
             </button>
@@ -607,9 +708,9 @@ export function OwnerDashboard({
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div className="bg-white border border-[#E5E5E3] p-5">
-                  <p className="text-xs text-[#6B6B66] mb-1">Total Store Revenue</p>
-                  <p className="text-2xl font-bold text-[#111111] tabular-nums">
+                <div className="bg-white border border-black/15 p-5">
+                  <p className="text-xs text-black/60 mb-1">Total Store Revenue</p>
+                  <p className="text-2xl font-bold text-black tabular-nums">
                     {formatMoney(metrics.totalRevenue, settings.currencySymbol, settings.currencyCode)}
                   </p>
                   <p className="text-xs text-[#104934] mt-2 tabular-nums">
@@ -617,29 +718,29 @@ export function OwnerDashboard({
                   </p>
                 </div>
 
-                <div className="bg-white border border-[#E5E5E3] p-5">
-                  <p className="text-xs text-[#6B6B66] mb-1">Net Gross Profit</p>
+                <div className="bg-white border border-black/15 p-5">
+                  <p className="text-xs text-black/60 mb-1">Net Gross Profit</p>
                   <p className="text-2xl font-bold text-[#104934] tabular-nums">
                     {formatMoney(metrics.totalProfit, settings.currencySymbol, settings.currencyCode)}
                   </p>
-                  <p className="text-xs text-[#6B6B66] mt-2 tabular-nums">
+                  <p className="text-xs text-black/60 mt-2 tabular-nums">
                     Avg catalog margin {metrics.avgMargin}%
                   </p>
                 </div>
 
-                <div className="bg-white border border-[#E5E5E3] p-5">
-                  <p className="text-xs text-[#6B6B66] mb-1">Live Catalog SKUs</p>
-                  <p className="text-2xl font-bold text-[#111111] tabular-nums">
+                <div className="bg-white border border-black/15 p-5">
+                  <p className="text-xs text-black/60 mb-1">Live Catalog SKUs</p>
+                  <p className="text-2xl font-bold text-black tabular-nums">
                     {metrics.activeProducts}
                   </p>
-                  <p className="text-xs text-[#6B6B66] mt-2 tabular-nums">
+                  <p className="text-xs text-black/60 mt-2 tabular-nums">
                     {products.length} total pieces configured
                   </p>
                 </div>
 
-                <div className="bg-white border border-[#E5E5E3] p-5">
-                  <p className="text-xs text-[#6B6B66] mb-1">Connected Dropshippers</p>
-                  <p className="text-2xl font-bold text-[#111111] tabular-nums">
+                <div className="bg-white border border-black/15 p-5">
+                  <p className="text-xs text-black/60 mb-1">Connected Dropshippers</p>
+                  <p className="text-2xl font-bold text-black tabular-nums">
                     {metrics.connectedSuppliers} / {dropshippers.length}
                   </p>
                   <button
@@ -654,7 +755,7 @@ export function OwnerDashboard({
               </div>
 
               {/* Owner Quick Start & PDF Guide Banner */}
-              <div className="bg-[#111111] text-white p-6 flex flex-wrap items-center justify-between gap-4">
+              <div className="bg-black text-white p-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-[10px] tracking-[0.22em] uppercase text-white/65 mb-1">
                     OWNER PLAYBOOK
@@ -663,13 +764,13 @@ export function OwnerDashboard({
                     Need the complete AVOR Store Operations Guide?
                   </h2>
                   <p className="text-xs text-white/75 mt-1 max-w-xl">
-                    Download the step-by-step PDF covering how to update banners, add products &amp; inventory, connect dropshippers, and manage multi-country pricing &amp; email alerts.
+                    Download the step-by-step PDF covering how to update banners, add products, custom size charts, inventory, dropshippers, and multi-country pricing.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleDownloadGuide}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-[#111111] text-xs font-semibold uppercase tracking-wider hover:bg-[#104934] hover:text-white transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-black text-xs font-semibold uppercase tracking-wider hover:bg-[#104934] hover:text-white transition-colors cursor-pointer shrink-0"
                 >
                   <Download className="w-4 h-4" />
                   <span>Download Owner Guide PDF</span>
@@ -677,9 +778,9 @@ export function OwnerDashboard({
               </div>
 
               {/* Recent Orders Summary */}
-              <div className="bg-white border border-[#E5E5E3]">
-                <div className="px-5 py-4 border-b border-[#E5E5E3] flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-[#111111]">Recent Orders</h2>
+              <div className="bg-white border border-black/15">
+                <div className="px-5 py-4 border-b border-black/10 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-black">Recent Orders</h2>
                   <button
                     type="button"
                     onClick={() => setActiveTab('orders')}
@@ -691,7 +792,7 @@ export function OwnerDashboard({
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs tabular-nums">
                     <thead>
-                      <tr className="border-b border-[#E5E5E3] text-[#6B6B66] bg-[#F8F8F7]">
+                      <tr className="border-b border-black/10 text-black/60 bg-white">
                         <th className="py-3 px-5 font-medium">Order #</th>
                         <th className="py-3 px-4 font-medium">Customer</th>
                         <th className="py-3 px-4 font-medium">Payment</th>
@@ -700,15 +801,15 @@ export function OwnerDashboard({
                         <th className="py-3 px-5 font-medium text-right">Net Profit</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#ECECE9]">
+                    <tbody className="divide-y divide-black/10">
                       {orders.slice(0, 5).map((order) => (
-                        <tr key={order.id} className="hover:bg-[#F8F8F7]/60">
-                          <td className="py-3 px-5 font-mono font-semibold text-[#111111]">
+                        <tr key={order.id} className="hover:bg-black/[0.02]">
+                          <td className="py-3 px-5 font-mono font-semibold text-black">
                             {order.orderNumber}
                           </td>
                           <td className="py-3 px-4">
-                            <p className="font-medium text-[#111111]">{order.customer.fullName}</p>
-                            <p className="text-[#6B6B66]">{order.customer.city}</p>
+                            <p className="font-medium text-black">{order.customer.fullName}</p>
+                            <p className="text-black/60">{order.customer.city}</p>
                           </td>
                           <td className="py-3 px-4 uppercase">{order.paymentMethod}</td>
                           <td className="py-3 px-4 capitalize text-[#104934] font-medium">
@@ -740,22 +841,19 @@ export function OwnerDashboard({
               className="space-y-6 max-w-5xl"
             >
               {/* Brand Accent Palette */}
-              <div className="bg-white border border-[#E5E5E3] p-6 space-y-4">
+              <div className="bg-white border border-black/15 p-6 space-y-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111111]">
+                  <h2 className="text-sm font-semibold text-black">
                     Storefront Accent Palette
                   </h2>
-                  <p className="text-xs text-[#6B6B66]">
-                    Applies across announcement bar, quick-add buttons, and shopping bag CTAs.
+                  <p className="text-xs text-black/60">
+                    Strict monochrome jet black &amp; pure white canvas with signature Forest Emerald green accents.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
                   {[
-                    { hex: '#252720' as const, label: 'Atelier Charcoal' },
-                    { hex: '#4A3222' as const, label: 'Smoked Walnut Wood' },
-                    { hex: '#5C4033' as const, label: 'Atelier Espresso' },
-                    { hex: '#104934' as const, label: 'Forest Emerald' },
-                    { hex: '#111111' as const, label: 'Monochrome Noir' },
+                    { hex: '#104934' as const, label: 'Forest Emerald (Store Theme)' },
+                    { hex: '#000000' as const, label: 'Jet Black' },
                   ].map((swatch) => {
                     const active = settingsDraft.accentColor === swatch.hex;
                     return (
@@ -766,11 +864,11 @@ export function OwnerDashboard({
                           setSettingsDraft((s) => ({ ...s, accentColor: swatch.hex }))
                         }
                         className={`flex items-center gap-2.5 px-4 py-2.5 border text-xs font-semibold cursor-pointer ${
-                          active ? 'border-[#111111] bg-[#F8F8F7]' : 'border-[#E5E5E3] bg-white'
+                          active ? 'border-black bg-black text-white' : 'border-black/20 bg-white text-black'
                         }`}
                       >
                         <span
-                          className="w-4 h-4 border border-black/20"
+                          className="w-4 h-4 border border-white/30"
                           style={{ backgroundColor: swatch.hex }}
                         />
                         <span>{swatch.label}</span>
@@ -781,13 +879,13 @@ export function OwnerDashboard({
               </div>
 
               {/* Hero Campaign Slides */}
-              <div className="bg-white border border-[#E5E5E3] p-6 space-y-4">
+              <div className="bg-white border border-black/15 p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-[#111111]">
+                    <h2 className="text-sm font-semibold text-black">
                       Hero Campaign Slides ({settingsDraft.heroSlides.length})
                     </h2>
-                    <p className="text-xs text-[#6B6B66]">
+                    <p className="text-xs text-black/60">
                       Upload or select full-bleed hero banners, headlines, and buttons.
                     </p>
                   </div>
@@ -809,7 +907,7 @@ export function OwnerDashboard({
                         ],
                       }))
                     }
-                    className="px-3 py-1.5 bg-[#111111] text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                    className="px-3 py-1.5 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
                   >
                     + Add Slide
                   </button>
@@ -819,10 +917,10 @@ export function OwnerDashboard({
                   {settingsDraft.heroSlides.map((slide, idx) => (
                     <div
                       key={slide.id}
-                      className="p-4 bg-[#F8F8F7] border border-[#E5E5E3] space-y-3"
+                      className="p-4 bg-white border border-black/15 space-y-3"
                     >
                       <div className="flex items-center justify-between">
-                        <p className="text-xs font-semibold text-[#111111]">Slide #{idx + 1}</p>
+                        <p className="text-xs font-semibold text-black">Slide #{idx + 1}</p>
                         {settingsDraft.heroSlides.length > 1 && (
                           <button
                             type="button"
@@ -841,7 +939,7 @@ export function OwnerDashboard({
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[11px] font-medium text-[#555552] mb-1">
+                          <label className="block text-[11px] font-medium text-black/75 mb-1">
                             Campaign Headline
                           </label>
                           <input
@@ -852,11 +950,11 @@ export function OwnerDashboard({
                               next[idx] = { ...next[idx], title: e.target.value };
                               setSettingsDraft((s) => ({ ...s, heroSlides: next }));
                             }}
-                            className="w-full px-3 py-2 text-xs bg-white border border-[#D5D5D0]"
+                            className="w-full px-3 py-2 text-xs bg-white border border-black/25"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-medium text-[#555552] mb-1">
+                          <label className="block text-[11px] font-medium text-black/75 mb-1">
                             Subtitle Copy
                           </label>
                           <input
@@ -867,11 +965,11 @@ export function OwnerDashboard({
                               next[idx] = { ...next[idx], subtitle: e.target.value };
                               setSettingsDraft((s) => ({ ...s, heroSlides: next }));
                             }}
-                            className="w-full px-3 py-2 text-xs bg-white border border-[#D5D5D0]"
+                            className="w-full px-3 py-2 text-xs bg-white border border-black/25"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-medium text-[#555552] mb-1">
+                          <label className="block text-[11px] font-medium text-black/75 mb-1">
                             CTA Button Label
                           </label>
                           <input
@@ -882,7 +980,7 @@ export function OwnerDashboard({
                               next[idx] = { ...next[idx], ctaLabel: e.target.value };
                               setSettingsDraft((s) => ({ ...s, heroSlides: next }));
                             }}
-                            className="w-full px-3 py-2 text-xs bg-white border border-[#D5D5D0]"
+                            className="w-full px-3 py-2 text-xs bg-white border border-black/25"
                           />
                         </div>
                       </div>
@@ -903,12 +1001,12 @@ export function OwnerDashboard({
               </div>
 
               {/* 6-Card Top Category Strip Visuals */}
-              <div className="bg-white border border-[#E5E5E3] p-6 space-y-4">
+              <div className="bg-white border border-black/15 p-6 space-y-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111111]">
+                  <h2 className="text-sm font-semibold text-black">
                     Top 6-Card Category Strip Visuals
                   </h2>
-                  <p className="text-xs text-[#6B6B66]">
+                  <p className="text-xs text-black/60">
                     Update labels and photos on the 6 category tiles directly below the hero banner.
                   </p>
                 </div>
@@ -916,7 +1014,7 @@ export function OwnerDashboard({
                   {(settingsDraft.categoryStripItems || []).map((item, idx) => (
                     <div
                       key={`${item.subCategory}-${idx}`}
-                      className="p-3.5 bg-[#F8F8F7] border border-[#E5E5E3] space-y-2.5"
+                      className="p-3.5 bg-white border border-black/15 space-y-2.5"
                     >
                       <input
                         type="text"
@@ -927,7 +1025,7 @@ export function OwnerDashboard({
                           setSettingsDraft((s) => ({ ...s, categoryStripItems: next }));
                         }}
                         aria-label={`Category card ${idx + 1} label`}
-                        className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-[#D5D5D0]"
+                        className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-black/25"
                       />
                       <ImageAssetField
                         label={`Tile Image (${item.subCategory})`}
@@ -945,18 +1043,18 @@ export function OwnerDashboard({
               </div>
 
               {/* Editorial Banners & Background Photos */}
-              <div className="bg-white border border-[#E5E5E3] p-6 space-y-4">
+              <div className="bg-white border border-black/15 p-6 space-y-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111111]">
+                  <h2 className="text-sm font-semibold text-black">
                     Section Banners &amp; Dark Section Background Images
                   </h2>
-                  <p className="text-xs text-[#6B6B66]">
+                  <p className="text-xs text-black/60">
                     Swap campaign images across Denim Drop, Footwear Studio, Mood Split, Promo Banner, and Women/Juniors cards.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {sectionImageFields.map(({ key, label }) => (
-                    <div key={key} className="p-3.5 bg-[#F8F8F7] border border-[#E5E5E3]">
+                    <div key={key} className="p-3.5 bg-white border border-black/15">
                       <ImageAssetField
                         label={label}
                         value={settingsDraft.sectionImages[key]}
@@ -974,13 +1072,13 @@ export function OwnerDashboard({
               </div>
 
               {/* Mid-Page Promo Banner */}
-              <div className="bg-white border border-[#E5E5E3] p-6 space-y-4">
+              <div className="bg-white border border-black/15 p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-sm font-semibold text-[#111111]">
+                    <h2 className="text-sm font-semibold text-black">
                       Special Price / Markdown Banner
                     </h2>
-                    <p className="text-xs text-[#6B6B66]">
+                    <p className="text-xs text-black/60">
                       Full-width mid-page promotional callout banner.
                     </p>
                   </div>
@@ -1001,7 +1099,7 @@ export function OwnerDashboard({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-[#555552] mb-1">
+                    <label className="block text-[11px] font-medium text-black/75 mb-1">
                       Eyebrow Tag
                     </label>
                     <input
@@ -1013,11 +1111,11 @@ export function OwnerDashboard({
                           promoBanner: { ...s.promoBanner, badgeText: e.target.value },
                         }))
                       }
-                      className="w-full px-3 py-2 text-xs border border-[#D5D5D0]"
+                      className="w-full px-3 py-2 text-xs border border-black/25"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#555552] mb-1">
+                    <label className="block text-[11px] font-medium text-black/75 mb-1">
                       Headline
                     </label>
                     <input
@@ -1029,11 +1127,11 @@ export function OwnerDashboard({
                           promoBanner: { ...s.promoBanner, headline: e.target.value },
                         }))
                       }
-                      className="w-full px-3 py-2 text-xs border border-[#D5D5D0]"
+                      className="w-full px-3 py-2 text-xs border border-black/25"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#555552] mb-1">
+                    <label className="block text-[11px] font-medium text-black/75 mb-1">
                       Discount Offer Text
                     </label>
                     <input
@@ -1045,19 +1143,19 @@ export function OwnerDashboard({
                           promoBanner: { ...s.promoBanner, subheadline: e.target.value },
                         }))
                       }
-                      className="w-full px-3 py-2 text-xs border border-[#D5D5D0]"
+                      className="w-full px-3 py-2 text-xs border border-black/25"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Section Visibility Toggles */}
-              <div className="bg-white border border-[#E5E5E3] p-6 space-y-5">
+              <div className="bg-white border border-black/15 p-6 space-y-5">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111111]">
+                  <h2 className="text-sm font-semibold text-black">
                     Homepage Sections &amp; Headings
                   </h2>
-                  <p className="text-xs text-[#6B6B66]">
+                  <p className="text-xs text-black/60">
                     Toggle storefront modules on/off and customize section headings.
                   </p>
                 </div>
@@ -1079,7 +1177,7 @@ export function OwnerDashboard({
                   ).map(([key, label]) => (
                     <label
                       key={key}
-                      className="flex items-center gap-2.5 p-3 bg-[#F8F8F7] border border-[#E5E5E3] cursor-pointer"
+                      className="flex items-center gap-2.5 p-3 bg-white border border-black/15 cursor-pointer"
                     >
                       <input
                         type="checkbox"
@@ -1095,14 +1193,14 @@ export function OwnerDashboard({
                         }
                         className="accent-[#104934]"
                       />
-                      <span className="font-medium text-[#111111]">{label}</span>
+                      <span className="font-medium text-black">{label}</span>
                     </label>
                   ))}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-[#E5E5E3]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-black/15">
                   <div>
-                    <label className="block text-[11px] font-medium text-[#555552] mb-1">
+                    <label className="block text-[11px] font-medium text-black/75 mb-1">
                       Categories in Focus Title
                     </label>
                     <input
@@ -1117,11 +1215,11 @@ export function OwnerDashboard({
                           },
                         }))
                       }
-                      className="w-full px-3 py-2 text-xs border border-[#D5D5D0]"
+                      className="w-full px-3 py-2 text-xs border border-black/25"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#555552] mb-1">
+                    <label className="block text-[11px] font-medium text-black/75 mb-1">
                       Denim Section Title
                     </label>
                     <input
@@ -1133,11 +1231,11 @@ export function OwnerDashboard({
                           sectionTitles: { ...s.sectionTitles, denimDrop: e.target.value },
                         }))
                       }
-                      className="w-full px-3 py-2 text-xs border border-[#D5D5D0]"
+                      className="w-full px-3 py-2 text-xs border border-black/25"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[#555552] mb-1">
+                    <label className="block text-[11px] font-medium text-black/75 mb-1">
                       Must-Haves Section Title
                     </label>
                     <input
@@ -1149,7 +1247,7 @@ export function OwnerDashboard({
                           sectionTitles: { ...s.sectionTitles, mustHaves: e.target.value },
                         }))
                       }
-                      className="w-full px-3 py-2 text-xs border border-[#D5D5D0]"
+                      className="w-full px-3 py-2 text-xs border border-black/25"
                     />
                   </div>
                 </div>
@@ -1157,7 +1255,7 @@ export function OwnerDashboard({
 
               <button
                 type="submit"
-                className="px-7 py-3 bg-[#111111] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#104934] transition-colors cursor-pointer"
+                className="px-7 py-3 bg-black text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#104934] transition-colors cursor-pointer"
               >
                 Publish Customizations Live
               </button>
@@ -1166,20 +1264,20 @@ export function OwnerDashboard({
 
           {/* TAB 3: PRODUCTS & PRICING */}
           {activeTab === 'products' && (
-            <div className="bg-white border border-[#E5E5E3]">
-              <div className="px-5 py-4 border-b border-[#E5E5E3] flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-white border border-black/15">
+              <div className="px-5 py-4 border-b border-black/10 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111111]">
-                    Storefront Catalog, Inventory &amp; Margins ({products.length})
+                  <h2 className="text-sm font-semibold text-black">
+                    Storefront Catalog, Size Charts, Inventory &amp; Margins ({products.length})
                   </h2>
-                  <p className="text-xs text-[#6B6B66]">
-                    Manage photos, gallery angles, per-size stock, supplier costs, and retail pricing.
+                  <p className="text-xs text-black/60">
+                    Manage photos, gallery angles, per-size stock, size charts, colors, descriptions, care notes, and pricing.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={openNewProductModal}
-                  className="px-3.5 py-2 bg-[#111111] text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                  className="px-3.5 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
                 >
                   + New Piece
                 </button>
@@ -1188,10 +1286,10 @@ export function OwnerDashboard({
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs tabular-nums">
                   <thead>
-                    <tr className="border-b border-[#E5E5E3] text-[#6B6B66] bg-[#F8F8F7]">
+                    <tr className="border-b border-black/10 text-black/60 bg-white">
                       <th className="py-3 px-5 font-medium">Product</th>
                       <th className="py-3 px-3 font-medium">Category</th>
-                      <th className="py-3 px-3 font-medium">Supplier</th>
+                      <th className="py-3 px-3 font-medium">Size Chart</th>
                       <th className="py-3 px-3 font-medium text-right">Cost</th>
                       <th className="py-3 px-3 font-medium text-right">Retail Price</th>
                       <th className="py-3 px-3 font-medium text-right">Margin</th>
@@ -1199,15 +1297,15 @@ export function OwnerDashboard({
                       <th className="py-3 px-5 font-medium text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ECECE9]">
+                  <tbody className="divide-y divide-black/10">
                     {products.map((product) => {
                       const m = calculateMargin(product.price, product.costPrice);
                       const totalStock = Object.values(product.stockBySize).reduce((a, b) => a + b, 0);
                       return (
-                        <tr key={product.id} className="hover:bg-[#F8F8F7]/60">
+                        <tr key={product.id} className="hover:bg-black/[0.02]">
                           <td className="py-3 px-5">
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-12 bg-[#F4F4F4] border border-[#E5E5E3] shrink-0 overflow-hidden">
+                              <div className="w-10 h-12 bg-white border border-black/15 shrink-0 overflow-hidden">
                                 <StudioProductMedia
                                   src={product.image}
                                   alt={product.title}
@@ -1215,21 +1313,27 @@ export function OwnerDashboard({
                                 />
                               </div>
                               <div>
-                                <p className="font-semibold text-[#111111]">{product.title}</p>
-                                <p className="font-mono text-[11px] text-[#6B6B66]">
+                                <p className="font-semibold text-black">{product.title}</p>
+                                <p className="font-mono text-[11px] text-black/60">
                                   {product.sku} · {product.subCategory || product.category}
                                 </p>
                               </div>
                             </div>
                           </td>
-                          <td className="py-3 px-3 text-[#555552]">{product.category}</td>
-                          <td className="py-3 px-3 text-[#555552]">
-                            {product.supplierName || 'Atelier Direct'}
+                          <td className="py-3 px-3 text-black/75">{product.category}</td>
+                          <td className="py-3 px-3 text-black/75">
+                            {product.sizeChart && product.sizeChart.length > 0 ? (
+                              <span className="text-[#104934] font-semibold">
+                                {product.sizeChart.length} rows
+                              </span>
+                            ) : (
+                              <span className="text-black/45">Not set</span>
+                            )}
                           </td>
-                          <td className="py-3 px-3 text-right text-[#6B6B66]">
+                          <td className="py-3 px-3 text-right text-black/60">
                             {formatMoney(product.costPrice, settings.currencySymbol, settings.currencyCode)}
                           </td>
-                          <td className="py-3 px-3 text-right font-semibold text-[#111111]">
+                          <td className="py-3 px-3 text-right font-semibold text-black">
                             {formatMoney(product.price, settings.currencySymbol, settings.currencyCode)}
                           </td>
                           <td className="py-3 px-3 text-right font-semibold text-[#104934]">
@@ -1242,7 +1346,7 @@ export function OwnerDashboard({
                                 type="button"
                                 onClick={() => openEditProductModal(product)}
                                 aria-label={`Edit ${product.title}`}
-                                className="p-1.5 border border-[#D5D5D0] text-[#111111] hover:border-[#111111] cursor-pointer"
+                                className="p-1.5 border border-black/20 text-black hover:border-black cursor-pointer"
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
@@ -1253,7 +1357,7 @@ export function OwnerDashboard({
                                   notify(`Removed ${product.title} from catalog.`);
                                 }}
                                 aria-label={`Delete ${product.title}`}
-                                className="p-1.5 border border-[#D5D5D0] text-[#555552] hover:text-red-600 hover:border-red-300 cursor-pointer"
+                                className="p-1.5 border border-black/20 text-black/70 hover:text-red-600 hover:border-red-300 cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -1271,19 +1375,19 @@ export function OwnerDashboard({
           {/* TAB 4: DROPSHIPPERS */}
           {activeTab === 'dropshippers' && (
             <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 bg-white border border-[#E5E5E3] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-4 bg-white border border-black/15 p-5">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111111]">
+                  <h2 className="text-sm font-semibold text-black">
                     Connected Fulfillment &amp; Dropshipping Network
                   </h2>
-                  <p className="text-xs text-[#6B6B66]">
+                  <p className="text-xs text-black/60">
                     Connect suppliers, configure automatic retail markup rules, and import products directly to AVOR.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setNewSupplierOpen(true)}
-                  className="px-4 py-2 bg-[#111111] text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                  className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
                 >
                   + Connect Custom Supplier
                 </button>
@@ -1293,27 +1397,27 @@ export function OwnerDashboard({
                 {dropshippers.map((provider) => {
                   const isConnected = provider.status === 'connected';
                   return (
-                    <div key={provider.id} className="bg-white border border-[#E5E5E3]">
-                      <div className="p-5 border-b border-[#E5E5E3] flex flex-wrap items-start justify-between gap-4">
+                    <div key={provider.id} className="bg-white border border-black/15">
+                      <div className="p-5 border-b border-black/15 flex flex-wrap items-start justify-between gap-4">
                         <div>
                           <div className="flex items-center gap-3 mb-1">
                             <Globe className="w-4 h-4 text-[#104934]" />
-                            <h3 className="text-base font-semibold text-[#111111]">
+                            <h3 className="text-base font-semibold text-black">
                               {provider.name}
                             </h3>
                             <span
                               className={`text-xs font-semibold ${
-                                isConnected ? 'text-[#104934]' : 'text-[#6B6B66]'
+                                isConnected ? 'text-[#104934]' : 'text-black/60'
                               }`}
                             >
                               · {isConnected ? 'Connected' : 'Disconnected'}
                             </span>
                           </div>
-                          <p className="text-xs text-[#555552]">
+                          <p className="text-xs text-black/75">
                             {provider.region} · {provider.specialty} · Delivery: {provider.shippingDays}
                           </p>
                           {isConnected && provider.apiKeyMasked && (
-                            <p className="text-[11px] font-mono text-[#6B6B66] mt-1">
+                            <p className="text-[11px] font-mono text-black/60 mt-1">
                               API Key: {provider.apiKeyMasked} · Auto Markup: +{provider.markupPercent}%
                             </p>
                           )}
@@ -1328,7 +1432,7 @@ export function OwnerDashboard({
                                   await onUpdateDropshipper(provider.id, { syncNow: true });
                                   notify(`Inventory synced with ${provider.name}.`);
                                 }}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#D5D5D0] text-xs font-semibold text-[#111111] hover:border-[#111111] cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-black/25 text-xs font-semibold text-black hover:border-black cursor-pointer"
                               >
                                 <RefreshCw className="w-3.5 h-3.5" />
                                 <span>Sync Feed</span>
@@ -1340,7 +1444,7 @@ export function OwnerDashboard({
                                   setConnectApiKey('');
                                   setConnectMarkup(provider.markupPercent);
                                 }}
-                                className="px-3.5 py-2 border border-[#D5D5D0] text-xs font-semibold text-[#111111] hover:border-[#111111] cursor-pointer"
+                                className="px-3.5 py-2 border border-black/25 text-xs font-semibold text-black hover:border-black cursor-pointer"
                               >
                                 Pricing Rule
                               </button>
@@ -1363,7 +1467,7 @@ export function OwnerDashboard({
                                 setConnectApiKey('');
                                 setConnectMarkup(provider.markupPercent);
                               }}
-                              className="px-4 py-2 bg-[#111111] text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                              className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
                             >
                               Connect Supplier
                             </button>
@@ -1371,8 +1475,8 @@ export function OwnerDashboard({
                         </div>
                       </div>
 
-                      <div className="p-5 bg-[#F8F8F7]">
-                        <p className="text-xs font-semibold text-[#111111] mb-3">
+                      <div className="p-5 bg-white">
+                        <p className="text-xs font-semibold text-black mb-3">
                           Supplier Wholesale Feed ({provider.catalogFeed.length} available pieces)
                         </p>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1389,9 +1493,9 @@ export function OwnerDashboard({
                             return (
                               <div
                                 key={item.supplierSku}
-                                className="bg-white border border-[#E5E5E3] p-4 flex gap-4 items-center"
+                                className="bg-white border border-black/15 p-4 flex gap-4 items-center"
                               >
-                                <div className="w-16 h-20 bg-[#F4F4F4] border border-[#E5E5E3] shrink-0 overflow-hidden">
+                                <div className="w-16 h-20 bg-white border border-black/15 shrink-0 overflow-hidden">
                                   <StudioProductMedia
                                     src={item.image}
                                     alt={item.title}
@@ -1399,10 +1503,10 @@ export function OwnerDashboard({
                                   />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-xs font-semibold text-[#111111] truncate">
+                                  <p className="text-xs font-semibold text-black truncate">
                                     {item.title}
                                   </p>
-                                  <p className="text-[11px] font-mono text-[#6B6B66] mb-2">
+                                  <p className="text-[11px] font-mono text-black/60 mb-2">
                                     {item.supplierSku} · {item.category}
                                   </p>
                                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] tabular-nums mb-3">
@@ -1448,10 +1552,10 @@ export function OwnerDashboard({
                                     }}
                                     className={`px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                                       alreadyImported
-                                        ? 'bg-[#F7F7F5] text-[#104934] border border-[#104934]/30 cursor-default'
+                                        ? 'bg-black/[0.04] text-[#104934] border border-[#104934]/30 cursor-default'
                                         : !isConnected
-                                        ? 'bg-neutral-200 text-neutral-500 cursor-not-allowed'
-                                        : 'bg-[#111111] text-white hover:bg-[#104934] cursor-pointer'
+                                        ? 'bg-black/10 text-black/45 cursor-not-allowed'
+                                        : 'bg-black text-white hover:bg-[#104934] cursor-pointer'
                                     }`}
                                   >
                                     {alreadyImported
@@ -1475,16 +1579,16 @@ export function OwnerDashboard({
 
           {/* TAB 5: ORDERS & FULFILLMENT */}
           {activeTab === 'orders' && (
-            <div className="bg-white border border-[#E5E5E3]">
-              <div className="px-5 py-4 border-b border-[#E5E5E3]">
-                <h2 className="text-sm font-semibold text-[#111111]">
+            <div className="bg-white border border-black/15">
+              <div className="px-5 py-4 border-b border-black/15">
+                <h2 className="text-sm font-semibold text-black">
                   All Orders &amp; Dropshipper Routing ({orders.length})
                 </h2>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs tabular-nums">
                   <thead>
-                    <tr className="border-b border-[#E5E5E3] text-[#6B6B66] bg-[#F8F8F7]">
+                    <tr className="border-b border-black/15 text-black/60 bg-white">
                       <th className="py-3 px-5 font-medium">Order</th>
                       <th className="py-3 px-4 font-medium">Customer &amp; City</th>
                       <th className="py-3 px-4 font-medium">Items</th>
@@ -1494,24 +1598,24 @@ export function OwnerDashboard({
                       <th className="py-3 px-5 font-medium">Fulfillment</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#ECECE9]">
+                  <tbody className="divide-y divide-black/10">
                     {orders.map((order) => (
-                      <tr key={order.id} className="hover:bg-[#F8F8F7]/60">
-                        <td className="py-3.5 px-5 font-mono font-semibold text-[#111111]">
+                      <tr key={order.id} className="hover:bg-white/60">
+                        <td className="py-3.5 px-5 font-mono font-semibold text-black">
                           {order.orderNumber}
                         </td>
                         <td className="py-3.5 px-4">
-                          <p className="font-semibold text-[#111111]">{order.customer.fullName}</p>
-                          <p className="text-[#6B6B66]">
+                          <p className="font-semibold text-black">{order.customer.fullName}</p>
+                          <p className="text-black/60">
                             {order.customer.city} · {order.customer.phone}
                           </p>
                         </td>
-                        <td className="py-3.5 px-4 text-[#555552]">
+                        <td className="py-3.5 px-4 text-black/75">
                           {order.items.map((i) => `${i.quantity}× ${i.title} (${i.size})`).join(', ')}
                         </td>
                         <td className="py-3.5 px-4">
                           <span className="uppercase font-medium">{order.paymentMethod}</span>
-                          <span className="block text-[11px] text-[#6B6B66]">
+                          <span className="block text-[11px] text-black/60">
                             {order.paymentStatus === 'paid' ? 'Paid' : 'COD Due'}
                           </span>
                         </td>
@@ -1536,7 +1640,7 @@ export function OwnerDashboard({
                               );
                               notify(`Updated ${order.orderNumber} status.`);
                             }}
-                            className="px-2.5 py-1.5 border border-[#D5D5D0] bg-white text-xs font-medium text-[#111111]"
+                            className="px-2.5 py-1.5 border border-black/25 bg-white text-xs font-medium text-black"
                           >
                             <option value="pending">Pending</option>
                             <option value="processing">Processing</option>
@@ -1562,20 +1666,20 @@ export function OwnerDashboard({
                   await onUpdateSettings(settingsDraft);
                   notify('Storefront pricing & email configuration saved.');
                 }}
-                className="bg-white border border-[#E5E5E3] p-6 space-y-6"
+                className="bg-white border border-black/15 p-6 space-y-6"
               >
                 <div>
-                  <h2 className="text-sm font-semibold text-[#111111]">
+                  <h2 className="text-sm font-semibold text-black">
                     Store Currency, Shipping &amp; Checkout Rules
                   </h2>
-                  <p className="text-xs text-[#6B6B66]">
+                  <p className="text-xs text-black/60">
                     Visitors can switch countries in Header &amp; Footer; prices automatically convert from your base store currency.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-semibold text-[#111111] mb-1.5">
+                    <label className="block text-xs font-semibold text-black mb-1.5">
                       Base Store Currency
                     </label>
                     <select
@@ -1590,7 +1694,7 @@ export function OwnerDashboard({
                           currencySymbol: opt.currencySymbol,
                         }));
                       }}
-                      className="w-full px-3 py-2 text-sm border border-[#D5D5D0] bg-white"
+                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white"
                     >
                       {COUNTRY_OPTIONS.map((opt) => (
                         <option key={opt.code} value={opt.currencyCode}>
@@ -1601,7 +1705,7 @@ export function OwnerDashboard({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#111111] mb-1.5">
+                    <label className="block text-xs font-semibold text-black mb-1.5">
                       Promo Code &amp; Discount (%)
                     </label>
                     <div className="flex gap-2">
@@ -1611,7 +1715,7 @@ export function OwnerDashboard({
                         onChange={(e) =>
                           setSettingsDraft((s) => ({ ...s, promoCode: e.target.value.toUpperCase() }))
                         }
-                        className="flex-1 px-3 py-2 text-sm border border-[#D5D5D0]"
+                        className="flex-1 px-3 py-2 text-sm border border-black/25"
                       />
                       <input
                         type="number"
@@ -1624,13 +1728,13 @@ export function OwnerDashboard({
                             promoDiscountPercent: Number(e.target.value),
                           }))
                         }
-                        className="w-20 px-3 py-2 text-sm border border-[#D5D5D0] tabular-nums"
+                        className="w-20 px-3 py-2 text-sm border border-black/25 tabular-nums"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#111111] mb-1.5">
+                    <label className="block text-xs font-semibold text-black mb-1.5">
                       Free Shipping Threshold ({settingsDraft.currencyCode})
                     </label>
                     <input
@@ -1642,12 +1746,12 @@ export function OwnerDashboard({
                           freeShippingThreshold: Number(e.target.value),
                         }))
                       }
-                      className="w-full px-3 py-2 text-sm border border-[#D5D5D0] tabular-nums"
+                      className="w-full px-3 py-2 text-sm border border-black/25 tabular-nums"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#111111] mb-1.5">
+                    <label className="block text-xs font-semibold text-black mb-1.5">
                       Standard Shipping Rate ({settingsDraft.currencyCode})
                     </label>
                     <input
@@ -1659,13 +1763,13 @@ export function OwnerDashboard({
                           standardShippingRate: Number(e.target.value),
                         }))
                       }
-                      className="w-full px-3 py-2 text-sm border border-[#D5D5D0] tabular-nums"
+                      className="w-full px-3 py-2 text-sm border border-black/25 tabular-nums"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1.5">
+                  <label className="block text-xs font-semibold text-black mb-1.5">
                     Top Announcement Banner Text
                   </label>
                   <input
@@ -1674,22 +1778,22 @@ export function OwnerDashboard({
                     onChange={(e) =>
                       setSettingsDraft((s) => ({ ...s, announcementText: e.target.value }))
                     }
-                    className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
+                    className="w-full px-3 py-2 text-sm border border-black/25"
                   />
                 </div>
 
                 {/* Owner Email Integration Block */}
-                <div className="border-t border-[#E5E5E3] pt-5 space-y-4">
+                <div className="border-t border-black/15 pt-5 space-y-4">
                   <div className="flex items-center gap-2">
                     <Mail className="w-4 h-4 text-[#104934]" />
-                    <h3 className="text-sm font-semibold text-[#111111]">
+                    <h3 className="text-sm font-semibold text-black">
                       Owner &amp; Client Email Integration
                     </h3>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-[#111111] mb-1.5">
+                      <label className="block text-xs font-semibold text-black mb-1.5">
                         Owner Notification Email
                       </label>
                       <input
@@ -1699,11 +1803,11 @@ export function OwnerDashboard({
                           setSettingsDraft((s) => ({ ...s, ownerEmail: e.target.value }))
                         }
                         placeholder="izhanali3335@gmail.com"
-                        className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
+                        className="w-full px-3 py-2 text-sm border border-black/25"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#111111] mb-1.5">
+                      <label className="block text-xs font-semibold text-black mb-1.5">
                         Customer Support / Footer Concierge Email
                       </label>
                       <input
@@ -1713,13 +1817,13 @@ export function OwnerDashboard({
                           setSettingsDraft((s) => ({ ...s, supportEmail: e.target.value }))
                         }
                         placeholder="support@avor.store"
-                        className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
+                        className="w-full px-3 py-2 text-sm border border-black/25"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <label className="flex items-center gap-2.5 p-3 bg-[#F8F8F7] border border-[#E5E5E3] cursor-pointer">
+                    <label className="flex items-center gap-2.5 p-3 bg-white border border-black/15 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={settingsDraft.orderAlertsEnabled}
@@ -1728,11 +1832,11 @@ export function OwnerDashboard({
                         }
                         className="accent-[#104934]"
                       />
-                      <span className="font-medium text-[#111111]">
+                      <span className="font-medium text-black">
                         Enable Owner Order Alert Routing
                       </span>
                     </label>
-                    <label className="flex items-center gap-2.5 p-3 bg-[#F8F8F7] border border-[#E5E5E3] cursor-pointer">
+                    <label className="flex items-center gap-2.5 p-3 bg-white border border-black/15 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={settingsDraft.newsletterWelcomeEnabled}
@@ -1744,14 +1848,14 @@ export function OwnerDashboard({
                         }
                         className="accent-[#104934]"
                       />
-                      <span className="font-medium text-[#111111]">
+                      <span className="font-medium text-black">
                         Enable Newsletter Welcome Dispatch
                       </span>
                     </label>
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2.5 text-xs font-medium text-[#111111] cursor-pointer">
+                <label className="flex items-center gap-2.5 text-xs font-medium text-black cursor-pointer">
                   <input
                     type="checkbox"
                     checked={settingsDraft.codEnabled}
@@ -1763,20 +1867,20 @@ export function OwnerDashboard({
 
                 <button
                   type="submit"
-                  className="px-6 py-3 bg-[#111111] text-white text-xs font-semibold hover:bg-[#104934] transition-colors cursor-pointer"
+                  className="px-6 py-3 bg-black text-white text-xs font-semibold hover:bg-[#104934] transition-colors cursor-pointer"
                 >
                   Save Store &amp; Email Settings
                 </button>
               </form>
 
               {/* Collected Newsletter Subscribers */}
-              <div className="bg-white border border-[#E5E5E3] p-6 space-y-4">
+              <div className="bg-white border border-black/15 p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-[#111111]">
+                    <h3 className="text-sm font-semibold text-black">
                       Newsletter Subscribers ({newsletterSubscribers.length})
                     </h3>
-                    <p className="text-xs text-[#6B6B66]">
+                    <p className="text-xs text-black/60">
                       Export collected customer emails for Mailchimp, Klaviyo, or Gmail campaigns.
                     </p>
                   </div>
@@ -1784,7 +1888,7 @@ export function OwnerDashboard({
                     <button
                       type="button"
                       onClick={handleExportSubscribersCsv}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#111111] text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-black text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Export CSV</span>
@@ -1793,7 +1897,7 @@ export function OwnerDashboard({
                 </div>
 
                 {newsletterSubscribers.length === 0 ? (
-                  <p className="text-xs text-[#6B6B66] bg-[#F8F8F7] border border-[#E5E5E3] p-4">
+                  <p className="text-xs text-black/60 bg-white border border-black/15 p-4">
                     No subscribers recorded yet. Visitors who sign up in the storefront footer will appear here.
                   </p>
                 ) : (
@@ -1801,7 +1905,7 @@ export function OwnerDashboard({
                     {newsletterSubscribers.map((email) => (
                       <span
                         key={email}
-                        className="px-3 py-1.5 bg-[#F8F8F7] border border-[#E5E5E3] text-xs font-mono text-[#111111]"
+                        className="px-3 py-1.5 bg-white border border-black/15 text-xs font-mono text-black"
                       >
                         {email}
                       </span>
@@ -1814,117 +1918,203 @@ export function OwnerDashboard({
         </div>
       </div>
 
-      {/* Add / Edit Product Modal (with Upload, Multi-Angle Gallery & Per-Size Stock) */}
+      {/* Add / Edit Product Studio Modal — Complete A-to-Z Attributes, Size Chart, Colors, Stock & Copy */}
       {productModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label={editingProductId ? 'Edit Product' : 'Add New Product'}
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto"
         >
-          <div className="bg-white border border-[#E5E5E3] w-full max-w-2xl p-6 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 mb-5 border-b border-[#E5E5E3]">
-              <h3 className="text-lg font-semibold text-[#111111]">
-                {editingProductId ? 'Edit Product, Pricing & Stock' : 'Publish New Product to AVOR'}
-              </h3>
+          <div className="bg-white border border-black/15 w-full max-w-4xl p-6 my-6 max-h-[92vh] overflow-y-auto text-black">
+            <div className="flex items-center justify-between pb-4 mb-5 border-b border-black/10">
+              <div>
+                <h3 className="text-lg font-semibold text-black">
+                  {editingProductId ? 'Edit Product, Inventory & Size Chart' : 'Publish New Product to AVOR'}
+                </h3>
+                <p className="text-xs text-black/60">
+                  Configure product copy, pricing, colorways, per-size inventory, care guide, and custom size chart.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setProductModalOpen(false)}
                 aria-label="Close product modal"
-                className="p-1.5 text-[#555552] hover:text-[#111111] cursor-pointer"
+                className="p-1.5 text-black/60 hover:text-black cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleProductSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1">
-                    Product Title
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={prodForm.title}
-                    onChange={(e) => setProdForm((f) => ({ ...f, title: e.target.value }))}
-                    placeholder="e.g. Tailored Cashmere Polo"
-                    className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
-                  />
+            <form onSubmit={handleProductSubmit} className="space-y-6">
+              {/* Section 1: Core Identity & Classification */}
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-black mb-1">
+                      Product Title
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={prodForm.title}
+                      onChange={(e) => setProdForm((f) => ({ ...f, title: e.target.value }))}
+                      placeholder="e.g. Tailored Cashmere Polo"
+                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-black mb-1">
+                      SKU Code
+                    </label>
+                    <input
+                      type="text"
+                      value={prodForm.sku}
+                      onChange={(e) => setProdForm((f) => ({ ...f, sku: e.target.value }))}
+                      className="w-full px-3 py-2 text-sm font-mono border border-black/25 bg-white text-black"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1">
-                    SKU Code
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-black mb-1">
+                      Department
+                    </label>
+                    <select
+                      value={prodForm.category}
+                      onChange={(e) =>
+                        setProdForm((f) => ({ ...f, category: e.target.value as ProductCategory }))
+                      }
+                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
+                    >
+                      <option value="New Arrivals">New Arrivals</option>
+                      <option value="Men">Men</option>
+                      <option value="Women">Women</option>
+                      <option value="Juniors">Juniors</option>
+                      <option value="Accessories">Accessories</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-black mb-1">
+                      Sub-Category
+                    </label>
+                    <select
+                      value={prodForm.subCategory}
+                      onChange={(e) =>
+                        setProdForm((f) => ({
+                          ...f,
+                          subCategory: e.target.value as ProductSubCategory,
+                        }))
+                      }
+                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
+                    >
+                      <option value="T-Shirts">T-Shirts</option>
+                      <option value="Polos">Polos</option>
+                      <option value="Shirts">Shirts</option>
+                      <option value="Sweatshirts & Hoodies">Sweatshirts &amp; Hoodies</option>
+                      <option value="Sweaters">Sweaters</option>
+                      <option value="Outerwear">Outerwear</option>
+                      <option value="Denim">Denim</option>
+                      <option value="Trousers">Trousers</option>
+                      <option value="Footwear">Footwear</option>
+                      <option value="Accessories">Accessories</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-black mb-1">
+                      Gender Tag
+                    </label>
+                    <select
+                      value={prodForm.gender}
+                      onChange={(e) =>
+                        setProdForm((f) => ({ ...f, gender: e.target.value as ProductGender }))
+                      }
+                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
+                    >
+                      <option value="MEN">MEN</option>
+                      <option value="WOMEN">WOMEN</option>
+                      <option value="JUNIORS">JUNIORS</option>
+                      <option value="UNISEX">UNISEX</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-black mb-1">
+                      Collection Name
+                    </label>
+                    <input
+                      type="text"
+                      value={prodForm.collection}
+                      onChange={(e) => setProdForm((f) => ({ ...f, collection: e.target.value }))}
+                      placeholder="AVOR Studio"
+                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-black mb-1">
+                      Subtitle / Fit Label
+                    </label>
+                    <input
+                      type="text"
+                      value={prodForm.subtitle}
+                      onChange={(e) => setProdForm((f) => ({ ...f, subtitle: e.target.value }))}
+                      placeholder="RELAXED FIT | MEN"
+                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-black mb-1">
+                      Badge Tag (optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={prodForm.badgeText}
+                      onChange={(e) => setProdForm((f) => ({ ...f, badgeText: e.target.value }))}
+                      placeholder="e.g. New Drop, Bestseller, -20%"
+                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-black mb-1">
+                      Supplier Name
+                    </label>
+                    <input
+                      type="text"
+                      value={prodForm.supplierName}
+                      onChange={(e) => setProdForm((f) => ({ ...f, supplierName: e.target.value }))}
+                      placeholder="AVOR Atelier Direct"
+                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-6 text-xs font-semibold">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={prodForm.active}
+                      onChange={(e) => setProdForm((f) => ({ ...f, active: e.target.checked }))}
+                      className="accent-[#104934]"
+                    />
+                    <span>Active on Storefront</span>
                   </label>
-                  <input
-                    type="text"
-                    value={prodForm.sku}
-                    onChange={(e) => setProdForm((f) => ({ ...f, sku: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm font-mono border border-[#D5D5D0]"
-                  />
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={prodForm.featured}
+                      onChange={(e) => setProdForm((f) => ({ ...f, featured: e.target.checked }))}
+                      className="accent-[#104934]"
+                    />
+                    <span>Feature in Homepage Drops</span>
+                  </label>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1">
-                    Department
-                  </label>
-                  <select
-                    value={prodForm.category}
-                    onChange={(e) =>
-                      setProdForm((f) => ({ ...f, category: e.target.value as ProductCategory }))
-                    }
-                    className="w-full px-3 py-2 text-sm border border-[#D5D5D0] bg-white"
-                  >
-                    <option value="New Arrivals">New Arrivals</option>
-                    <option value="Men">Men</option>
-                    <option value="Women">Women</option>
-                    <option value="Juniors">Juniors</option>
-                    <option value="Accessories">Accessories</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1">
-                    Sub-Category
-                  </label>
-                  <select
-                    value={prodForm.subCategory}
-                    onChange={(e) =>
-                      setProdForm((f) => ({
-                        ...f,
-                        subCategory: e.target.value as ProductSubCategory,
-                      }))
-                    }
-                    className="w-full px-3 py-2 text-sm border border-[#D5D5D0] bg-white"
-                  >
-                    <option value="T-Shirts">T-Shirts</option>
-                    <option value="Polos">Polos</option>
-                    <option value="Shirts">Shirts</option>
-                    <option value="Sweatshirts & Hoodies">Sweatshirts &amp; Hoodies</option>
-                    <option value="Sweaters">Sweaters</option>
-                    <option value="Outerwear">Outerwear</option>
-                    <option value="Denim">Denim</option>
-                    <option value="Trousers">Trousers</option>
-                    <option value="Footwear">Footwear</option>
-                    <option value="Accessories">Accessories</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1">
-                    Subtitle / Fit Tag
-                  </label>
-                  <input
-                    type="text"
-                    value={prodForm.subtitle}
-                    onChange={(e) => setProdForm((f) => ({ ...f, subtitle: e.target.value }))}
-                    placeholder="RELAXED FIT | MEN"
-                    className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
-                  />
-                </div>
-              </div>
-
-              <div className="p-4 bg-[#F7F5F0] border border-[#E6E0D6] space-y-3.5">
+              {/* Section 2: Product Photos & Multi-Angle Gallery */}
+              <div className="p-4 border border-black/15 space-y-3.5 bg-white">
                 <ImageAssetField
                   label="Main Product Photo (Upload custom image, preset, or hosted URL)"
                   allowSvg
@@ -1933,12 +2123,12 @@ export function OwnerDashboard({
                   onChange={(url) => setProdForm((f) => ({ ...f, image: url }))}
                 />
 
-                <div className="pt-3 border-t border-[#E6E0D6] space-y-2.5">
+                <div className="pt-3 border-t border-black/10 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="block text-[11px] font-medium text-[#77736C]">
+                    <label className="block text-[11px] font-medium text-black/65">
                       Gallery Angles for Product Detail Slider (optional)
                     </label>
-                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#252720] text-white text-[11px] font-semibold hover:bg-[#A58B65] transition-colors cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-black text-white text-[11px] font-semibold hover:bg-[#104934] transition-colors cursor-pointer">
                       <Upload className="w-3 h-3" />
                       <span>{galleryUploading ? 'Uploading...' : '+ Upload Gallery Photos'}</span>
                       <input
@@ -1960,7 +2150,7 @@ export function OwnerDashboard({
                         .map((imgUrl, idx) => (
                           <div
                             key={`${imgUrl}-${idx}`}
-                            className="relative w-14 h-16 bg-white border border-[#E6E0D6] overflow-hidden group"
+                            className="relative w-14 h-16 bg-white border border-black/15 overflow-hidden group"
                           >
                             <StudioProductMedia src={imgUrl} alt={`Gallery angle ${idx + 1}`} variant="thumb" />
                             <button
@@ -1976,7 +2166,7 @@ export function OwnerDashboard({
                                   return { ...f, galleryImagesText: next.join(', ') };
                                 })
                               }
-                              className="absolute top-0.5 right-0.5 w-4 h-4 bg-[#252720]/85 text-white flex items-center justify-center text-[10px] hover:bg-red-700 cursor-pointer"
+                              className="absolute top-0.5 right-0.5 w-4 h-4 bg-black text-white flex items-center justify-center text-[10px] hover:bg-red-700 cursor-pointer"
                             >
                               <X className="w-2.5 h-2.5" />
                             </button>
@@ -1992,15 +2182,15 @@ export function OwnerDashboard({
                       setProdForm((f) => ({ ...f, galleryImagesText: e.target.value }))
                     }
                     placeholder="Or paste comma-separated image URLs (e.g. https://.../angle2.jpg, https://.../angle3.jpg)"
-                    className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-[#E6E0D6]"
+                    className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-black/20 text-black"
                   />
                 </div>
               </div>
 
-              {/* Pricing & Margin Studio */}
-              <div className="p-4 bg-[#F8F8F7] border border-[#E5E5E3] space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#111111]">
+              {/* Section 3: Pricing & Margin Studio */}
+              <div className="p-4 border border-black/15 space-y-3 bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-black">
                     Pricing &amp; Profit Calculator
                   </span>
                   <div className="flex items-center gap-2">
@@ -2012,7 +2202,7 @@ export function OwnerDashboard({
                           price: applyMarkupRule(f.costPrice, 120, settings.currencyCode),
                         }))
                       }
-                      className="px-2 py-1 text-[11px] font-medium bg-white border border-[#D5D5D0] hover:border-[#111111] cursor-pointer"
+                      className="px-2.5 py-1 text-[11px] font-medium bg-white border border-black/25 hover:border-black cursor-pointer"
                     >
                       +120% Markup
                     </button>
@@ -2024,7 +2214,7 @@ export function OwnerDashboard({
                           price: applyMarkupRule(f.costPrice, 150, settings.currencyCode),
                         }))
                       }
-                      className="px-2 py-1 text-[11px] font-medium bg-white border border-[#D5D5D0] hover:border-[#111111] cursor-pointer"
+                      className="px-2.5 py-1 text-[11px] font-medium bg-white border border-black/25 hover:border-black cursor-pointer"
                     >
                       +150% Markup
                     </button>
@@ -2033,7 +2223,7 @@ export function OwnerDashboard({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 tabular-nums">
                   <div>
-                    <label className="block text-[11px] text-[#6B6B66] mb-1">
+                    <label className="block text-[11px] text-black/60 mb-1">
                       Supplier Cost ({settings.currencyCode})
                     </label>
                     <input
@@ -2043,11 +2233,11 @@ export function OwnerDashboard({
                       onChange={(e) =>
                         setProdForm((f) => ({ ...f, costPrice: Number(e.target.value) }))
                       }
-                      className="w-full px-3 py-2 text-sm bg-white border border-[#D5D5D0]"
+                      className="w-full px-3 py-2 text-sm bg-white border border-black/25"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#6B6B66] mb-1">
+                    <label className="block text-[11px] text-black/60 mb-1">
                       Retail Price ({settings.currencyCode})
                     </label>
                     <input
@@ -2058,11 +2248,11 @@ export function OwnerDashboard({
                       onChange={(e) =>
                         setProdForm((f) => ({ ...f, price: Number(e.target.value) }))
                       }
-                      className="w-full px-3 py-2 text-sm bg-white border border-[#D5D5D0] font-semibold"
+                      className="w-full px-3 py-2 text-sm bg-white border border-black/25 font-semibold"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#6B6B66] mb-1">
+                    <label className="block text-[11px] text-black/60 mb-1">
                       Compare-At Price
                     </label>
                     <input
@@ -2072,12 +2262,12 @@ export function OwnerDashboard({
                       onChange={(e) =>
                         setProdForm((f) => ({ ...f, compareAtPrice: Number(e.target.value) }))
                       }
-                      className="w-full px-3 py-2 text-sm bg-white border border-[#D5D5D0]"
+                      className="w-full px-3 py-2 text-sm bg-white border border-black/25"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs pt-2 border-t border-[#E5E5E3] tabular-nums">
+                <div className="flex items-center justify-between text-xs pt-2 border-t border-black/10 tabular-nums">
                   <span>
                     Net Profit / Unit:{' '}
                     <strong className="text-[#104934]">
@@ -2090,17 +2280,74 @@ export function OwnerDashboard({
                 </div>
               </div>
 
-              {/* Per-Size Inventory Grid */}
-              <div>
-                <label className="block text-xs font-semibold text-[#111111] mb-2">
-                  Per-Size Inventory Quantities
-                </label>
-                <div className="grid grid-cols-5 gap-2">
+              {/* Section 4: Dynamic Sizes & Per-Size Inventory */}
+              <div className="p-4 border border-black/15 space-y-3 bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-semibold text-black">
+                    Sizes &amp; Per-Size Inventory Quantities
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdForm((f) => ({
+                          ...f,
+                          stockBySize: { XS: 10, S: 15, M: 20, L: 15, XL: 10 },
+                        }))
+                      }
+                      className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
+                    >
+                      XS–XL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdForm((f) => ({
+                          ...f,
+                          stockBySize: { '40': 6, '41': 10, '42': 12, '43': 10, '44': 6 },
+                        }))
+                      }
+                      className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
+                    >
+                      EU 40–44
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdForm((f) => ({
+                          ...f,
+                          stockBySize: { 'ONE SIZE': 25 },
+                        }))
+                      }
+                      className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
+                    >
+                      One Size
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                   {Object.entries(prodForm.stockBySize).map(([sz, qty]) => (
-                    <div key={sz}>
-                      <span className="block text-[10px] font-semibold text-[#6B6B66] mb-1">
-                        Size {sz}
-                      </span>
+                    <div key={sz} className="border border-black/15 p-2 bg-white">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[11px] font-bold text-black">{sz}</span>
+                        {Object.keys(prodForm.stockBySize).length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProdForm((f) => {
+                                const next = { ...f.stockBySize };
+                                delete next[sz];
+                                return { ...f, stockBySize: next };
+                              })
+                            }
+                            aria-label={`Remove size ${sz}`}
+                            className="text-black/45 hover:text-red-700 cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                       <input
                         type="number"
                         min={0}
@@ -2111,61 +2358,344 @@ export function OwnerDashboard({
                             stockBySize: { ...f.stockBySize, [sz]: Number(e.target.value) },
                           }))
                         }
-                        className="w-full px-2.5 py-1.5 text-xs border border-[#D5D5D0] tabular-nums"
+                        className="w-full px-2 py-1 text-xs border border-black/20 tabular-nums"
                       />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    value={newSizeLabel}
+                    onChange={(e) => setNewSizeLabel(e.target.value)}
+                    placeholder="Add custom size (e.g. XXL, 32, 45)"
+                    className="flex-1 px-2.5 py-1.5 text-xs border border-black/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const clean = newSizeLabel.trim().toUpperCase();
+                      if (!clean) return;
+                      setProdForm((f) => ({
+                        ...f,
+                        stockBySize: {
+                          ...f.stockBySize,
+                          [clean]: f.stockBySize[clean] ?? 10,
+                        },
+                      }));
+                      setNewSizeLabel('');
+                    }}
+                    className="px-3 py-1.5 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                  >
+                    + Add Size
+                  </button>
+                </div>
+              </div>
+
+              {/* Section 5: Color Variants Builder */}
+              <div className="p-4 border border-black/15 space-y-3 bg-white">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-black">
+                    Colorways &amp; Swatches ({prodForm.colors.length})
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setProdForm((f) => ({
+                        ...f,
+                        colors: [...f.colors, { name: 'Crisp White', hex: '#FFFFFF', stock: 15 }],
+                      }))
+                    }
+                    className="px-2.5 py-1 bg-black text-white text-[11px] font-semibold hover:bg-[#104934] cursor-pointer"
+                  >
+                    + Add Color
+                  </button>
+                </div>
+                <div className="space-y-2">
+                  {prodForm.colors.map((col, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                      <input
+                        type="text"
+                        value={col.name}
+                        onChange={(e) => {
+                          const next = [...prodForm.colors];
+                          next[idx] = { ...next[idx], name: e.target.value };
+                          setProdForm((f) => ({ ...f, colors: next }));
+                        }}
+                        placeholder="Color name"
+                        className="col-span-5 px-2.5 py-1.5 text-xs border border-black/20"
+                      />
+                      <div className="col-span-4 flex items-center gap-1.5">
+                        <input
+                          type="color"
+                          value={/^#[0-9a-fA-F]{6}$/.test(col.hex) ? col.hex : '#000000'}
+                          onChange={(e) => {
+                            const next = [...prodForm.colors];
+                            next[idx] = { ...next[idx], hex: e.target.value.toUpperCase() };
+                            setProdForm((f) => ({ ...f, colors: next }));
+                          }}
+                          className="w-8 h-8 border border-black/20 cursor-pointer shrink-0 p-0"
+                        />
+                        <input
+                          type="text"
+                          value={col.hex}
+                          onChange={(e) => {
+                            const next = [...prodForm.colors];
+                            next[idx] = { ...next[idx], hex: e.target.value };
+                            setProdForm((f) => ({ ...f, colors: next }));
+                          }}
+                          placeholder="#000000"
+                          className="w-full px-2 py-1.5 text-xs font-mono border border-black/20"
+                        />
+                      </div>
+                      <input
+                        type="number"
+                        min={0}
+                        value={col.stock}
+                        onChange={(e) => {
+                          const next = [...prodForm.colors];
+                          next[idx] = { ...next[idx], stock: Number(e.target.value) };
+                          setProdForm((f) => ({ ...f, colors: next }));
+                        }}
+                        aria-label={`Color stock for ${col.name}`}
+                        className="col-span-2 px-2 py-1.5 text-xs border border-black/20 tabular-nums"
+                      />
+                      <button
+                        type="button"
+                        disabled={prodForm.colors.length <= 1}
+                        onClick={() =>
+                          setProdForm((f) => ({
+                            ...f,
+                            colors: f.colors.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        aria-label={`Remove color ${col.name}`}
+                        className="col-span-1 flex justify-center text-black/50 hover:text-red-700 disabled:opacity-30 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Section 6: Dynamic Product Size Chart Builder */}
+              <div className="p-4 border border-black/15 space-y-3 bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-black">
+                      Custom Product Size Chart ({prodForm.sizeChart.length} rows)
+                    </label>
+                    <p className="text-[11px] text-black/60">
+                      Populates the Size Guide modal and Selected Size Fit card directly on the product page.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdForm((f) => ({
+                          ...f,
+                          sizeChartNote: 'Measurements in inches — laid flat across garment',
+                          sizeChart: APPAREL_CHART_PRESET.map((r) => ({ ...r })),
+                        }))
+                      }
+                      className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
+                    >
+                      Fill Apparel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdForm((f) => ({
+                          ...f,
+                          sizeChartNote: 'Waist & outseam measurements in inches',
+                          sizeChart: DENIM_CHART_PRESET.map((r) => ({ ...r })),
+                        }))
+                      }
+                      className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
+                    >
+                      Fill Denim/Trousers
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdForm((f) => ({
+                          ...f,
+                          sizeChartNote: 'European sizing measured by inner sole length in CM',
+                          sizeChart: FOOTWEAR_CHART_PRESET.map((r) => ({ ...r })),
+                        }))
+                      }
+                      className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
+                    >
+                      Fill Footwear
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdForm((f) => ({
+                          ...f,
+                          sizeChart: [...f.sizeChart, { size: '' }],
+                        }))
+                      }
+                      className="px-2.5 py-1 bg-black text-white text-[11px] font-semibold hover:bg-[#104934] cursor-pointer"
+                    >
+                      + Add Row
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  type="text"
+                  value={prodForm.sizeChartNote}
+                  onChange={(e) => setProdForm((f) => ({ ...f, sizeChartNote: e.target.value }))}
+                  placeholder="Size chart note (e.g. Measurements in inches — laid flat)"
+                  className="w-full px-3 py-1.5 text-xs border border-black/20 bg-white"
+                />
+
+                {prodForm.sizeChart.length > 0 && (
+                  <div className="overflow-x-auto border border-black/10">
+                    <table className="w-full text-left text-[11px]">
+                      <thead>
+                        <tr className="border-b border-black/10 bg-black text-white">
+                          <th className="py-2 px-2 font-semibold">Size</th>
+                          <th className="py-2 px-2 font-semibold">Chest</th>
+                          <th className="py-2 px-2 font-semibold">Length</th>
+                          <th className="py-2 px-2 font-semibold">Shoulder</th>
+                          <th className="py-2 px-2 font-semibold">Waist</th>
+                          <th className="py-2 px-2 font-semibold">Sleeve</th>
+                          <th className="py-2 px-2 font-semibold">Foot CM</th>
+                          <th className="py-2 px-2 text-right font-semibold">Del</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-black/10">
+                        {prodForm.sizeChart.map((row, idx) => (
+                          <tr key={idx}>
+                            {(
+                              [
+                                'size',
+                                'chest',
+                                'length',
+                                'shoulder',
+                                'waist',
+                                'sleeve',
+                                'footLength',
+                              ] as const
+                            ).map((field) => (
+                              <td key={field} className="p-1.5">
+                                <input
+                                  type="text"
+                                  value={row[field] || ''}
+                                  onChange={(e) => {
+                                    const next = [...prodForm.sizeChart];
+                                    next[idx] = { ...next[idx], [field]: e.target.value };
+                                    setProdForm((f) => ({ ...f, sizeChart: next }));
+                                  }}
+                                  placeholder={field === 'size' ? 'M' : '—'}
+                                  className="w-full min-w-[58px] px-2 py-1 text-xs border border-black/20 bg-white font-mono"
+                                />
+                              </td>
+                            ))}
+                            <td className="p-1.5 text-right">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setProdForm((f) => ({
+                                    ...f,
+                                    sizeChart: f.sizeChart.filter((_, i) => i !== idx),
+                                  }))
+                                }
+                                aria-label={`Remove size chart row ${idx + 1}`}
+                                className="p-1 text-black/50 hover:text-red-700 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Section 7: Fabric, Fit, Model Info, Care & Description */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1">
+                  <label className="block text-xs font-semibold text-black mb-1">
                     Fabric Specification
                   </label>
                   <input
                     type="text"
                     value={prodForm.fabric}
                     onChange={(e) => setProdForm((f) => ({ ...f, fabric: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
+                    className="w-full px-3 py-2 text-sm border border-black/25 bg-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1">
+                  <label className="block text-xs font-semibold text-black mb-1">
                     Fit Profile
                   </label>
                   <input
                     type="text"
                     value={prodForm.fit}
                     onChange={(e) => setProdForm((f) => ({ ...f, fit: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
+                    className="w-full px-3 py-2 text-sm border border-black/25 bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-black mb-1">
+                    Model Information
+                  </label>
+                  <input
+                    type="text"
+                    value={prodForm.modelInfo}
+                    onChange={(e) => setProdForm((f) => ({ ...f, modelInfo: e.target.value }))}
+                    placeholder="Model is 183cm wearing size M"
+                    className="w-full px-3 py-2 text-sm border border-black/25 bg-white"
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#111111] mb-1">
-                  Product Description
-                </label>
-                <textarea
-                  rows={2}
-                  value={prodForm.description}
-                  onChange={(e) => setProdForm((f) => ({ ...f, description: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-black mb-1">
+                    Product Description
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={prodForm.description}
+                    onChange={(e) => setProdForm((f) => ({ ...f, description: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-black/25 bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-black mb-1">
+                    Care Instructions (one rule per line)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={prodForm.careInstructionsText}
+                    onChange={(e) =>
+                      setProdForm((f) => ({ ...f, careInstructionsText: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 text-sm border border-black/25 bg-white"
+                  />
+                </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E5E5E3]">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-black/10">
                 <button
                   type="button"
                   onClick={() => setProductModalOpen(false)}
-                  className="px-4 py-2.5 text-xs font-semibold border border-[#D5D5D0] text-[#111111] cursor-pointer"
+                  className="px-4 py-2.5 text-xs font-semibold border border-black/25 text-black cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 text-xs font-semibold bg-[#111111] text-white hover:bg-[#104934] transition-colors cursor-pointer"
+                  className="px-6 py-2.5 text-xs font-semibold bg-black text-white hover:bg-[#104934] transition-colors cursor-pointer"
                 >
                   {editingProductId ? 'Save Changes' : 'Publish to Storefront'}
                 </button>
@@ -2181,27 +2711,27 @@ export function OwnerDashboard({
           role="dialog"
           aria-modal="true"
           aria-label={`Configure ${connectModalProvider.name}`}
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
         >
-          <div className="bg-white border border-[#E5E5E3] w-full max-w-md p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5E5E3]">
-              <h3 className="text-base font-semibold text-[#111111]">
+          <div className="bg-white border border-black/15 w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-black/10">
+              <h3 className="text-base font-semibold text-black">
                 {connectModalProvider.name}
               </h3>
               <button
                 type="button"
                 onClick={() => setConnectModalProvider(null)}
                 aria-label="Close supplier modal"
-                className="p-1 text-[#555552] hover:text-[#111111] cursor-pointer"
+                className="p-1 text-black/60 hover:text-black cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#555552]">
+            <p className="text-xs text-black/70">
               Endpoint: <span className="font-mono">{connectModalProvider.apiEndpoint}</span>
             </p>
             <div>
-              <label className="block text-xs font-semibold text-[#111111] mb-1">
+              <label className="block text-xs font-semibold text-black mb-1">
                 Supplier API Token (optional for sandbox sync)
               </label>
               <input
@@ -2209,11 +2739,11 @@ export function OwnerDashboard({
                 value={connectApiKey}
                 onChange={(e) => setConnectApiKey(e.target.value)}
                 placeholder="Enter supplier API token or leave blank for demo key"
-                className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
+                className="w-full px-3 py-2 text-sm border border-black/25"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#111111] mb-1">
+              <label className="block text-xs font-semibold text-black mb-1">
                 Default Retail Markup Rule (%)
               </label>
               <input
@@ -2222,14 +2752,14 @@ export function OwnerDashboard({
                 max={500}
                 value={connectMarkup}
                 onChange={(e) => setConnectMarkup(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm border border-[#D5D5D0] tabular-nums"
+                className="w-full px-3 py-2 text-sm border border-black/25 tabular-nums"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setConnectModalProvider(null)}
-                className="px-4 py-2 text-xs font-semibold border border-[#D5D5D0] cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold border border-black/25 cursor-pointer"
               >
                 Cancel
               </button>
@@ -2245,7 +2775,7 @@ export function OwnerDashboard({
                   notify(`${connectModalProvider.name} connected and synced.`);
                   setConnectModalProvider(null);
                 }}
-                className="px-5 py-2 text-xs font-semibold bg-[#111111] text-white hover:bg-[#104934] cursor-pointer"
+                className="px-5 py-2 text-xs font-semibold bg-black text-white hover:bg-[#104934] cursor-pointer"
               >
                 Save &amp; Connect
               </button>
@@ -2260,7 +2790,7 @@ export function OwnerDashboard({
           role="dialog"
           aria-modal="true"
           aria-label="Connect Custom Dropshipper"
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
         >
           <form
             onSubmit={async (e) => {
@@ -2270,15 +2800,15 @@ export function OwnerDashboard({
               setNewSupplierOpen(false);
               notify(`Connected custom supplier "${newSupplier.name}".`);
             }}
-            className="bg-white border border-[#E5E5E3] w-full max-w-md p-6 space-y-4"
+            className="bg-white border border-black/15 w-full max-w-md p-6 space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5E5E3]">
-              <h3 className="text-base font-semibold text-[#111111]">Connect Custom Supplier</h3>
+            <div className="flex items-center justify-between pb-3 border-b border-black/10">
+              <h3 className="text-base font-semibold text-black">Connect Custom Supplier</h3>
               <button
                 type="button"
                 onClick={() => setNewSupplierOpen(false)}
                 aria-label="Close custom supplier modal"
-                className="p-1 text-[#555552] hover:text-[#111111] cursor-pointer"
+                className="p-1 text-black/60 hover:text-black cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2291,7 +2821,7 @@ export function OwnerDashboard({
                 value={newSupplier.name}
                 onChange={(e) => setNewSupplier((s) => ({ ...s, name: e.target.value }))}
                 placeholder="e.g. Milan Textile Direct"
-                className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
+                className="w-full px-3 py-2 text-sm border border-black/25"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -2301,7 +2831,7 @@ export function OwnerDashboard({
                   type="text"
                   value={newSupplier.region}
                   onChange={(e) => setNewSupplier((s) => ({ ...s, region: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-[#D5D5D0]"
+                  className="w-full px-3 py-2 text-sm border border-black/25"
                 />
               </div>
               <div>
@@ -2312,7 +2842,7 @@ export function OwnerDashboard({
                   onChange={(e) =>
                     setNewSupplier((s) => ({ ...s, markupPercent: Number(e.target.value) }))
                   }
-                  className="w-full px-3 py-2 text-sm border border-[#D5D5D0] tabular-nums"
+                  className="w-full px-3 py-2 text-sm border border-black/25 tabular-nums"
                 />
               </div>
             </div>
@@ -2322,20 +2852,20 @@ export function OwnerDashboard({
                 type="url"
                 value={newSupplier.apiEndpoint}
                 onChange={(e) => setNewSupplier((s) => ({ ...s, apiEndpoint: e.target.value }))}
-                className="w-full px-3 py-2 text-sm font-mono border border-[#D5D5D0]"
+                className="w-full px-3 py-2 text-sm font-mono border border-black/25"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setNewSupplierOpen(false)}
-                className="px-4 py-2 text-xs font-semibold border border-[#D5D5D0] cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold border border-black/25 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 text-xs font-semibold bg-[#111111] text-white hover:bg-[#104934] cursor-pointer"
+                className="px-5 py-2 text-xs font-semibold bg-black text-white hover:bg-[#104934] cursor-pointer"
               >
                 Connect &amp; Sync
               </button>

@@ -83,9 +83,9 @@ export function Navbar({
 
   return (
     <div className="sticky top-0 z-40">
-      {/* Slim Editorial Announcement Bar */}
+      {/* Slim Jet Black Announcement Bar */}
       {settings.announcementEnabled && !bannerDismissed && activeView !== 'owner' && (
-        <div className="bg-[#22231F] text-[#F7F5F0] text-[11px] py-2 px-10 flex items-center justify-center relative">
+        <div className="bg-black text-white text-[11px] py-2 px-10 flex items-center justify-center relative">
           <p className="text-center tracking-[0.12em] font-medium truncate max-w-2xl">
             {settings.announcementText}
           </p>
@@ -93,15 +93,15 @@ export function Navbar({
             type="button"
             onClick={() => setBannerDismissed(true)}
             aria-label="Dismiss announcement"
-            className="absolute right-3 p-1 text-[#F7F5F0]/70 hover:text-[#FFFFFF] transition-colors cursor-pointer"
+            className="absolute right-3 p-1 text-white/75 hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-3 h-3" />
           </button>
         </div>
       )}
 
-      {/* Main Seamless Luxury Header */}
-      <header className="bg-[#FFFFFF]/92 backdrop-blur-xl supports-[backdrop-filter]:bg-[#FFFFFF]/84 shadow-[0_6px_28px_rgba(37,39,32,0.04)] transition-colors">
+      {/* Main Seamless White Flagship Header */}
+      <header className="bg-white/95 backdrop-blur-xl shadow-[0_6px_28px_rgba(0,0,0,0.05)] transition-colors">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-[68px] flex items-center justify-between gap-4">
           {/* Left: Mobile Menu + Brand Wordmark */}
           <div className="flex items-center gap-3 shrink-0">
@@ -109,7 +109,7 @@ export function Navbar({
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 -ml-2 text-[#252720] hover:text-[#A58B65] transition-colors cursor-pointer"
+              className="lg:hidden p-2 -ml-2 text-black hover:text-[#104934] transition-colors cursor-pointer"
             >
               <Menu className="w-5 h-5" strokeWidth={1.75} />
             </button>
@@ -133,7 +133,7 @@ export function Navbar({
             </button>
           </div>
 
-          {/* Center: Clean Editorial Navigation Links */}
+          {/* Center: Crisp Navigation Links */}
           <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-8">
             {PRIMARY_NAV_LINKS.map((item) => {
               const isSelected =
@@ -149,18 +149,18 @@ export function Navbar({
                   onClick={() => handleCategoryClick(item.category)}
                   className={`relative text-[12px] font-medium tracking-[0.11em] uppercase whitespace-nowrap py-1.5 transition-colors cursor-pointer group ${
                     isSelected
-                      ? 'text-[#252720]'
+                      ? 'text-black'
                       : isSale
-                      ? 'text-[#A58B65] hover:text-[#252720]'
-                      : 'text-[#77736C] hover:text-[#252720]'
+                      ? 'text-[#104934] hover:text-black'
+                      : 'text-black/70 hover:text-black'
                   }`}
                 >
                   <span>{item.label}</span>
                   <span
                     className={`absolute left-0 right-0 bottom-0 h-[1.5px] transition-transform duration-300 origin-left ${
                       isSelected
-                        ? 'scale-x-100 bg-[#252720]'
-                        : 'scale-x-0 group-hover:scale-x-100 bg-[#A58B65]'
+                        ? 'scale-x-100 bg-black'
+                        : 'scale-x-0 group-hover:scale-x-100 bg-[#104934]'
                     }`}
                   />
                 </button>
@@ -168,15 +168,15 @@ export function Navbar({
             })}
           </nav>
 
-          {/* Right: Borderless Country Selector + Search + Account + Wishlist + Bag */}
+          {/* Right: Country Selector + Search + Account + Wishlist + Bag */}
           <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-[#F7F5F0] hover:bg-[#EFECE4] transition-colors">
-              <Globe className="w-3.5 h-3.5 text-[#77736C] shrink-0" />
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-white shadow-[0_1px_6px_rgba(0,0,0,0.06)] hover:shadow-[0_2px_10px_rgba(0,0,0,0.1)] transition-shadow">
+              <Globe className="w-3.5 h-3.5 text-[#104934] shrink-0" />
               <select
                 aria-label="Header country and currency selector"
                 value={countryCode}
                 onChange={(e) => onCountryChange(e.target.value as CountryCode)}
-                className="bg-transparent text-[11px] font-medium tracking-wider text-[#252720] focus:outline-none cursor-pointer"
+                className="bg-transparent text-[11px] font-medium tracking-wider text-black focus:outline-none cursor-pointer"
               >
                 {COUNTRY_OPTIONS.map((opt) => (
                   <option key={opt.code} value={opt.code}>
@@ -191,7 +191,7 @@ export function Navbar({
               onClick={() => setSearchOpen((v) => !v)}
               aria-label="Search catalog"
               title="Search"
-              className="p-2 text-[#252720] hover:text-[#A58B65] transition-colors cursor-pointer"
+              className="p-2 text-black hover:text-[#104934] transition-colors cursor-pointer"
             >
               <Search className="w-[18px] h-[18px]" strokeWidth={1.65} />
             </button>
@@ -201,7 +201,7 @@ export function Navbar({
               onClick={onOpenAccount}
               aria-label="Customer account and orders"
               title="Account & Region"
-              className="p-2 text-[#252720] hover:text-[#A58B65] transition-colors cursor-pointer"
+              className="p-2 text-black hover:text-[#104934] transition-colors cursor-pointer"
             >
               <User className="w-[18px] h-[18px]" strokeWidth={1.65} />
             </button>
@@ -211,11 +211,11 @@ export function Navbar({
               onClick={onOpenWishlist}
               aria-label={`Favorites (${wishlistCount})`}
               title="Saved Favorites"
-              className="hidden sm:flex relative p-2 text-[#252720] hover:text-[#A58B65] transition-colors cursor-pointer"
+              className="hidden sm:flex relative p-2 text-black hover:text-[#104934] transition-colors cursor-pointer"
             >
               <Heart className="w-[18px] h-[18px]" strokeWidth={1.65} />
               {wishlistCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 bg-[#A58B65] text-[#FFFFFF] text-[9px] font-semibold flex items-center justify-center tabular-nums">
+                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 bg-[#104934] text-white text-[9px] font-semibold flex items-center justify-center tabular-nums">
                   {wishlistCount}
                 </span>
               )}
@@ -226,10 +226,10 @@ export function Navbar({
               onClick={onOpenCart}
               aria-label={`Shopping Bag with ${cartCount} items`}
               title="Shopping Bag"
-              className="relative p-2 text-[#252720] hover:text-[#A58B65] transition-colors cursor-pointer"
+              className="relative p-2 text-black hover:text-[#104934] transition-colors cursor-pointer"
             >
               <ShoppingBag className="w-[18px] h-[18px]" strokeWidth={1.65} />
-              <span className="absolute top-0.5 right-0 min-w-[16px] h-4 px-1 bg-[#252720] text-[#FFFFFF] text-[9px] font-semibold flex items-center justify-center tabular-nums">
+              <span className="absolute top-0.5 right-0 min-w-[16px] h-4 px-1 bg-black text-white text-[9px] font-semibold flex items-center justify-center tabular-nums">
                 {cartCount}
               </span>
             </button>
@@ -238,9 +238,9 @@ export function Navbar({
 
         {/* Clean Borderless Search Tray */}
         {searchOpen && (
-          <div className="px-4 sm:px-6 lg:px-10 py-3.5 bg-[#F7F5F0]">
-            <div className="max-w-[1440px] mx-auto flex items-center gap-3 bg-[#FFFFFF] px-4 py-2.5">
-              <Search className="w-4 h-4 text-[#77736C] shrink-0" />
+          <div className="px-4 sm:px-6 lg:px-10 py-3.5 bg-white shadow-[inset_0_1px_0_rgba(0,0,0,0.06)]">
+            <div className="max-w-[1440px] mx-auto flex items-center gap-3 bg-white px-4 py-2.5 shadow-[0_2px_14px_rgba(0,0,0,0.06)]">
+              <Search className="w-4 h-4 text-black/60 shrink-0" />
               <input
                 type="search"
                 autoFocus
@@ -253,13 +253,13 @@ export function Navbar({
                 }}
                 placeholder="Search outerwear, merino knitwear, denim, footwear..."
                 aria-label="Search AVOR catalog"
-                className="flex-1 text-xs tracking-wide bg-transparent text-[#252720] placeholder:text-[#77736C] focus:outline-none"
+                className="flex-1 text-xs tracking-wide bg-transparent text-black placeholder:text-black/45 focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => onSearchChange('')}
-                  className="text-[11px] font-medium text-[#77736C] hover:text-[#252720] cursor-pointer"
+                  className="text-[11px] font-medium text-black/60 hover:text-black cursor-pointer"
                 >
                   Clear
                 </button>
@@ -268,7 +268,7 @@ export function Navbar({
                 type="button"
                 onClick={() => setSearchOpen(false)}
                 aria-label="Close search bar"
-                className="p-1 text-[#77736C] hover:text-[#252720] cursor-pointer"
+                className="p-1 text-black/60 hover:text-black cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -283,10 +283,10 @@ export function Navbar({
           role="dialog"
           aria-modal="true"
           aria-label="AVOR Store Navigation"
-          className="fixed inset-0 z-50 flex bg-black/45 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex bg-black/50 backdrop-blur-xs"
         >
-          <div className="w-full max-w-xs bg-[#F7F5F0] h-full flex flex-col shadow-2xl">
-            <div className="px-6 py-4 flex items-center justify-between bg-[#FFFFFF]">
+          <div className="w-full max-w-xs bg-white h-full flex flex-col shadow-2xl">
+            <div className="px-6 py-4 flex items-center justify-between bg-white shadow-[0_1px_0_rgba(0,0,0,0.08)]">
               <div className="flex items-center py-0.5">
                 <img
                   src="/assets/aistudio/Avore_f9baab46.png"
@@ -299,7 +299,7 @@ export function Navbar({
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close navigation menu"
-                className="p-1.5 text-[#77736C] hover:text-[#252720] cursor-pointer"
+                className="p-1.5 text-black/60 hover:text-black cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -307,14 +307,14 @@ export function Navbar({
 
             <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
               <div>
-                <p className="text-[10px] font-semibold tracking-[0.2em] text-[#A58B65] uppercase mb-3">
+                <p className="text-[10px] font-semibold tracking-[0.2em] text-[#104934] uppercase mb-3">
                   Collections
                 </p>
                 <div className="space-y-1">
                   <button
                     type="button"
                     onClick={() => handleCategoryClick('All')}
-                    className="w-full text-left py-2 text-sm font-medium text-[#252720] hover:text-[#A58B65] cursor-pointer"
+                    className="w-full text-left py-2 text-sm font-medium text-black hover:text-[#104934] cursor-pointer"
                   >
                     Home
                   </button>
@@ -325,8 +325,8 @@ export function Navbar({
                       onClick={() => handleCategoryClick(item.category)}
                       className={`w-full text-left py-2 text-sm font-medium cursor-pointer ${
                         item.category === 'Sale'
-                          ? 'text-[#A58B65] hover:text-[#252720]'
-                          : 'text-[#252720] hover:text-[#A58B65]'
+                          ? 'text-[#104934] hover:text-black'
+                          : 'text-black hover:text-[#104934]'
                       }`}
                     >
                       {item.label}
@@ -335,8 +335,8 @@ export function Navbar({
                 </div>
               </div>
 
-              <div className="bg-[#FFFFFF] p-4 space-y-1">
-                <p className="text-[10px] font-semibold tracking-[0.2em] text-[#77736C] uppercase mb-2.5">
+              <div className="pt-2 space-y-1">
+                <p className="text-[10px] font-semibold tracking-[0.2em] text-black/55 uppercase mb-2.5">
                   Departments
                 </p>
                 {DRAWER_SUBCATEGORIES.map((sub) => (
@@ -344,35 +344,35 @@ export function Navbar({
                     key={sub}
                     type="button"
                     onClick={() => handleSubCategoryClick(sub)}
-                    className="w-full text-left py-1.5 text-xs font-medium text-[#77736C] hover:text-[#252720] cursor-pointer"
+                    className="w-full text-left py-1.5 text-xs font-medium text-black/75 hover:text-black cursor-pointer"
                   >
                     {sub}
                   </button>
                 ))}
               </div>
 
-              <div className="space-y-4 pt-1">
+              <div className="space-y-4 pt-2">
                 <button
                   type="button"
                   onClick={() => {
                     setDrawerOpen(false);
                     onOpenWishlist();
                   }}
-                  className="w-full flex items-center justify-between px-4 py-3 bg-[#FFFFFF] text-xs font-medium text-[#252720] hover:bg-[#EFECE4] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between px-4 py-3 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)] text-xs font-medium text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
                 >
                   <span>Saved Wishlist</span>
-                  <span className="tabular-nums text-[#77736C]">({wishlistCount})</span>
+                  <span className="tabular-nums opacity-70">({wishlistCount})</span>
                 </button>
 
                 <div>
-                  <p className="text-[10px] font-semibold tracking-[0.18em] text-[#77736C] uppercase mb-2">
+                  <p className="text-[10px] font-semibold tracking-[0.18em] text-black/55 uppercase mb-2">
                     Country &amp; Currency
                   </p>
                   <select
                     aria-label="Mobile drawer country selector"
                     value={countryCode}
                     onChange={(e) => onCountryChange(e.target.value as CountryCode)}
-                    className="w-full px-3.5 py-2.5 text-xs font-medium bg-[#FFFFFF] text-[#252720] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#252720]/30"
+                    className="w-full px-3.5 py-2.5 text-xs font-medium bg-white shadow-[0_2px_12px_rgba(0,0,0,0.06)] text-black focus:outline-none"
                   >
                     {COUNTRY_OPTIONS.map((opt) => (
                       <option key={opt.code} value={opt.code}>

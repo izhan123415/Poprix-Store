@@ -178,3 +178,113 @@ test('Built api/index.js exports a working Vercel ESM handler', async () => {
     else process.env.OWNER_PASSCODE = prevPass;
   }
 });
+
+test('POST and PATCH /api/products persist custom sizeChart, careInstructions, colors, sizes, and stockBySize', async () => {
+  const prevPass = process.env.OWNER_PASSCODE;
+  process.env.OWNER_PASSCODE = 'catalog-test-2026';
+
+  const app = createApiApp();
+  const srv = http.createServer(app);
+  await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const port = (srv.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const loginRes = await fetch(`${baseUrl}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passcode: 'catalog-test-2026' }),
+    });
+    const { token } = (await loginRes.json()) as { token: string };
+
+    const createRes = await fetch(`${baseUrl}/api/products`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        title: 'ATELIER STRUCTURED POLO',
+        subtitle: 'SLIM FIT | MEN',
+        sku: 'AVR-TEST-901',
+        category: 'Men',
+        subCategory: 'Polos',
+        gender: 'MEN',
+        collection: 'Court Line',
+        price: 6800,
+        costPrice: 2400,
+        description: 'Fine gauge mercerized cotton knit engineered for clean drape.',
+        fabric: '100% Pima Cotton',
+        fit: 'Tailored Slim Fit',
+        modelInfo: 'Model 184cm wears M',
+        careInstructions: ['Cold hand wash', 'Reshape while damp'],
+        sizes: ['S', 'M', 'L'],
+        stockBySize: { S: 9, M: 14, L: 6 },
+        colors: [
+          { name: 'Jet Black', hex: '#000000', stock: 18 },
+          { name: 'Forest Emerald', hex: '#104934', stock: 11 },
+        ],
+        sizeChartNote: 'Garment measurements in inches',
+        sizeChart: [
+          { size: 'S', chest: '39"', length: '27.0"', shoulder: '17.0"' },
+          { size: 'M', chest: '41"', length: '28.0"', shoulder: '17.8"' },
+        ],
+        badgeText: 'Limited',
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    const created = (await createRes.json()) as {
+      id: string;
+      sizeChart?: Array<{ size: string; chest?: string }>;
+      sizeChartNote?: string;
+      stockBySize: Record<string, number>;
+      careInstructions: string[];
+      badgeText?: string;
+    };
+    assert.equal(created.sizeChart?.length, 2);
+    assert.equal(created.sizeChart?.[0]?.chest, '39"');
+    assert.equal(created.sizeChartNote, 'Garment measurements in inches');
+    assert.equal(created.stockBySize.M, 14);
+    assert.equal(created.careInstructions.length, 2);
+    assert.equal(created.badgeText, 'Limited');
+
+    const patchRes = await fetch(`${baseUrl}/api/products/${created.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        sizes: ['S', 'M', 'L', 'XL'],
+        stockBySize: { S: 9, M: 12, L: 6, XL: 4 },
+        sizeChart: [
+          { size: 'S', chest: '40"', length: '27.5"' },
+          { size: 'M', chest: '42"', length: '28.5"' },
+          { size: 'XL', chest: '46"', length: '30.5"' },
+        ],
+      }),
+    });
+    assert.equal(patchRes.status, 200);
+    const updated = (await patchRes.json()) as {
+      sizes: string[];
+      stockBySize: Record<string, number>;
+      sizeChart?: Array<{ size: string; chest?: string }>;
+    };
+    assert.deepEqual(updated.sizes, ['S', 'M', 'L', 'XL']);
+    assert.equal(updated.stockBySize.XL, 4);
+    assert.equal(updated.sizeChart?.length, 3);
+    assert.equal(updated.sizeChart?.[2]?.chest, '46"');
+
+    // Cleanup test product so seed DB file stays clean
+    const delRes = await fetch(`${baseUrl}/api/products/${created.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(delRes.status, 200);
+  } finally {
+    await new Promise<void>((resolve) => srv.close(() => resolve()));
+    if (prevPass === undefined) delete process.env.OWNER_PASSCODE;
+    else process.env.OWNER_PASSCODE = prevPass;
+  }
+});
+

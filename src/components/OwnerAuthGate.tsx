@@ -155,17 +155,17 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#F7F5F0] text-[#252720] flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-[calc(100vh-4rem)] bg-white text-black flex items-center justify-center p-4 relative overflow-hidden">
       <img
         src="/src/assets/images/hero_poprix_campaign_1796288216808.jpg"
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover opacity-15 pointer-events-none"
+        className="absolute inset-0 w-full h-full object-cover opacity-10 pointer-events-none"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#F7F5F0]/80 via-[#F7F5F0]/90 to-[#F7F5F0] pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-white/80 via-white/90 to-white pointer-events-none" />
 
-      <div className="relative z-10 w-full max-w-md bg-white text-[#252720] p-8 sm:p-9 shadow-[0_28px_72px_rgba(37,39,32,0.10)]">
-        <div className="flex items-center justify-between pb-4 mb-6">
+      <div className="relative z-10 w-full max-w-md bg-white text-black p-8 sm:p-9 shadow-[0_28px_72px_rgba(0,0,0,0.08)]">
+        <div className="flex items-center justify-between pb-4 mb-6 border-b border-black/10">
           <div className="flex items-center py-0.5">
             <img
               src="/assets/aistudio/Avore_f9baab46.png"
@@ -174,26 +174,26 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
               className="h-3.5 sm:h-4 w-auto object-contain"
             />
           </div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#A58B65]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#104934]">
             <Lock className="w-3.5 h-3.5" />
             <span>Owner Gate</span>
           </span>
         </div>
 
         {loading ? (
-          <p className="text-xs text-[#77736C] py-10 text-center tracking-[0.18em] uppercase">
+          <p className="text-xs text-black/60 py-10 text-center tracking-[0.18em] uppercase">
             Verifying Studio Access...
           </p>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <h1
-                className="text-2xl font-medium text-[#252720] mb-1.5"
+                className="text-2xl font-medium text-black mb-1.5"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {isSetup ? 'Claim Your Owner Studio' : 'Owner Studio Sign In'}
               </h1>
-              <p className="text-xs text-[#77736C] leading-relaxed">
+              <p className="text-xs text-black/65 leading-relaxed">
                 {isSetup
                   ? 'Create your private Owner Passcode below for first-time access to add products, upload banners, and manage store settings.'
                   : `Enter your Owner Passcode to manage products, banners, gallery images, and store settings (${status?.ownerEmail || 'izhanali3335@gmail.com'}).`}
@@ -201,8 +201,8 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
             </div>
 
             {status?.source === 'env' && (
-              <div className="p-3.5 bg-[#F7F5F0] text-[11px] text-[#252720] leading-relaxed">
-                <span className="font-semibold text-[#A58B65] uppercase tracking-wider block mb-0.5">
+              <div className="p-3.5 bg-[#104934]/10 text-[11px] text-black leading-relaxed">
+                <span className="font-semibold text-[#104934] uppercase tracking-wider block mb-0.5">
                   Secret Passcode Active
                 </span>
                 Sign in with the <code className="font-mono bg-white px-1.5 py-0.5">OWNER_PASSCODE</code> configured in your server Secrets / Environment Variables.
@@ -210,8 +210,8 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
             )}
 
             {status?.storageMode === 'ephemeral' && status?.source !== 'env' && (
-              <div className="p-3.5 bg-[#F7F5F0] text-[11px] text-[#252720] leading-relaxed">
-                <span className="font-semibold text-[#A58B65] uppercase tracking-wider block mb-0.5">
+              <div className="p-3.5 bg-[#104934]/10 text-[11px] text-black leading-relaxed">
+                <span className="font-semibold text-[#104934] uppercase tracking-wider block mb-0.5">
                   Vercel Serverless Note
                 </span>
                 Set <code className="font-mono bg-white px-1.5 py-0.5">OWNER_PASSCODE</code> and <code className="font-mono bg-white px-1.5 py-0.5">OWNER_SESSION_SECRET</code> in Vercel Environment Variables so sign-in persists across serverless restarts.
@@ -237,12 +237,12 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
             <div>
               <label
                 htmlFor="owner-passcode"
-                className="block text-xs font-semibold text-[#252720] mb-1.5"
+                className="block text-xs font-semibold text-black mb-1.5"
               >
                 {isSetup ? 'Choose Owner Passcode (min 6 characters)' : 'Owner Passcode'}
               </label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-[#77736C] absolute left-3 top-1/2 -translate-y-1/2" />
+                <KeyRound className="w-4 h-4 text-black/55 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   id="owner-passcode"
                   type={showPasscode ? 'text' : 'password'}
@@ -252,13 +252,13 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-10 py-3 text-sm bg-[#F7F5F0] text-[#252720] focus:outline-none focus:bg-[#EFECE4] disabled:opacity-60"
+                  className="w-full pl-9 pr-10 py-3 text-sm bg-white border border-black/25 text-black focus:outline-none focus:border-black disabled:opacity-60"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPasscode((v) => !v)}
                   aria-label={showPasscode ? 'Hide passcode' : 'Show passcode'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#77736C] hover:text-[#252720] cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-black/55 hover:text-black cursor-pointer"
                 >
                   {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -269,12 +269,12 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
               <div>
                 <label
                   htmlFor="owner-passcode-confirm"
-                  className="block text-xs font-semibold text-[#252720] mb-1.5"
+                  className="block text-xs font-semibold text-black mb-1.5"
                 >
                   Confirm Owner Passcode
                 </label>
                 <div className="relative">
-                  <ShieldCheck className="w-4 h-4 text-[#77736C] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <ShieldCheck className="w-4 h-4 text-black/55 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     id="owner-passcode-confirm"
                     type={showPasscode ? 'text' : 'password'}
@@ -283,7 +283,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
                     value={confirmPasscode}
                     onChange={(e) => setConfirmPasscode(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-9 pr-3 py-3 text-sm bg-[#F7F5F0] text-[#252720] focus:outline-none focus:bg-[#EFECE4] disabled:opacity-60"
+                    className="w-full pl-9 pr-3 py-3 text-sm bg-white border border-black/25 text-black focus:outline-none focus:border-black disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -292,7 +292,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
             <button
               type="submit"
               disabled={submitting || apiUnavailable}
-              className="w-full py-3.5 bg-[#252720] text-white text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#A58B65] disabled:bg-[#EFECE4] disabled:text-[#77736C] transition-colors cursor-pointer"
+              className="w-full py-3.5 bg-black text-white text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#104934] disabled:bg-black/25 disabled:text-white/75 transition-colors cursor-pointer"
             >
               {submitting
                 ? 'Verifying...'
@@ -304,7 +304,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
             <button
               type="button"
               onClick={onExitToStore}
-              className="w-full py-3 bg-[#F7F5F0] text-xs font-semibold text-[#77736C] hover:text-[#252720] hover:bg-[#EFECE4] transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-3 bg-white border border-black/20 text-xs font-semibold text-black hover:border-black transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Return to Public Storefront</span>

@@ -7,6 +7,8 @@ import type {
   DropshipperCatalogItem,
   Order,
   Product,
+  ProductColor,
+  ProductSizeChartRow,
   StoreSettings,
 } from '../src/types/store';
 import {
@@ -103,6 +105,81 @@ function sanitizeHttpUrl(url?: string, fallback = 'https://api.supplier-bridge.i
   } catch {
     return fallback;
   }
+}
+
+export function sanitizeSizeChart(raw: unknown): ProductSizeChartRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned: ProductSizeChartRow[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const obj = entry as Record<string, unknown>;
+    const size = typeof obj.size === 'string' ? obj.size.trim().slice(0, 24) : '';
+    if (!size) continue;
+    const cleanField = (val: unknown): string | undefined => {
+      if (typeof val !== 'string') return undefined;
+      const trimmed = val.trim().slice(0, 32);
+      return trimmed ? trimmed : undefined;
+    };
+    cleaned.push({
+      size,
+      chest: cleanField(obj.chest),
+      length: cleanField(obj.length),
+      shoulder: cleanField(obj.shoulder),
+      waist: cleanField(obj.waist),
+      sleeve: cleanField(obj.sleeve),
+      footLength: cleanField(obj.footLength),
+    });
+  }
+  return cleaned;
+}
+
+export function sanitizeColors(raw: unknown): ProductColor[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned: ProductColor[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const obj = entry as Record<string, unknown>;
+    const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 48) : '';
+    const hexRaw = typeof obj.hex === 'string' ? obj.hex.trim() : '#000000';
+    const hex = /^#[0-9a-fA-F]{3,8}$/.test(hexRaw) ? hexRaw : '#000000';
+    const stock = Math.max(0, Math.floor(Number(obj.stock ?? 0) || 0));
+    if (name) {
+      cleaned.push({ name, hex, stock });
+    }
+  }
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+export function sanitizeCareInstructions(raw: unknown): string[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned = raw
+    .map((item) => (typeof item === 'string' ? item.trim().slice(0, 120) : ''))
+    .filter(Boolean);
+  return cleaned.length > 0 ? cleaned : undefined;
+}
+
+function sanitizeSizesAndStock(
+  rawSizes: unknown,
+  rawStockBySize: unknown,
+  fallbackSizes: string[],
+  fallbackStock: Record<string, number>
+): { sizes: string[]; stockBySize: Record<string, number> } {
+  const sizesSource = Array.isArray(rawSizes)
+    ? rawSizes
+        .map((s) => (typeof s === 'string' ? s.trim().toUpperCase().slice(0, 16) : ''))
+        .filter(Boolean)
+    : [];
+  const uniqueSizes = Array.from(new Set(sizesSource.length > 0 ? sizesSource : fallbackSizes));
+  const incomingStock =
+    rawStockBySize && typeof rawStockBySize === 'object'
+      ? (rawStockBySize as Record<string, unknown>)
+      : {};
+  const stockBySize: Record<string, number> = {};
+  for (const size of uniqueSizes) {
+    const rawVal = incomingStock[size] ?? fallbackStock[size] ?? 15;
+    stockBySize[size] = Math.max(0, Math.floor(Number(rawVal) || 0));
+  }
+  return { sizes: uniqueSizes, stockBySize };
 }
 
 function extractBearer(req: Request): string | undefined {
@@ -466,14 +543,12 @@ export function createApiApp(): Express {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
 
-    const sizes =
-      Array.isArray(body.sizes) && body.sizes.length > 0
-        ? body.sizes
-        : ['XS', 'S', 'M', 'L', 'XL'];
-    const defaultStock: Record<string, number> = {};
-    for (const s of sizes) {
-      defaultStock[s] = Math.max(0, Math.floor(Number(body.stockBySize?.[s] ?? 15) || 0));
-    }
+    const { sizes, stockBySize } = sanitizeSizesAndStock(
+      body.sizes,
+      body.stockBySize,
+      ['XS', 'S', 'M', 'L', 'XL'],
+      {}
+    );
 
     const safeMainImage =
       sanitizeImageUrl(body.image) || '/src/assets/images/product_polo_emerald_1796288216364.jpg';
@@ -482,13 +557,22 @@ export function createApiApp(): Express {
           .map((u) => sanitizeImageUrl(u))
           .filter((u): u is string => Boolean(u))
       : undefined;
+    const safeColors = sanitizeColors(body.colors) || [
+      { name: 'Jet Black', hex: '#000000', stock: 25 },
+      { name: 'Forest Emerald', hex: '#104934', stock: 20 },
+    ];
+    const safeCare = sanitizeCareInstructions(body.careInstructions) || [
+      'Machine wash cold gentle cycle',
+      'Dry flat away from direct heat',
+    ];
+    const safeSizeChart = sanitizeSizeChart(body.sizeChart);
 
     const newProduct: Product = {
       id,
       slug: `${slug}-${id.slice(-4)}`,
       sku: body.sku?.trim() || `AVR-${Math.floor(1000 + Math.random() * 9000)}`,
       title: body.title.trim(),
-      subtitle: body.subtitle?.trim() || 'RELAXED FIT | MEN',
+      subtitle: body.subtitle?.trim() || `CONTEMPORARY FIT | ${body.gender || 'MEN'}`,
       category: body.category || 'New Arrivals',
       subCategory: body.subCategory || 'Outerwear',
       gender: body.gender || 'MEN',
@@ -505,19 +589,12 @@ export function createApiApp(): Express {
       fabric: body.fabric?.trim() || '100% Combed Cotton',
       fit: body.fit?.trim() || 'Tailored Contemporary Fit',
       modelInfo: body.modelInfo?.trim() || 'Model is 183cm wearing size M',
-      careInstructions:
-        Array.isArray(body.careInstructions) && body.careInstructions.length > 0
-          ? body.careInstructions
-          : ['Machine wash cold gentle cycle', 'Dry flat away from direct heat'],
+      careInstructions: safeCare,
       sizes,
-      colors:
-        Array.isArray(body.colors) && body.colors.length > 0
-          ? body.colors
-          : [
-              { name: 'Obsidian Black', hex: '#252720', stock: 25 },
-              { name: 'Champagne Stone', hex: '#A58B65', stock: 20 },
-            ],
-      stockBySize: defaultStock,
+      colors: safeColors,
+      stockBySize,
+      sizeChart: safeSizeChart && safeSizeChart.length > 0 ? safeSizeChart : undefined,
+      sizeChartNote: body.sizeChartNote?.trim() || undefined,
       image: safeMainImage,
       galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : undefined,
       badgeText: body.badgeText?.trim() || undefined,
@@ -525,7 +602,7 @@ export function createApiApp(): Express {
       active: body.active ?? true,
       dropshipperId: body.dropshipperId,
       supplierName: body.supplierName?.trim() || 'AVOR Atelier Direct',
-      supplierSku: body.supplierSku,
+      supplierSku: body.supplierSku?.trim() || undefined,
       createdAt: new Date().toISOString(),
     };
 
@@ -556,9 +633,51 @@ export function createApiApp(): Express {
           : current.galleryImages
         : current.galleryImages;
 
+    const { sizes, stockBySize } =
+      patch.sizes !== undefined || patch.stockBySize !== undefined
+        ? sanitizeSizesAndStock(
+            patch.sizes ?? current.sizes,
+            patch.stockBySize ?? current.stockBySize,
+            current.sizes,
+            current.stockBySize
+          )
+        : { sizes: current.sizes, stockBySize: current.stockBySize };
+
+    const safeColors =
+      patch.colors !== undefined ? sanitizeColors(patch.colors) || current.colors : current.colors;
+    const safeCare =
+      patch.careInstructions !== undefined
+        ? sanitizeCareInstructions(patch.careInstructions) || current.careInstructions
+        : current.careInstructions;
+    const safeSizeChart =
+      patch.sizeChart !== undefined ? sanitizeSizeChart(patch.sizeChart) : current.sizeChart;
+
     const updated: Product = {
       ...current,
       ...patch,
+      title: patch.title !== undefined ? patch.title.trim() || current.title : current.title,
+      subtitle: patch.subtitle !== undefined ? patch.subtitle.trim() : current.subtitle,
+      sku: patch.sku !== undefined ? patch.sku.trim() || current.sku : current.sku,
+      collection: patch.collection !== undefined ? patch.collection.trim() : current.collection,
+      description:
+        patch.description !== undefined ? patch.description.trim() : current.description,
+      fabric: patch.fabric !== undefined ? patch.fabric.trim() : current.fabric,
+      fit: patch.fit !== undefined ? patch.fit.trim() : current.fit,
+      modelInfo: patch.modelInfo !== undefined ? patch.modelInfo.trim() : current.modelInfo,
+      supplierName:
+        patch.supplierName !== undefined ? patch.supplierName.trim() : current.supplierName,
+      supplierSku:
+        patch.supplierSku !== undefined ? patch.supplierSku.trim() || undefined : current.supplierSku,
+      badgeText: patch.badgeText !== undefined ? patch.badgeText.trim() || undefined : current.badgeText,
+      sizes,
+      stockBySize,
+      colors: safeColors,
+      careInstructions: safeCare,
+      sizeChart: safeSizeChart && safeSizeChart.length > 0 ? safeSizeChart : undefined,
+      sizeChartNote:
+        patch.sizeChartNote !== undefined
+          ? patch.sizeChartNote.trim() || undefined
+          : current.sizeChartNote,
       image: safeImage,
       galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : undefined,
       price: patch.price !== undefined ? Number(patch.price) : current.price,
@@ -677,8 +796,8 @@ export function createApiApp(): Express {
           fit: 'Relaxed Contemporary Fit',
           sizes: ['S', 'M', 'L', 'XL'],
           colors: [
-            { name: 'Obsidian Black', hex: '#252720', stock: 30 },
-            { name: 'Champagne Stone', hex: '#A58B65', stock: 22 },
+            { name: 'Jet Black', hex: '#000000', stock: 30 },
+            { name: 'Forest Emerald', hex: '#104934', stock: 22 },
           ],
           image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
           stockAvailable: 52,
@@ -753,6 +872,12 @@ export function createApiApp(): Express {
       sizes: item.sizes,
       colors: item.colors,
       stockBySize,
+      sizeChartNote: 'Standard studio measurements in inches',
+      sizeChart: item.sizes.map((s) => ({
+        size: s,
+        chest: s === 'XS' ? '38"' : s === 'S' ? '40"' : s === 'M' ? '42"' : s === 'L' ? '44"' : '46"',
+        length: s === 'XS' ? '26.5"' : s === 'S' ? '27.5"' : s === 'M' ? '28.5"' : s === 'L' ? '29.5"' : '30.5"',
+      })),
       image: item.image,
       badgeText: 'New Import',
       featured: true,

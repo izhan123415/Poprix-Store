@@ -91,21 +91,21 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
   );
   addBullet(
     'Switch Accent Theme',
-    'Pick between Atelier Charcoal (#252720), Smoked Walnut Wood (#4A3222), Atelier Espresso (#5C4033), or Forest Emerald (#104934) and click "Publish Customizations Live".'
+    'Pick between Forest Emerald (#104934) or Jet Black (#000000) and click "Publish Customizations Live".'
   );
   addBullet(
     'Show / Hide Sections',
-    'Use the section checkboxes to toggle Category Strip, Denim Drop, Footwear, Community Lookbook, or Promo Banner without touching any code.'
+    'Use the section checkboxes to toggle Category Strip or Newsletter without touching any code.'
   );
 
-  addSectionTitle('03', 'Adding Products, Gallery Photos, Pricing & Stock');
+  addSectionTitle('03', 'Adding Products, Size Charts, Colors & Stock');
   addBullet(
-    'Dedicated Product Manager',
-    'Go to Products & Pricing -> "+ Add Product". Enter Title, SKU, Department (Men / Women / Juniors / Accessories), Sub-Category (T-Shirts, Polos, Outerwear, Denim, Footwear, etc.), Fabric, Fit Profile, and Description.'
+    'Complete A-to-Z Product Editor',
+    'Go to Products & Pricing -> "+ Add Product". Configure Title, SKU, Department, Sub-Category, Gender, Pricing, Colorways with stock, Custom Sizes & Per-Size Stock, Fabric, Fit Profile, Care Rules, and a Custom Size Chart table.'
   );
   addBullet(
-    'Per-Size Inventory',
-    'Enter exact stock counts for XS, S, M, L, XL (or EU footwear sizes 40-44). Stock automatically deducts when customers place orders.'
+    'Per-Size Inventory & Size Chart',
+    'Use one-click Size Chart templates (Apparel, Denim, Footwear) or add custom rows for Chest, Length, Shoulder, Waist, Sleeve, and Foot CM. Stock automatically deducts when customers place orders.'
   );
   addBullet(
     'Profit & Margin Calculator',

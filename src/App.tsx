@@ -48,7 +48,7 @@ const FALLBACK_SETTINGS: StoreSettings = {
   heroSubtitle:
     'Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.',
   heroCtaLabel: 'SHOP NOW',
-  accentColor: '#252720',
+  accentColor: '#104934',
   ownerEmail: 'izhanali3335@gmail.com',
   supportEmail: 'support@avor.store',
   orderAlertsEnabled: true,
@@ -573,19 +573,19 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F7F5F0] flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6">
         <img
           src="/assets/aistudio/Avore_f9baab46.png"
           alt="AVOR"
           className="h-5 sm:h-6 w-auto object-contain mb-4 opacity-90"
         />
-        <p className="text-xs text-[#77736C] tracking-widest">LOADING ATELIER...</p>
+        <p className="text-xs text-black/60 tracking-widest">LOADING ATELIER...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-[#252720]">
+    <div className="min-h-screen bg-white text-black">
       {/* Global pixel-accurate alpha knockout filter turning pure white logo paper 100% transparent */}
       <svg aria-hidden="true" className="absolute w-0 h-0 overflow-hidden pointer-events-none">
         <defs>

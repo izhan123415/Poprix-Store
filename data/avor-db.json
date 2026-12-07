@@ -31,7 +31,7 @@
       "colors": [
         {
           "name": "Obsidian Black",
-          "hex": "#141414",
+          "hex": "#000000",
           "stock": 18
         },
         {
@@ -60,7 +60,38 @@
       "supplierName": "Spocket EU Atelier",
       "dropshipperId": "ds_spocket",
       "supplierSku": "SPK-BLZ-908",
-      "createdAt": "2026-11-22T10:00:00.000Z"
+      "createdAt": "2026-11-22T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "S",
+          "chest": "42\"",
+          "length": "26.5\"",
+          "shoulder": "19.0\"",
+          "sleeve": "24.5\""
+        },
+        {
+          "size": "M",
+          "chest": "44\"",
+          "length": "27.5\"",
+          "shoulder": "19.8\"",
+          "sleeve": "25.0\""
+        },
+        {
+          "size": "L",
+          "chest": "46\"",
+          "length": "28.5\"",
+          "shoulder": "20.5\"",
+          "sleeve": "25.5\""
+        },
+        {
+          "size": "XL",
+          "chest": "49\"",
+          "length": "29.5\"",
+          "shoulder": "21.5\"",
+          "sleeve": "26.2\""
+        }
+      ],
+      "sizeChartNote": "Garment flat measurements in inches (relaxed boxy cut)"
     },
     {
       "id": "prod_overshirt_06",
@@ -119,7 +150,45 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Atelier Direct",
-      "createdAt": "2026-11-26T10:00:00.000Z"
+      "createdAt": "2026-11-26T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "39\"",
+          "length": "27.0\"",
+          "shoulder": "17.8\"",
+          "sleeve": "24.0\""
+        },
+        {
+          "size": "S",
+          "chest": "41\"",
+          "length": "28.0\"",
+          "shoulder": "18.5\"",
+          "sleeve": "24.5\""
+        },
+        {
+          "size": "M",
+          "chest": "43\"",
+          "length": "29.0\"",
+          "shoulder": "19.3\"",
+          "sleeve": "25.2\""
+        },
+        {
+          "size": "L",
+          "chest": "45\"",
+          "length": "30.0\"",
+          "shoulder": "20.0\"",
+          "sleeve": "25.8\""
+        },
+        {
+          "size": "XL",
+          "chest": "48\"",
+          "length": "31.0\"",
+          "shoulder": "21.0\"",
+          "sleeve": "26.5\""
+        }
+      ],
+      "sizeChartNote": "Garment flat measurements in inches"
     },
     {
       "id": "prod_jacket_faux_07",
@@ -151,7 +220,7 @@
       "colors": [
         {
           "name": "Midnight Noir",
-          "hex": "#141414",
+          "hex": "#000000",
           "stock": 16
         },
         {
@@ -178,7 +247,38 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Atelier Direct",
-      "createdAt": "2026-11-27T10:00:00.000Z"
+      "createdAt": "2026-11-27T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "38\"",
+          "length": "21.5\"",
+          "shoulder": "17.0\"",
+          "sleeve": "23.0\""
+        },
+        {
+          "size": "S",
+          "chest": "40\"",
+          "length": "22.2\"",
+          "shoulder": "17.8\"",
+          "sleeve": "23.5\""
+        },
+        {
+          "size": "M",
+          "chest": "42\"",
+          "length": "23.0\"",
+          "shoulder": "18.5\"",
+          "sleeve": "24.0\""
+        },
+        {
+          "size": "L",
+          "chest": "44.5\"",
+          "length": "24.0\"",
+          "shoulder": "19.3\"",
+          "sleeve": "24.5\""
+        }
+      ],
+      "sizeChartNote": "Cropped outerwear measurements in inches"
     },
     {
       "id": "prod_hoodie_02",
@@ -243,7 +343,45 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Atelier Direct",
-      "createdAt": "2026-11-20T10:00:00.000Z"
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "42\"",
+          "length": "25.5\"",
+          "shoulder": "20.5\"",
+          "sleeve": "22.5\""
+        },
+        {
+          "size": "S",
+          "chest": "44\"",
+          "length": "26.5\"",
+          "shoulder": "21.5\"",
+          "sleeve": "23.0\""
+        },
+        {
+          "size": "M",
+          "chest": "46\"",
+          "length": "27.5\"",
+          "shoulder": "22.5\"",
+          "sleeve": "23.8\""
+        },
+        {
+          "size": "L",
+          "chest": "48\"",
+          "length": "28.5\"",
+          "shoulder": "23.5\"",
+          "sleeve": "24.5\""
+        },
+        {
+          "size": "XL",
+          "chest": "51\"",
+          "length": "29.5\"",
+          "shoulder": "24.5\"",
+          "sleeve": "25.2\""
+        }
+      ],
+      "sizeChartNote": "Unisex boxy drop-shoulder measurements in inches"
     },
     {
       "id": "prod_knit_05",
@@ -309,7 +447,38 @@
       "supplierName": "Spocket EU Atelier",
       "dropshipperId": "ds_spocket",
       "supplierSku": "SPK-MRN-412",
-      "createdAt": "2026-11-25T10:00:00.000Z"
+      "createdAt": "2026-11-25T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "37\"",
+          "length": "24.0\"",
+          "shoulder": "16.5\"",
+          "sleeve": "23.0\""
+        },
+        {
+          "size": "S",
+          "chest": "39\"",
+          "length": "24.8\"",
+          "shoulder": "17.2\"",
+          "sleeve": "23.5\""
+        },
+        {
+          "size": "M",
+          "chest": "41\"",
+          "length": "25.6\"",
+          "shoulder": "18.0\"",
+          "sleeve": "24.0\""
+        },
+        {
+          "size": "L",
+          "chest": "43.5\"",
+          "length": "26.5\"",
+          "shoulder": "18.8\"",
+          "sleeve": "24.6\""
+        }
+      ],
+      "sizeChartNote": "Knitwear flat measurements in inches (natural stretch)"
     },
     {
       "id": "prod_polo_01",
@@ -347,7 +516,7 @@
         },
         {
           "name": "Obsidian Black",
-          "hex": "#141414",
+          "hex": "#000000",
           "stock": 26
         },
         {
@@ -374,7 +543,40 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Atelier Direct",
-      "createdAt": "2026-11-18T10:00:00.000Z"
+      "createdAt": "2026-11-18T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "37\"",
+          "length": "26.5\"",
+          "shoulder": "16.8\""
+        },
+        {
+          "size": "S",
+          "chest": "39\"",
+          "length": "27.5\"",
+          "shoulder": "17.5\""
+        },
+        {
+          "size": "M",
+          "chest": "41\"",
+          "length": "28.5\"",
+          "shoulder": "18.3\""
+        },
+        {
+          "size": "L",
+          "chest": "43.5\"",
+          "length": "29.5\"",
+          "shoulder": "19.1\""
+        },
+        {
+          "size": "XL",
+          "chest": "46\"",
+          "length": "30.5\"",
+          "shoulder": "20.0\""
+        }
+      ],
+      "sizeChartNote": "Tailored piqué shirt measurements in inches"
     },
     {
       "id": "prod_denim_04",
@@ -433,7 +635,35 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Atelier Direct",
-      "createdAt": "2026-11-24T10:00:00.000Z"
+      "createdAt": "2026-11-24T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "waist": "28\"",
+          "length": "40.5\""
+        },
+        {
+          "size": "S",
+          "waist": "30\"",
+          "length": "41.0\""
+        },
+        {
+          "size": "M",
+          "waist": "32\"",
+          "length": "41.5\""
+        },
+        {
+          "size": "L",
+          "waist": "34\"",
+          "length": "42.0\""
+        },
+        {
+          "size": "XL",
+          "waist": "36\"",
+          "length": "42.5\""
+        }
+      ],
+      "sizeChartNote": "Denim waist & outseam measurements in inches"
     },
     {
       "id": "prod_denim_straight",
@@ -474,7 +704,7 @@
         },
         {
           "name": "Coal Wash",
-          "hex": "#2B2D30",
+          "hex": "#000000",
           "stock": 14
         }
       ],
@@ -495,7 +725,30 @@
       "featured": true,
       "active": true,
       "supplierName": "Lahore Export Knitwear Hub",
-      "createdAt": "2026-11-28T10:00:00.000Z"
+      "createdAt": "2026-11-28T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "S",
+          "waist": "30\"",
+          "length": "40.5\""
+        },
+        {
+          "size": "M",
+          "waist": "32\"",
+          "length": "41.0\""
+        },
+        {
+          "size": "L",
+          "waist": "34\"",
+          "length": "41.5\""
+        },
+        {
+          "size": "XL",
+          "waist": "36\"",
+          "length": "42.0\""
+        }
+      ],
+      "sizeChartNote": "Denim waist & outseam measurements in inches"
     },
     {
       "id": "prod_denim_relaxed",
@@ -552,7 +805,30 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Atelier Direct",
-      "createdAt": "2026-11-28T11:00:00.000Z"
+      "createdAt": "2026-11-28T11:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "S",
+          "waist": "30\"",
+          "length": "41.0\""
+        },
+        {
+          "size": "M",
+          "waist": "32\"",
+          "length": "41.5\""
+        },
+        {
+          "size": "L",
+          "waist": "34\"",
+          "length": "42.0\""
+        },
+        {
+          "size": "XL",
+          "waist": "36\"",
+          "length": "42.5\""
+        }
+      ],
+      "sizeChartNote": "Denim waist & outseam measurements in inches"
     },
     {
       "id": "prod_denim_balloon",
@@ -609,7 +885,30 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Atelier Direct",
-      "createdAt": "2026-11-28T12:00:00.000Z"
+      "createdAt": "2026-11-28T12:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "waist": "25\"",
+          "length": "39.5\""
+        },
+        {
+          "size": "S",
+          "waist": "27\"",
+          "length": "40.0\""
+        },
+        {
+          "size": "M",
+          "waist": "29\"",
+          "length": "40.5\""
+        },
+        {
+          "size": "L",
+          "waist": "31\"",
+          "length": "41.0\""
+        }
+      ],
+      "sizeChartNote": "High-rise women denim measurements in inches"
     },
     {
       "id": "prod_foot_chelsea",
@@ -647,7 +946,7 @@
         },
         {
           "name": "Obsidian Black",
-          "hex": "#141414",
+          "hex": "#000000",
           "stock": 25
         }
       ],
@@ -669,7 +968,30 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Footwear Lab",
-      "createdAt": "2026-11-29T09:00:00.000Z"
+      "createdAt": "2026-11-29T09:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "40",
+          "footLength": "25.5 cm"
+        },
+        {
+          "size": "41",
+          "footLength": "26.2 cm"
+        },
+        {
+          "size": "42",
+          "footLength": "26.9 cm"
+        },
+        {
+          "size": "43",
+          "footLength": "27.6 cm"
+        },
+        {
+          "size": "44",
+          "footLength": "28.3 cm"
+        }
+      ],
+      "sizeChartNote": "European footwear insole length (CM)"
     },
     {
       "id": "prod_foot_sneaker",
@@ -727,7 +1049,30 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Footwear Lab",
-      "createdAt": "2026-11-29T10:00:00.000Z"
+      "createdAt": "2026-11-29T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "40",
+          "footLength": "25.5 cm"
+        },
+        {
+          "size": "41",
+          "footLength": "26.2 cm"
+        },
+        {
+          "size": "42",
+          "footLength": "26.9 cm"
+        },
+        {
+          "size": "43",
+          "footLength": "27.6 cm"
+        },
+        {
+          "size": "44",
+          "footLength": "28.3 cm"
+        }
+      ],
+      "sizeChartNote": "European footwear insole length (CM)"
     },
     {
       "id": "prod_foot_loafer",
@@ -784,7 +1129,30 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Footwear Lab",
-      "createdAt": "2026-11-29T11:00:00.000Z"
+      "createdAt": "2026-11-29T11:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "40",
+          "footLength": "25.5 cm"
+        },
+        {
+          "size": "41",
+          "footLength": "26.2 cm"
+        },
+        {
+          "size": "42",
+          "footLength": "26.9 cm"
+        },
+        {
+          "size": "43",
+          "footLength": "27.6 cm"
+        },
+        {
+          "size": "44",
+          "footLength": "28.3 cm"
+        }
+      ],
+      "sizeChartNote": "European footwear insole length (CM)"
     },
     {
       "id": "prod_foot_moctoe",
@@ -835,7 +1203,30 @@
       "featured": false,
       "active": false,
       "supplierName": "AVOR Footwear Lab",
-      "createdAt": "2026-11-29T12:00:00.000Z"
+      "createdAt": "2026-11-29T12:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "40",
+          "footLength": "25.5 cm"
+        },
+        {
+          "size": "41",
+          "footLength": "26.2 cm"
+        },
+        {
+          "size": "42",
+          "footLength": "26.9 cm"
+        },
+        {
+          "size": "43",
+          "footLength": "27.6 cm"
+        },
+        {
+          "size": "44",
+          "footLength": "28.3 cm"
+        }
+      ],
+      "sizeChartNote": "European footwear insole length (CM)"
     },
     {
       "id": "prod_tee_08",
@@ -868,12 +1259,12 @@
       "colors": [
         {
           "name": "Chalk White",
-          "hex": "#F3F2EE",
+          "hex": "#FFFFFF",
           "stock": 42
         },
         {
           "name": "Jet Black",
-          "hex": "#141414",
+          "hex": "#000000",
           "stock": 50
         },
         {
@@ -900,7 +1291,40 @@
       "featured": true,
       "active": true,
       "supplierName": "Lahore Export Knitwear Hub",
-      "createdAt": "2026-11-30T08:00:00.000Z"
+      "createdAt": "2026-11-30T08:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "40\"",
+          "length": "26.0\"",
+          "shoulder": "19.0\""
+        },
+        {
+          "size": "S",
+          "chest": "42\"",
+          "length": "27.0\"",
+          "shoulder": "19.8\""
+        },
+        {
+          "size": "M",
+          "chest": "44\"",
+          "length": "28.0\"",
+          "shoulder": "20.5\""
+        },
+        {
+          "size": "L",
+          "chest": "46.5\"",
+          "length": "29.0\"",
+          "shoulder": "21.3\""
+        },
+        {
+          "size": "XL",
+          "chest": "49\"",
+          "length": "30.0\"",
+          "shoulder": "22.0\""
+        }
+      ],
+      "sizeChartNote": "Boxy heavy cotton tee measurements in inches"
     },
     {
       "id": "prod_trouser_09",
@@ -937,7 +1361,7 @@
         },
         {
           "name": "Obsidian Black",
-          "hex": "#141414",
+          "hex": "#000000",
           "stock": 32
         }
       ],
@@ -958,7 +1382,35 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Atelier Direct",
-      "createdAt": "2026-11-30T09:00:00.000Z"
+      "createdAt": "2026-11-30T09:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "waist": "27\"",
+          "length": "40.0\""
+        },
+        {
+          "size": "S",
+          "waist": "29\"",
+          "length": "40.5\""
+        },
+        {
+          "size": "M",
+          "waist": "31\"",
+          "length": "41.0\""
+        },
+        {
+          "size": "L",
+          "waist": "33\"",
+          "length": "41.5\""
+        },
+        {
+          "size": "XL",
+          "waist": "35\"",
+          "length": "42.0\""
+        }
+      ],
+      "sizeChartNote": "Tailored trouser waist & length in inches"
     },
     {
       "id": "prod_belt_10",
@@ -988,7 +1440,7 @@
       "colors": [
         {
           "name": "Matte Black",
-          "hex": "#141414",
+          "hex": "#000000",
           "stock": 45
         },
         {
@@ -1014,7 +1466,30 @@
       "featured": true,
       "active": true,
       "supplierName": "Spocket EU Atelier",
-      "createdAt": "2026-11-30T10:00:00.000Z"
+      "createdAt": "2026-11-30T10:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "S",
+          "waist": "28–30\"",
+          "length": "38.0\""
+        },
+        {
+          "size": "M",
+          "waist": "31–33\"",
+          "length": "40.0\""
+        },
+        {
+          "size": "L",
+          "waist": "34–36\"",
+          "length": "42.0\""
+        },
+        {
+          "size": "XL",
+          "waist": "37–39\"",
+          "length": "44.0\""
+        }
+      ],
+      "sizeChartNote": "Recommended waist fit by belt size (inches)"
     },
     {
       "id": "prod_junior_11",
@@ -1072,7 +1547,34 @@
       "featured": true,
       "active": true,
       "supplierName": "AVOR Atelier Direct",
-      "createdAt": "2026-11-30T11:00:00.000Z"
+      "createdAt": "2026-11-30T11:00:00.000Z",
+      "sizeChart": [
+        {
+          "size": "S",
+          "chest": "34\"",
+          "length": "21.5\"",
+          "shoulder": "15.0\""
+        },
+        {
+          "size": "M",
+          "chest": "36\"",
+          "length": "22.5\"",
+          "shoulder": "16.0\""
+        },
+        {
+          "size": "L",
+          "chest": "38\"",
+          "length": "24.0\"",
+          "shoulder": "17.0\""
+        },
+        {
+          "size": "XL",
+          "chest": "40\"",
+          "length": "25.5\"",
+          "shoulder": "18.0\""
+        }
+      ],
+      "sizeChartNote": "Juniors sizing in inches (ages 8–14)"
     }
   ],
   "dropshippers": [
@@ -1374,7 +1876,7 @@
     "heroTitle": "Artisanal Tailoring",
     "heroSubtitle": "Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.",
     "heroCtaLabel": "SHOP NOW",
-    "accentColor": "#252720",
+    "accentColor": "#104934",
     "ownerEmail": "izhanali3335@gmail.com",
     "supportEmail": "support@avor.store",
     "orderAlertsEnabled": true,

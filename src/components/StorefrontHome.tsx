@@ -1,14 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  Clock,
-  Feather,
-  Layers,
-  Scissors,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from 'lucide-react';
 import type {
   CountryCode,
   Product,
@@ -221,22 +212,21 @@ export function StorefrontHome({
   const vis = settings.sectionVisibility;
 
   return (
-    <main className="bg-[#F7F5F0] text-[#252720]">
+    <main className="bg-white text-black">
       {isFilteredCatalog ? (
-        /* FILTERED COLLECTION / SEARCH CATALOG VIEW */
         <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16 min-h-[70vh]">
           <div className="flex flex-wrap items-end justify-between gap-4 pb-6 mb-10">
             <div>
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#77736C] hover:text-[#252720] mb-3 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-black/60 hover:text-black mb-3 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to Editorial Home</span>
+                <span>Back to Storefront</span>
               </button>
               <h1
-                className="text-2xl sm:text-4xl font-medium tracking-tight text-[#252720]"
+                className="text-2xl sm:text-4xl font-medium tracking-tight text-black"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {searchQuery.trim()
@@ -250,14 +240,14 @@ export function StorefrontHome({
             </div>
 
             <div className="flex items-center gap-4">
-              <span className="text-xs text-[#77736C] tabular-nums">
+              <span className="text-xs text-black/60 tabular-nums">
                 {filteredCatalog.length} {filteredCatalog.length === 1 ? 'Piece' : 'Pieces'}
               </span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'featured' | 'price-asc' | 'price-desc')}
                 aria-label="Sort collection"
-                className="px-4 py-2.5 text-xs font-medium bg-[#FFFFFF] text-[#252720] shadow-[0_2px_14px_rgba(37,39,32,0.04)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#252720]/30 cursor-pointer"
+                className="px-4 py-2.5 text-xs font-medium bg-white text-black shadow-[0_6px_22px_rgba(0,0,0,0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#104934]/40 cursor-pointer"
               >
                 <option value="featured">Sort: Featured</option>
                 <option value="price-asc">Price: Low to High</option>
@@ -267,17 +257,17 @@ export function StorefrontHome({
           </div>
 
           {filteredCatalog.length === 0 ? (
-            <div className="py-24 text-center bg-[#FFFFFF]">
-              <p className="text-base font-medium text-[#252720] mb-2">
+            <div className="py-24 text-center bg-white">
+              <p className="text-base font-medium text-black mb-2">
                 No garments matched your selection
               </p>
-              <p className="text-xs text-[#77736C] mb-7">
+              <p className="text-xs text-black/60 mb-7">
                 Return to the full catalog to browse current AVOR collections.
               </p>
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="px-7 py-3.5 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#A58B65] transition-colors cursor-pointer"
+                className="px-7 py-3.5 bg-black text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#104934] transition-colors cursor-pointer"
               >
                 View All Collections
               </button>
@@ -301,8 +291,8 @@ export function StorefrontHome({
         </section>
       ) : (
         <>
-          {/* FULL-WIDTH LACOSTE / BREAKOUT EDITORIAL HERO */}
-          <section className="relative bg-[#22231F] text-[#F7F5F0] overflow-hidden">
+          {/* FULL-WIDTH FLAGSHIP CAMPAIGN HERO */}
+          <section className="relative bg-black text-white overflow-hidden">
             <div className="relative h-[540px] sm:h-[640px] lg:h-[740px] w-full">
               <img
                 src={currentSlide.image}
@@ -310,20 +300,22 @@ export function StorefrontHome({
                 className="w-full h-full object-cover object-center transition-transform duration-1000"
                 referrerPolicy="no-referrer"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#22231F]/80 via-[#22231F]/24 to-[#22231F]/10" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
 
               <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 absolute inset-0 flex flex-col justify-end pb-14 sm:pb-22">
                 <div className="max-w-xl editorial-fade-up">
-                  <p className="text-[11px] font-medium tracking-[0.28em] uppercase text-[#F7F5F0]/88 mb-3.5">
-                    {settings.heroEyebrow}
-                  </p>
+                  {settings.heroEyebrow && (
+                    <p className="text-[11px] font-medium tracking-[0.26em] uppercase text-white/85 mb-3">
+                      {settings.heroEyebrow}
+                    </p>
+                  )}
                   <h1
-                    className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-[#FFFFFF] leading-[1.06] mb-4"
+                    className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-white leading-[1.06] mb-4"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {currentSlide.title}
                   </h1>
-                  <p className="text-sm text-[#F7F5F0]/88 max-w-md mb-8 leading-relaxed">
+                  <p className="text-sm text-white/85 max-w-md mb-8 leading-relaxed">
                     {currentSlide.subtitle}
                   </p>
                   <button
@@ -336,9 +328,9 @@ export function StorefrontHome({
                         if (el) el.scrollIntoView({ behavior: 'smooth' });
                       }
                     }}
-                    className="group inline-flex items-center gap-3 px-8 py-4 bg-[#FFFFFF] text-[#252720] text-xs font-semibold uppercase tracking-[0.2em] hover:bg-[#A58B65] hover:text-[#FFFFFF] transition-colors duration-300 cursor-pointer"
+                    className="group inline-flex items-center gap-3 px-8 py-4 bg-white text-black text-xs font-semibold uppercase tracking-[0.2em] hover:bg-[#104934] hover:text-white transition-colors duration-300 cursor-pointer"
                   >
-                    <span>SHOP NOW</span>
+                    <span>{currentSlide.ctaLabel || 'SHOP NOW'}</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                   </button>
                 </div>
@@ -354,8 +346,8 @@ export function StorefrontHome({
                       aria-label={`Hero slide ${idx + 1}`}
                       className={`h-1 transition-all cursor-pointer ${
                         heroIndex % slides.length === idx
-                          ? 'w-8 bg-[#FFFFFF]'
-                          : 'w-3 bg-[#F7F5F0]/45 hover:bg-[#F7F5F0]/80'
+                          ? 'w-8 bg-white'
+                          : 'w-3 bg-white/40 hover:bg-white/80'
                       }`}
                     />
                   ))}
@@ -364,27 +356,22 @@ export function StorefrontHome({
             </div>
           </section>
 
-          {/* SHOP BY CATEGORY — SEAMLESS EDGE-TO-EDGE PORTRAITS */}
+          {/* SHOP BY CATEGORY — BORDERLESS PORTRAIT TILES */}
           {vis.categoryStrip && (
-            <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-20 lg:py-24">
-              <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-                <div>
-                  <p className="text-[10px] font-semibold tracking-[0.26em] uppercase text-[#A58B65] mb-2">
-                    CURATED DEPARTMENTS
-                  </p>
-                  <h2
-                    className="text-2xl sm:text-3xl lg:text-4xl font-medium text-[#252720]"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    Shop by Category
-                  </h2>
-                </div>
+            <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-18 lg:py-24 bg-white">
+              <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
+                <h2
+                  className="text-2xl sm:text-3xl lg:text-4xl font-medium text-black"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Shop by Category
+                </h2>
                 <button
                   type="button"
                   onClick={() => onSelectCategory('Clothing')}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#252720] hover:text-[#A58B65] underline underline-offset-4 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-black hover:text-[#104934] underline underline-offset-4 transition-colors cursor-pointer"
                 >
-                  <span>Browse Full Clothing</span>
+                  <span>Browse Clothing</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -403,18 +390,18 @@ export function StorefrontHome({
                     }}
                     className="group text-left cursor-pointer"
                   >
-                    <div className="relative aspect-[3/4] overflow-hidden bg-[#EFECE4] mb-3.5">
+                    <div className="relative aspect-[3/4] overflow-hidden bg-white mb-3.5">
                       <img
                         src={item.image}
                         alt={item.label}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                       />
-                      <span className="absolute top-3 right-3 w-8 h-8 bg-[#FFFFFF]/90 backdrop-blur-md text-[#252720] flex items-center justify-center opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                      <span className="absolute top-3 right-3 w-8 h-8 bg-white/95 text-black flex items-center justify-center opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
-                    <p className="text-[13px] font-medium tracking-wide text-[#252720] group-hover:text-[#A58B65] transition-colors">
+                    <p className="text-[13px] font-medium tracking-wide text-black group-hover:text-[#104934] transition-colors">
                       {item.label}
                     </p>
                   </button>
@@ -423,25 +410,20 @@ export function StorefrontHome({
             </section>
           )}
 
-          {/* NEW ARRIVALS — PURE GALLERY WHITE CANVAS (ZERO SECTION BORDERS) */}
-          <section id="new-arrivals" className="bg-[#FFFFFF] py-20 lg:py-28">
+          {/* NEW ARRIVALS */}
+          <section id="new-arrivals" className="bg-white py-12 lg:py-20">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
-              <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-                <div>
-                  <p className="text-[10px] font-semibold tracking-[0.26em] uppercase text-[#A58B65] mb-2">
-                    SEASONAL RELEASE
-                  </p>
-                  <h2
-                    className="text-2xl sm:text-3xl lg:text-4xl font-medium text-[#252720]"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    New Arrivals
-                  </h2>
-                </div>
+              <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
+                <h2
+                  className="text-2xl sm:text-3xl lg:text-4xl font-medium text-black"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  New Arrivals
+                </h2>
                 <button
                   type="button"
                   onClick={() => onSelectCategory('New Arrivals')}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-[#F7F5F0] text-[#252720] text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#252720] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-black text-white text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#104934] transition-colors cursor-pointer"
                 >
                   <span>View All New Arrivals</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -466,10 +448,10 @@ export function StorefrontHome({
             </div>
           </section>
 
-          {/* EDITORIAL FASHION CAMPAIGN — UNFRAMED PHOTOGRAPHY */}
-          <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-20 lg:py-28">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
-              <div className="lg:col-span-7 relative aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-[#EFECE4] group">
+          {/* JET BLACK CAMPAIGN SPLIT — CLEAN FLAGSHIP CONTRAST */}
+          <section className="bg-black text-white my-10 lg:my-14">
+            <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="lg:col-span-7 relative aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-black group">
                 <img
                   src={sectionImages.focusBanner}
                   alt="AVOR Winter Tailoring Campaign"
@@ -478,61 +460,48 @@ export function StorefrontHome({
                 />
               </div>
 
-              <div className="lg:col-span-5 space-y-5">
-                <p className="text-[10px] font-semibold tracking-[0.26em] uppercase text-[#A58B65]">
-                  AUTUMN / WINTER CAMPAIGN
-                </p>
+              <div className="lg:col-span-5 px-6 sm:px-10 lg:px-14 py-12 lg:py-16 space-y-5">
                 <h2
-                  className="text-3xl sm:text-4xl font-medium tracking-tight text-[#252720] leading-[1.12]"
+                  className="text-3xl sm:text-4xl font-medium tracking-tight text-white leading-[1.12]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  Quiet Architecture for Modern Daily Wear
+                  Winter Outerwear &amp; Heavyweight Fleece
                 </h2>
-                <p className="text-sm text-[#77736C] leading-relaxed">
-                  Designed between clean tailoring and effortless drape, each AVOR capsule pairs
-                  structured wool-blend outerwear with enzyme-washed 480 GSM fleece and 13.5oz
-                  rope-dyed indigo denim.
+                <p className="text-sm text-white/75 leading-relaxed">
+                  Structured wool-blend overcoats, 480 GSM brushed hoodies, and 13.5oz rope-dyed
+                  denim cut for crisp winter layering.
                 </p>
-                <p className="text-sm text-[#77736C] leading-relaxed">
-                  Cut in small numbered runs, our silhouettes favor enduring proportions and muted
-                  tactile neutrals over fleeting seasonal excess.
-                </p>
-                <div className="pt-3 flex flex-wrap items-center gap-3">
+                <div className="pt-2 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => onSelectSubCategory('Outerwear')}
-                    className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#A58B65] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-white text-black text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#104934] hover:text-white transition-colors cursor-pointer"
                   >
-                    <span>Explore Campaign</span>
+                    <span>Shop Outerwear</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onSelectSubCategory('Denim')}
-                    className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#EFECE4] text-[#252720] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#252720] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#104934] text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-white hover:text-black transition-colors cursor-pointer"
                   >
-                    <span>Denim Capsule</span>
+                    <span>Shop Denim</span>
                   </button>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* BEST SELLERS — CLEAN GALLERY WHITE BAND */}
-          <section className="bg-[#FFFFFF] py-20 lg:py-28">
+          {/* BEST SELLERS */}
+          <section className="bg-white py-16 lg:py-24">
             <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
               <div className="flex flex-wrap items-end justify-between gap-6 mb-10">
-                <div>
-                  <p className="text-[10px] font-semibold tracking-[0.26em] uppercase text-[#A58B65] mb-2">
-                    CLIENT FAVORITES
-                  </p>
-                  <h2
-                    className="text-2xl sm:text-3xl lg:text-4xl font-medium text-[#252720]"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    Best Sellers
-                  </h2>
-                </div>
+                <h2
+                  className="text-2xl sm:text-3xl lg:text-4xl font-medium text-black"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Best Sellers
+                </h2>
 
                 <div className="flex items-center gap-7 overflow-x-auto">
                   {BEST_SELLER_TABS.map((tab) => {
@@ -544,13 +513,13 @@ export function StorefrontHome({
                         onClick={() => setBestSellerTab(tab.key)}
                         className={`relative pb-2 text-xs font-semibold tracking-[0.14em] uppercase whitespace-nowrap transition-colors cursor-pointer ${
                           active
-                            ? 'text-[#252720]'
-                            : 'text-[#77736C] hover:text-[#252720]'
+                            ? 'text-[#104934]'
+                            : 'text-black/55 hover:text-black'
                         }`}
                       >
                         <span>{tab.label}</span>
                         {active && (
-                          <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#252720]" />
+                          <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#104934]" />
                         )}
                       </button>
                     );
@@ -581,7 +550,7 @@ export function StorefrontHome({
                       ? onSelectCategory('Clothing')
                       : onSelectSubCategory(bestSellerTab)
                   }
-                  className="inline-flex items-center gap-2.5 px-8 py-3.5 bg-[#F7F5F0] text-[#252720] text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#252720] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2.5 px-8 py-3.5 bg-black text-white text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#104934] transition-colors cursor-pointer"
                 >
                   <span>
                     {bestSellerTab === 'All'
@@ -594,120 +563,87 @@ export function StorefrontHome({
             </div>
           </section>
 
-          {/* BRAND EXPERIENCE & CRAFTSMANSHIP — TONAL BORDERLESS BLOCKS */}
-          <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-20 lg:py-28">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
-              <div className="lg:col-span-6 space-y-8">
-                <div>
-                  <p className="text-[10px] font-semibold tracking-[0.26em] uppercase text-[#A58B65] mb-2">
-                    THE AVOR STANDARD
-                  </p>
-                  <h2
-                    className="text-3xl sm:text-4xl font-medium tracking-tight text-[#252720] leading-[1.12] mb-4"
-                    style={{ fontFamily: 'var(--font-display)' }}
+          {/* EDITORIAL DUO LOOKBOOK — KNITWEAR & LEATHER FOOTWEAR (NO ICON CARDS) */}
+          <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-14 lg:py-20 bg-white">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+              <div className="lg:col-span-5 space-y-5">
+                <h2
+                  className="text-3xl sm:text-4xl font-medium tracking-tight text-black leading-[1.12]"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Fine Merino Knitwear &amp; Calfskin Footwear
+                </h2>
+                <p className="text-sm text-black/65 leading-relaxed">
+                  Extra-fine Australian merino sweaters paired with Goodyear-welted full-grain leather
+                  Chelsea boots, built to hold clean lines season after season.
+                </p>
+                <div className="pt-2 flex flex-wrap items-center gap-6">
+                  <button
+                    type="button"
+                    onClick={() => onSelectSubCategory('Sweaters')}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-black hover:text-[#104934] underline underline-offset-4 cursor-pointer"
                   >
-                    Crafted in Tactile Fibers. Tailored for Longevity.
-                  </h2>
-                  <p className="text-sm text-[#77736C] leading-relaxed max-w-xl">
-                    Every garment begins at partner textile mills—selecting long-staple Egyptian
-                    cotton, extra-fine 12-gauge Australian merino, and heavyweight brushed fleece
-                    built to retain shape across seasons.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="bg-[#FFFFFF] p-6 space-y-2">
-                    <div className="flex items-center gap-2 text-[#A58B65]">
-                      <Layers className="w-4 h-4" strokeWidth={1.65} />
-                      <span className="text-[10px] font-semibold tracking-[0.18em] uppercase">
-                        Mill Quality
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-[#252720]">480 GSM &amp; 13.5oz Fabrics</p>
-                    <p className="text-xs text-[#77736C] leading-relaxed">
-                      Pre-shrunk enzyme washes for enduring hand-feel and structure.
-                    </p>
-                  </div>
-
-                  <div className="bg-[#FFFFFF] p-6 space-y-2">
-                    <div className="flex items-center gap-2 text-[#A58B65]">
-                      <Scissors className="w-4 h-4" strokeWidth={1.65} />
-                      <span className="text-[10px] font-semibold tracking-[0.18em] uppercase">
-                        Tailoring
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-[#252720]">Contemporary Silhouettes</p>
-                    <p className="text-xs text-[#77736C] leading-relaxed">
-                      Clean shoulder drops and balanced proportions tailored for layering.
-                    </p>
-                  </div>
-
-                  <div className="bg-[#FFFFFF] p-6 space-y-2">
-                    <div className="flex items-center gap-2 text-[#A58B65]">
-                      <Feather className="w-4 h-4" strokeWidth={1.65} />
-                      <span className="text-[10px] font-semibold tracking-[0.18em] uppercase">
-                        Comfort
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-[#252720]">Breathable Daily Ease</p>
-                    <p className="text-xs text-[#77736C] leading-relaxed">
-                      Natural breathable linings and soft brushed seams against skin.
-                    </p>
-                  </div>
-
-                  <div className="bg-[#FFFFFF] p-6 space-y-2">
-                    <div className="flex items-center gap-2 text-[#A58B65]">
-                      <Clock className="w-4 h-4" strokeWidth={1.65} />
-                      <span className="text-[10px] font-semibold tracking-[0.18em] uppercase">
-                        Longevity
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-[#252720]">Timeless Palette</p>
-                    <p className="text-xs text-[#77736C] leading-relaxed">
-                      Mineral ivory, charcoal, and warm stone tones built to outlast trends.
-                    </p>
-                  </div>
+                    <span>Shop Knitwear</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectSubCategory('Footwear')}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#104934] hover:text-black underline underline-offset-4 cursor-pointer"
+                  >
+                    <span>Shop Footwear</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
 
-              <div className="lg:col-span-6 grid grid-cols-2 gap-4 sm:gap-5">
-                <div className="aspect-[3/4] overflow-hidden bg-[#EFECE4]">
-                  <img
-                    src={sectionImages.moodKnits}
-                    alt="AVOR Merino Knitwear Craft"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="aspect-[3/4] overflow-hidden bg-[#EFECE4] mt-8 sm:mt-12">
-                  <img
-                    src={sectionImages.footwearBanner}
-                    alt="AVOR Leather Footwear Finish"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
+              <div className="lg:col-span-7 grid grid-cols-2 gap-4 sm:gap-6">
+                <button
+                  type="button"
+                  onClick={() => onSelectSubCategory('Sweaters')}
+                  className="group text-left cursor-pointer"
+                >
+                  <div className="aspect-[3/4] overflow-hidden bg-white">
+                    <img
+                      src={sectionImages.moodKnits}
+                      alt="AVOR Merino Knitwear"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                    />
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSelectSubCategory('Footwear')}
+                  className="group text-left mt-8 sm:mt-12 cursor-pointer"
+                >
+                  <div className="aspect-[3/4] overflow-hidden bg-white">
+                    <img
+                      src={sectionImages.footwearBanner}
+                      alt="AVOR Leather Footwear"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                    />
+                  </div>
+                </button>
               </div>
             </div>
           </section>
         </>
       )}
 
-      {/* MINIMALIST NEWSLETTER ("Stay in Style") — BORDERLESS GALLERY BAND */}
+      {/* MINIMAL NEWSLETTER BAND */}
       {vis.newsletter && (
-        <section className="bg-[#FFFFFF]">
-          <div className="max-w-2xl mx-auto px-4 sm:px-6 py-20 lg:py-24 text-center">
-            <p className="text-[10px] font-semibold tracking-[0.26em] uppercase text-[#A58B65] mb-2">
-              PRIVATE DISPATCH
-            </p>
+        <section className="bg-white py-16 lg:py-22">
+          <div className="max-w-xl mx-auto px-4 sm:px-6 text-center">
             <h3
-              className="text-2xl sm:text-3xl font-medium text-[#252720] mb-3"
+              className="text-2xl sm:text-3xl font-medium text-black mb-2.5"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Stay in Style
             </h3>
-            <p className="text-sm text-[#77736C] mb-8 max-w-md mx-auto leading-relaxed">
-              Discover new collections, exclusive updates and the latest fashion trends.
+            <p className="text-sm text-black/60 mb-7 max-w-md mx-auto leading-relaxed">
+              Early access to seasonal drops, restocks, and private trunk releases.
             </p>
             <form
               onSubmit={handleNewsletterSubmit}
@@ -719,11 +655,11 @@ export function StorefrontHome({
                 onChange={(e) => setNewsletterEmail(e.target.value)}
                 placeholder="Enter your email address"
                 aria-label="Newsletter email address"
-                className="flex-1 px-5 py-3.5 text-xs bg-[#F7F5F0] text-[#252720] placeholder:text-[#77736C] focus:outline-none focus:bg-[#EFECE4] transition-colors"
+                className="flex-1 px-5 py-3.5 text-xs bg-[#104934]/[0.05] text-black placeholder:text-black/45 focus:outline-none focus:bg-[#104934]/[0.09] transition-colors"
               />
               <button
                 type="submit"
-                className="px-8 py-3.5 bg-[#252720] text-[#FFFFFF] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#A58B65] transition-colors cursor-pointer whitespace-nowrap"
+                className="px-8 py-3.5 bg-black text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#104934] transition-colors cursor-pointer whitespace-nowrap"
               >
                 Subscribe
               </button>
@@ -731,10 +667,10 @@ export function StorefrontHome({
             {newsletterStatus.type !== 'idle' && (
               <p
                 className={`mt-4 text-xs font-medium inline-flex items-center gap-1.5 ${
-                  newsletterStatus.type === 'success' ? 'text-[#252720]' : 'text-red-700'
+                  newsletterStatus.type === 'success' ? 'text-[#104934]' : 'text-red-700'
                 }`}
               >
-                {newsletterStatus.type === 'success' && <Check className="w-3.5 h-3.5 text-[#A58B65]" />}
+                {newsletterStatus.type === 'success' && <Check className="w-3.5 h-3.5 text-[#104934]" />}
                 <span>{newsletterStatus.message}</span>
               </p>
             )}

@@ -33,6 +33,16 @@ export interface ProductColor {
   stock: number;
 }
 
+export interface ProductSizeChartRow {
+  size: string;
+  chest?: string;
+  length?: string;
+  shoulder?: string;
+  waist?: string;
+  sleeve?: string;
+  footLength?: string;
+}
+
 export interface Product {
   id: string;
   slug: string;
@@ -54,6 +64,8 @@ export interface Product {
   sizes: string[];
   colors: ProductColor[];
   stockBySize: Record<string, number>;
+  sizeChart?: ProductSizeChartRow[];
+  sizeChartNote?: string;
   image: string;
   galleryImages?: string[];
   badgeText?: string;
@@ -202,7 +214,7 @@ export interface StoreSettings {
   heroTitle: string;
   heroSubtitle: string;
   heroCtaLabel: string;
-  accentColor: '#252720' | '#4A3222' | '#5C4033' | '#104934' | '#111111';
+  accentColor: '#000000' | '#104934' | '#252720' | '#111111';
   ownerEmail: string;
   supportEmail: string;
   orderAlertsEnabled: boolean;

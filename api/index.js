@@ -67,7 +67,7 @@ var DEFAULT_SETTINGS = {
   heroTitle: "Artisanal Tailoring",
   heroSubtitle: "Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.",
   heroCtaLabel: "SHOP NOW",
-  accentColor: "#252720",
+  accentColor: "#104934",
   ownerEmail: "izhanali3335@gmail.com",
   supportEmail: "support@avor.store",
   orderAlertsEnabled: true,
@@ -189,10 +189,17 @@ var SEED_PRODUCTS = [
     ],
     sizes: ["S", "M", "L", "XL"],
     colors: [
-      { name: "Obsidian Black", hex: "#141414", stock: 18 },
-      { name: "Warm Charcoal", hex: "#3D3D3A", stock: 12 }
+      { name: "Jet Black", hex: "#000000", stock: 18 },
+      { name: "Forest Emerald", hex: "#104934", stock: 12 }
     ],
     stockBySize: { XS: 0, S: 7, M: 11, L: 8, XL: 4 },
+    sizeChartNote: "Garment flat measurements in inches (relaxed boxy cut)",
+    sizeChart: [
+      { size: "S", chest: '42"', length: '26.5"', shoulder: '19.0"', sleeve: '24.5"' },
+      { size: "M", chest: '44"', length: '27.5"', shoulder: '19.8"', sleeve: '25.0"' },
+      { size: "L", chest: '46"', length: '28.5"', shoulder: '20.5"', sleeve: '25.5"' },
+      { size: "XL", chest: '49"', length: '29.5"', shoulder: '21.5"', sleeve: '26.2"' }
+    ],
     image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
     galleryImages: [
       "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
@@ -231,10 +238,18 @@ var SEED_PRODUCTS = [
     ],
     sizes: ["XS", "S", "M", "L", "XL"],
     colors: [
-      { name: "Obsidian Black", hex: "#151515", stock: 21 },
-      { name: "Olive Slate", hex: "#4B5043", stock: 17 }
+      { name: "Jet Black", hex: "#000000", stock: 21 },
+      { name: "Forest Emerald", hex: "#104934", stock: 17 }
     ],
     stockBySize: { XS: 6, S: 10, M: 12, L: 6, XL: 4 },
+    sizeChartNote: "Garment flat measurements in inches",
+    sizeChart: [
+      { size: "XS", chest: '39"', length: '27.0"', shoulder: '17.8"', sleeve: '24.0"' },
+      { size: "S", chest: '41"', length: '28.0"', shoulder: '18.5"', sleeve: '24.5"' },
+      { size: "M", chest: '43"', length: '29.0"', shoulder: '19.3"', sleeve: '25.2"' },
+      { size: "L", chest: '45"', length: '30.0"', shoulder: '20.0"', sleeve: '25.8"' },
+      { size: "XL", chest: '48"', length: '31.0"', shoulder: '21.0"', sleeve: '26.5"' }
+    ],
     image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
     galleryImages: [
       "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
@@ -270,10 +285,17 @@ var SEED_PRODUCTS = [
     ],
     sizes: ["XS", "S", "M", "L"],
     colors: [
-      { name: "Midnight Noir", hex: "#141414", stock: 16 },
-      { name: "Taupe Stone", hex: "#8F877B", stock: 10 }
+      { name: "Jet Black", hex: "#000000", stock: 16 },
+      { name: "Pure White", hex: "#FFFFFF", stock: 10 }
     ],
     stockBySize: { XS: 6, S: 9, M: 8, L: 5, XL: 0 },
+    sizeChartNote: "Cropped outerwear measurements in inches",
+    sizeChart: [
+      { size: "XS", chest: '38"', length: '21.5"', shoulder: '17.0"', sleeve: '23.0"' },
+      { size: "S", chest: '40"', length: '22.2"', shoulder: '17.8"', sleeve: '23.5"' },
+      { size: "M", chest: '42"', length: '23.0"', shoulder: '18.5"', sleeve: '24.0"' },
+      { size: "L", chest: '44.5"', length: '24.0"', shoulder: '19.3"', sleeve: '24.5"' }
+    ],
     image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
     galleryImages: [
       "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
@@ -310,11 +332,19 @@ var SEED_PRODUCTS = [
     ],
     sizes: ["XS", "S", "M", "L", "XL"],
     colors: [
-      { name: "Washed Slate", hex: "#3D4249", stock: 40 },
-      { name: "Jet Charcoal", hex: "#1C1D20", stock: 22 },
-      { name: "Stone Ash", hex: "#C7C2B8", stock: 15 }
+      { name: "Jet Black", hex: "#000000", stock: 40 },
+      { name: "Forest Emerald", hex: "#104934", stock: 22 },
+      { name: "Pure White", hex: "#FFFFFF", stock: 15 }
     ],
     stockBySize: { XS: 6, S: 18, M: 22, L: 20, XL: 11 },
+    sizeChartNote: "Unisex boxy drop-shoulder measurements in inches",
+    sizeChart: [
+      { size: "XS", chest: '42"', length: '25.5"', shoulder: '20.5"', sleeve: '22.5"' },
+      { size: "S", chest: '44"', length: '26.5"', shoulder: '21.5"', sleeve: '23.0"' },
+      { size: "M", chest: '46"', length: '27.5"', shoulder: '22.5"', sleeve: '23.8"' },
+      { size: "L", chest: '48"', length: '28.5"', shoulder: '23.5"', sleeve: '24.5"' },
+      { size: "XL", chest: '51"', length: '29.5"', shoulder: '24.5"', sleeve: '25.2"' }
+    ],
     image: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
     galleryImages: [
       "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
@@ -351,11 +381,18 @@ var SEED_PRODUCTS = [
     ],
     sizes: ["XS", "S", "M", "L"],
     colors: [
-      { name: "Oatmeal Melange", hex: "#CFC5B4", stock: 24 },
-      { name: "Warm Stone", hex: "#9E9689", stock: 18 },
-      { name: "Forest Emerald", hex: "#104934", stock: 12 }
+      { name: "Optic White", hex: "#FFFFFF", stock: 24 },
+      { name: "Forest Emerald", hex: "#104934", stock: 18 },
+      { name: "Jet Black", hex: "#000000", stock: 12 }
     ],
     stockBySize: { XS: 10, S: 16, M: 18, L: 10, XL: 0 },
+    sizeChartNote: "Knitwear flat measurements in inches (natural stretch)",
+    sizeChart: [
+      { size: "XS", chest: '37"', length: '24.0"', shoulder: '16.5"', sleeve: '23.0"' },
+      { size: "S", chest: '39"', length: '24.8"', shoulder: '17.2"', sleeve: '23.5"' },
+      { size: "M", chest: '41"', length: '25.6"', shoulder: '18.0"', sleeve: '24.0"' },
+      { size: "L", chest: '43.5"', length: '26.5"', shoulder: '18.8"', sleeve: '24.6"' }
+    ],
     image: "/src/assets/images/product_knit_sweater_1796288219661.jpg",
     galleryImages: [
       "/src/assets/images/product_knit_sweater_1796288219661.jpg",
@@ -395,10 +432,18 @@ var SEED_PRODUCTS = [
     sizes: ["XS", "S", "M", "L", "XL"],
     colors: [
       { name: "Forest Emerald", hex: "#104934", stock: 34 },
-      { name: "Obsidian Black", hex: "#141414", stock: 26 },
-      { name: "Chalk Ivory", hex: "#F2EFE9", stock: 19 }
+      { name: "Jet Black", hex: "#000000", stock: 26 },
+      { name: "Pure White", hex: "#FFFFFF", stock: 19 }
     ],
     stockBySize: { XS: 8, S: 16, M: 24, L: 18, XL: 13 },
+    sizeChartNote: "Tailored piqu\xE9 shirt measurements in inches",
+    sizeChart: [
+      { size: "XS", chest: '37"', length: '26.5"', shoulder: '16.8"' },
+      { size: "S", chest: '39"', length: '27.5"', shoulder: '17.5"' },
+      { size: "M", chest: '41"', length: '28.5"', shoulder: '18.3"' },
+      { size: "L", chest: '43.5"', length: '29.5"', shoulder: '19.1"' },
+      { size: "XL", chest: '46"', length: '30.5"', shoulder: '20.0"' }
+    ],
     image: "/src/assets/images/product_polo_emerald_1796288216364.jpg",
     galleryImages: [
       "/src/assets/images/product_polo_emerald_1796288216364.jpg",
@@ -436,9 +481,17 @@ var SEED_PRODUCTS = [
     sizes: ["XS", "S", "M", "L", "XL"],
     colors: [
       { name: "Vintage Indigo", hex: "#284566", stock: 29 },
-      { name: "Washed Graphite", hex: "#3A3E44", stock: 16 }
+      { name: "Jet Black", hex: "#000000", stock: 16 }
     ],
     stockBySize: { XS: 5, S: 11, M: 14, L: 9, XL: 6 },
+    sizeChartNote: "Denim waist & outseam measurements in inches",
+    sizeChart: [
+      { size: "XS", waist: '28"', length: '40.5"' },
+      { size: "S", waist: '30"', length: '41.0"' },
+      { size: "M", waist: '32"', length: '41.5"' },
+      { size: "L", waist: '34"', length: '42.0"' },
+      { size: "XL", waist: '36"', length: '42.5"' }
+    ],
     image: "/src/assets/images/product_denim_cargo_1796288218944.jpg",
     galleryImages: [
       "/src/assets/images/product_denim_cargo_1796288218944.jpg",
@@ -472,9 +525,16 @@ var SEED_PRODUCTS = [
     colors: [
       { name: "Mid Stone Blue", hex: "#4B6B8A", stock: 22 },
       { name: "Deep Indigo", hex: "#1F3047", stock: 18 },
-      { name: "Coal Wash", hex: "#2B2D30", stock: 14 }
+      { name: "Jet Black", hex: "#000000", stock: 14 }
     ],
     stockBySize: { XS: 0, S: 10, M: 16, L: 14, XL: 8 },
+    sizeChartNote: "Denim waist & outseam measurements in inches",
+    sizeChart: [
+      { size: "S", waist: '30"', length: '40.5"' },
+      { size: "M", waist: '32"', length: '41.0"' },
+      { size: "L", waist: '34"', length: '41.5"' },
+      { size: "XL", waist: '36"', length: '42.0"' }
+    ],
     image: "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
     galleryImages: [
       "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
@@ -499,17 +559,24 @@ var SEED_PRODUCTS = [
     collection: "New Denim Drop",
     price: 6990,
     costPrice: 2750,
-    description: "Roomy through the seat and thigh with a clean fall over sneakers or Chelsea boots. Enzyme-washed charcoal finish.",
+    description: "Roomy through the seat and thigh with a clean fall over sneakers or Chelsea boots. Enzyme-washed finish.",
     fabric: "99% Cotton, 1% Comfort Elastane Twill",
     fit: "Relaxed Fit \xB7 Slight Taper",
     modelInfo: "Model height 183cm / Wears Size 32",
     careInstructions: ["Machine wash cold", "Do not bleach"],
     sizes: ["S", "M", "L", "XL"],
     colors: [
-      { name: "Washed Charcoal", hex: "#393C40", stock: 20 },
+      { name: "Jet Black", hex: "#000000", stock: 20 },
       { name: "Raw Indigo", hex: "#233142", stock: 15 }
     ],
     stockBySize: { XS: 0, S: 8, M: 14, L: 12, XL: 6 },
+    sizeChartNote: "Denim waist & outseam measurements in inches",
+    sizeChart: [
+      { size: "S", waist: '30"', length: '41.0"' },
+      { size: "M", waist: '32"', length: '41.5"' },
+      { size: "L", waist: '34"', length: '42.0"' },
+      { size: "XL", waist: '36"', length: '42.5"' }
+    ],
     image: "/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg",
     galleryImages: [
       "/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg",
@@ -542,9 +609,16 @@ var SEED_PRODUCTS = [
     sizes: ["XS", "S", "M", "L"],
     colors: [
       { name: "Ice Vintage Blue", hex: "#7D9AB5", stock: 24 },
-      { name: "Ecru Natural", hex: "#E5E0D5", stock: 12 }
+      { name: "Pure White", hex: "#FFFFFF", stock: 12 }
     ],
     stockBySize: { XS: 7, S: 12, M: 10, L: 7, XL: 0 },
+    sizeChartNote: "High-rise women denim measurements in inches",
+    sizeChart: [
+      { size: "XS", waist: '25"', length: '39.5"' },
+      { size: "S", waist: '27"', length: '40.0"' },
+      { size: "M", waist: '29"', length: '40.5"' },
+      { size: "L", waist: '31"', length: '41.0"' }
+    ],
     image: "/src/assets/images/denim_balloon_vintage_1796292611470.jpg",
     galleryImages: [
       "/src/assets/images/denim_balloon_vintage_1796292611470.jpg",
@@ -577,10 +651,18 @@ var SEED_PRODUCTS = [
     careInstructions: ["Wipe clean with damp cloth", "Store with shoe trees"],
     sizes: ["40", "41", "42", "43", "44"],
     colors: [
-      { name: "Espresso Brown", hex: "#4B2D23", stock: 20 },
-      { name: "Obsidian Black", hex: "#141414", stock: 25 }
+      { name: "Jet Black", hex: "#000000", stock: 25 },
+      { name: "Forest Emerald", hex: "#104934", stock: 12 }
     ],
     stockBySize: { "40": 6, "41": 10, "42": 14, "43": 10, "44": 5 },
+    sizeChartNote: "European footwear insole length (CM)",
+    sizeChart: [
+      { size: "40", footLength: "25.5 cm" },
+      { size: "41", footLength: "26.2 cm" },
+      { size: "42", footLength: "26.9 cm" },
+      { size: "43", footLength: "27.6 cm" },
+      { size: "44", footLength: "28.3 cm" }
+    ],
     image: "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg",
     galleryImages: [
       "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg",
@@ -606,17 +688,26 @@ var SEED_PRODUCTS = [
     collection: "Footwear Capsule",
     price: 9490,
     costPrice: 3900,
-    description: "Court-inspired paneled trainers crafted with tonal suede overlays, perforated vamp, and cupsole rubber traction.",
+    description: "Court-inspired paneled trainers crafted with tonal overlays, perforated vamp, and cupsole rubber traction.",
     fabric: "Nubuck & Smooth Vegan Leather Upper \xB7 Rubber Cupsole",
     fit: "True to size \xB7 Wide toe box comfort",
-    modelInfo: "Includes tonal & cream spare laces",
+    modelInfo: "Includes tonal & white spare laces",
     careInstructions: ["Use suede eraser on overlays", "Air dry only"],
     sizes: ["40", "41", "42", "43", "44"],
     colors: [
-      { name: "Chalk / Olive", hex: "#D8D4C9", stock: 26 },
-      { name: "Triple Black", hex: "#181818", stock: 20 }
+      { name: "Pure White", hex: "#FFFFFF", stock: 26 },
+      { name: "Jet Black", hex: "#000000", stock: 20 },
+      { name: "Forest Emerald", hex: "#104934", stock: 14 }
     ],
     stockBySize: { "40": 8, "41": 12, "42": 14, "43": 8, "44": 4 },
+    sizeChartNote: "European footwear insole length (CM)",
+    sizeChart: [
+      { size: "40", footLength: "25.5 cm" },
+      { size: "41", footLength: "26.2 cm" },
+      { size: "42", footLength: "26.9 cm" },
+      { size: "43", footLength: "27.6 cm" },
+      { size: "44", footLength: "28.3 cm" }
+    ],
     image: "/src/assets/images/footwear_court_sneakers_1796292611873.jpg",
     galleryImages: [
       "/src/assets/images/footwear_court_sneakers_1796292611873.jpg",
@@ -648,10 +739,18 @@ var SEED_PRODUCTS = [
     careInstructions: ["Buff with dry microfiber cloth"],
     sizes: ["40", "41", "42", "43", "44"],
     colors: [
-      { name: "Oxblood Espresso", hex: "#3B231E", stock: 18 },
-      { name: "Jet Black", hex: "#121212", stock: 22 }
+      { name: "Jet Black", hex: "#000000", stock: 22 },
+      { name: "Oxblood Espresso", hex: "#3B231E", stock: 18 }
     ],
     stockBySize: { "40": 5, "41": 9, "42": 12, "43": 9, "44": 5 },
+    sizeChartNote: "European footwear insole length (CM)",
+    sizeChart: [
+      { size: "40", footLength: "25.5 cm" },
+      { size: "41", footLength: "26.2 cm" },
+      { size: "42", footLength: "26.9 cm" },
+      { size: "43", footLength: "27.6 cm" },
+      { size: "44", footLength: "28.3 cm" }
+    ],
     image: "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
     galleryImages: [
       "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
@@ -676,17 +775,25 @@ var SEED_PRODUCTS = [
     collection: "Footwear Capsule",
     price: 9290,
     costPrice: 3750,
-    description: "Heritage moc-toe derby finished in sand brushed suede with waxed tonal laces and cushioned gum-rubber outsole.",
+    description: "Heritage moc-toe derby finished in brushed suede with waxed tonal laces and cushioned gum-rubber outsole.",
     fabric: "Brushed Split Suede Upper \xB7 Natural Gum Sole",
     fit: "Relaxed Everyday Fit",
     modelInfo: "Contrast stitched apron collar",
     careInstructions: ["Spray with suede protector before wear"],
     sizes: ["40", "41", "42", "43", "44"],
     colors: [
-      { name: "Sandstone Tan", hex: "#B99A77", stock: 19 },
-      { name: "Tobacco Brown", hex: "#6E4E34", stock: 15 }
+      { name: "Jet Black", hex: "#000000", stock: 19 },
+      { name: "Forest Emerald", hex: "#104934", stock: 15 }
     ],
     stockBySize: { "40": 4, "41": 8, "42": 11, "43": 7, "44": 4 },
+    sizeChartNote: "European footwear insole length (CM)",
+    sizeChart: [
+      { size: "40", footLength: "25.5 cm" },
+      { size: "41", footLength: "26.2 cm" },
+      { size: "42", footLength: "26.9 cm" },
+      { size: "43", footLength: "27.6 cm" },
+      { size: "44", footLength: "28.3 cm" }
+    ],
     image: "/src/assets/images/footwear_court_sneakers_1796292611873.jpg",
     featured: false,
     active: false,
@@ -713,11 +820,19 @@ var SEED_PRODUCTS = [
     careInstructions: ["Machine wash cold", "Tumble dry low"],
     sizes: ["XS", "S", "M", "L", "XL"],
     colors: [
-      { name: "Chalk White", hex: "#F3F2EE", stock: 42 },
-      { name: "Jet Black", hex: "#141414", stock: 50 },
-      { name: "Forest Pine", hex: "#104934", stock: 30 }
+      { name: "Pure White", hex: "#FFFFFF", stock: 42 },
+      { name: "Jet Black", hex: "#000000", stock: 50 },
+      { name: "Forest Emerald", hex: "#104934", stock: 30 }
     ],
     stockBySize: { XS: 12, S: 25, M: 35, L: 28, XL: 15 },
+    sizeChartNote: "Boxy heavy cotton tee measurements in inches",
+    sizeChart: [
+      { size: "XS", chest: '40"', length: '26.0"', shoulder: '19.0"' },
+      { size: "S", chest: '42"', length: '27.0"', shoulder: '19.8"' },
+      { size: "M", chest: '44"', length: '28.0"', shoulder: '20.5"' },
+      { size: "L", chest: '46.5"', length: '29.0"', shoulder: '21.3"' },
+      { size: "XL", chest: '49"', length: '30.0"', shoulder: '22.0"' }
+    ],
     image: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
     galleryImages: [
       "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
@@ -750,10 +865,18 @@ var SEED_PRODUCTS = [
     careInstructions: ["Cold gentle wash", "Steam press"],
     sizes: ["XS", "S", "M", "L", "XL"],
     colors: [
-      { name: "Warm Stone", hex: "#B4AA99", stock: 28 },
-      { name: "Obsidian Black", hex: "#141414", stock: 32 }
+      { name: "Jet Black", hex: "#000000", stock: 32 },
+      { name: "Pure White", hex: "#FFFFFF", stock: 28 }
     ],
     stockBySize: { XS: 8, S: 14, M: 16, L: 12, XL: 6 },
+    sizeChartNote: "Tailored trouser waist & length in inches",
+    sizeChart: [
+      { size: "XS", waist: '27"', length: '40.0"' },
+      { size: "S", waist: '29"', length: '40.5"' },
+      { size: "M", waist: '31"', length: '41.0"' },
+      { size: "L", waist: '33"', length: '41.5"' },
+      { size: "XL", waist: '35"', length: '42.0"' }
+    ],
     image: "/src/assets/images/product_knit_sweater_1796288219661.jpg",
     galleryImages: [
       "/src/assets/images/product_knit_sweater_1796288219661.jpg",
@@ -785,10 +908,17 @@ var SEED_PRODUCTS = [
     careInstructions: ["Condition periodically with leather balm"],
     sizes: ["S", "M", "L", "XL"],
     colors: [
-      { name: "Matte Black", hex: "#141414", stock: 45 },
+      { name: "Jet Black", hex: "#000000", stock: 45 },
       { name: "Espresso Brown", hex: "#4A3124", stock: 38 }
     ],
     stockBySize: { XS: 0, S: 15, M: 25, L: 20, XL: 12 },
+    sizeChartNote: "Recommended waist fit by belt size (inches)",
+    sizeChart: [
+      { size: "S", waist: '28\u201330"', length: '38.0"' },
+      { size: "M", waist: '31\u201333"', length: '40.0"' },
+      { size: "L", waist: '34\u201336"', length: '42.0"' },
+      { size: "XL", waist: '37\u201339"', length: '44.0"' }
+    ],
     image: "/src/assets/images/product_denim_cargo_1796288218944.jpg",
     galleryImages: [
       "/src/assets/images/product_denim_cargo_1796288218944.jpg",
@@ -820,10 +950,17 @@ var SEED_PRODUCTS = [
     careInstructions: ["Machine wash cold", "Tumble dry low"],
     sizes: ["S", "M", "L", "XL"],
     colors: [
-      { name: "Slate Navy", hex: "#2E3A4B", stock: 24 },
-      { name: "Forest Emerald", hex: "#104934", stock: 18 }
+      { name: "Forest Emerald", hex: "#104934", stock: 18 },
+      { name: "Jet Black", hex: "#000000", stock: 24 }
     ],
     stockBySize: { XS: 0, S: 10, M: 14, L: 12, XL: 6 },
+    sizeChartNote: "Juniors sizing in inches (ages 8\u201314)",
+    sizeChart: [
+      { size: "S", chest: '34"', length: '21.5"', shoulder: '15.0"' },
+      { size: "M", chest: '36"', length: '22.5"', shoulder: '16.0"' },
+      { size: "L", chest: '38"', length: '24.0"', shoulder: '17.0"' },
+      { size: "XL", chest: '40"', length: '25.5"', shoulder: '18.0"' }
+    ],
     image: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
     galleryImages: [
       "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
@@ -866,7 +1003,7 @@ var SEED_DROPSHIPPERS = [
         sizes: ["XS", "S", "M", "L"],
         colors: [
           { name: "Sandstone Khaki", hex: "#C2B39B", stock: 25 },
-          { name: "Obsidian Black", hex: "#141414", stock: 18 }
+          { name: "Jet Black", hex: "#000000", stock: 18 }
         ],
         image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
         stockAvailable: 43
@@ -885,7 +1022,7 @@ var SEED_DROPSHIPPERS = [
         sizes: ["ONE SIZE"],
         colors: [
           { name: "Forest Emerald", hex: "#104934", stock: 50 },
-          { name: "Matte Black", hex: "#141414", stock: 45 }
+          { name: "Jet Black", hex: "#000000", stock: 45 }
         ],
         image: "/src/assets/images/product_polo_emerald_1796288216364.jpg",
         stockAvailable: 95
@@ -918,8 +1055,8 @@ var SEED_DROPSHIPPERS = [
         fit: "Oversized Drop-Shoulder",
         sizes: ["XS", "S", "M", "L", "XL"],
         colors: [
-          { name: "Charcoal Wash", hex: "#383B40", stock: 60 },
-          { name: "Chalk White", hex: "#F3F2EE", stock: 55 }
+          { name: "Jet Black", hex: "#000000", stock: 60 },
+          { name: "Crisp White", hex: "#FFFFFF", stock: 55 }
         ],
         image: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
         stockAvailable: 115
@@ -937,8 +1074,8 @@ var SEED_DROPSHIPPERS = [
         fit: "Relaxed Tailored Fit",
         sizes: ["S", "M", "L", "XL"],
         colors: [
-          { name: "Optic White", hex: "#F4F4F2", stock: 34 },
-          { name: "Obsidian Black", hex: "#141414", stock: 42 }
+          { name: "Crisp White", hex: "#FFFFFF", stock: 34 },
+          { name: "Jet Black", hex: "#000000", stock: 42 }
         ],
         image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
         stockAvailable: 76
@@ -972,7 +1109,7 @@ var SEED_DROPSHIPPERS = [
         sizes: ["S", "M", "L", "XL"],
         colors: [
           { name: "Forest Emerald", hex: "#104934", stock: 45 },
-          { name: "Ivory Cream", hex: "#F0ECE3", stock: 30 }
+          { name: "Crisp White", hex: "#FFFFFF", stock: 30 }
         ],
         image: "/src/assets/images/product_polo_emerald_1796288216364.jpg",
         stockAvailable: 75
@@ -1041,8 +1178,8 @@ var SEED_ORDERS = [
         costPrice: 9400,
         image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
         size: "S",
-        colorName: "Obsidian Black",
-        colorHex: "#111111",
+        colorName: "Jet Black",
+        colorHex: "#000000",
         quantity: 1,
         supplierName: "Spocket EU Atelier"
       }
@@ -1069,6 +1206,30 @@ function buildSeedRecord() {
     newsletterSubscribers: []
   };
 }
+function normalizePersistedProduct(product) {
+  const seedMatch = SEED_PRODUCTS.find((s) => s.id === product.id);
+  const normalizedColors = Array.isArray(product.colors) ? product.colors.map((c) => {
+    const lower = (c.hex || "").toLowerCase();
+    if (["#111111", "#141414", "#252720", "#2b2d30", "#383b40", "#22231f"].includes(lower)) {
+      return { ...c, hex: "#000000" };
+    }
+    if (["#f4f4f2", "#f3f2ee", "#f0ece3", "#f7f5f0"].includes(lower)) {
+      return { ...c, hex: "#FFFFFF" };
+    }
+    return c;
+  }) : [];
+  return {
+    ...product,
+    colors: normalizedColors,
+    sizeChart: Array.isArray(product.sizeChart) && product.sizeChart.length > 0 ? product.sizeChart : seedMatch?.sizeChart,
+    sizeChartNote: product.sizeChartNote || seedMatch?.sizeChartNote
+  };
+}
+function normalizeAccentColor(hex) {
+  if (hex === "#000000" || hex === "#104934") return hex;
+  if (hex === "#111111") return "#000000";
+  return "#104934";
+}
 function readStoreData() {
   const { dbDir, dbFile } = getStoragePaths();
   try {
@@ -1089,13 +1250,15 @@ function readStoreData() {
     }
     const raw = fs.readFileSync(dbFile, "utf8");
     const parsed = JSON.parse(raw);
+    const rawProducts = Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS;
     const record = {
-      products: Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS,
+      products: rawProducts.map(normalizePersistedProduct),
       dropshippers: Array.isArray(parsed.dropshippers) ? parsed.dropshippers : SEED_DROPSHIPPERS,
       orders: Array.isArray(parsed.orders) ? parsed.orders : SEED_ORDERS,
       settings: parsed.settings ? {
         ...DEFAULT_SETTINGS,
         ...parsed.settings,
+        accentColor: normalizeAccentColor(parsed.settings.accentColor),
         sectionImages: {
           ...DEFAULT_SETTINGS.sectionImages,
           ...parsed.settings.sectionImages || {}
@@ -1291,6 +1454,63 @@ function sanitizeHttpUrl(url, fallback = "https://api.supplier-bridge.io/v1/sync
   } catch {
     return fallback;
   }
+}
+function sanitizeSizeChart(raw) {
+  if (!Array.isArray(raw)) return void 0;
+  const cleaned = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const obj = entry;
+    const size = typeof obj.size === "string" ? obj.size.trim().slice(0, 24) : "";
+    if (!size) continue;
+    const cleanField = (val) => {
+      if (typeof val !== "string") return void 0;
+      const trimmed = val.trim().slice(0, 32);
+      return trimmed ? trimmed : void 0;
+    };
+    cleaned.push({
+      size,
+      chest: cleanField(obj.chest),
+      length: cleanField(obj.length),
+      shoulder: cleanField(obj.shoulder),
+      waist: cleanField(obj.waist),
+      sleeve: cleanField(obj.sleeve),
+      footLength: cleanField(obj.footLength)
+    });
+  }
+  return cleaned;
+}
+function sanitizeColors(raw) {
+  if (!Array.isArray(raw)) return void 0;
+  const cleaned = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const obj = entry;
+    const name = typeof obj.name === "string" ? obj.name.trim().slice(0, 48) : "";
+    const hexRaw = typeof obj.hex === "string" ? obj.hex.trim() : "#000000";
+    const hex = /^#[0-9a-fA-F]{3,8}$/.test(hexRaw) ? hexRaw : "#000000";
+    const stock = Math.max(0, Math.floor(Number(obj.stock ?? 0) || 0));
+    if (name) {
+      cleaned.push({ name, hex, stock });
+    }
+  }
+  return cleaned.length > 0 ? cleaned : void 0;
+}
+function sanitizeCareInstructions(raw) {
+  if (!Array.isArray(raw)) return void 0;
+  const cleaned = raw.map((item) => typeof item === "string" ? item.trim().slice(0, 120) : "").filter(Boolean);
+  return cleaned.length > 0 ? cleaned : void 0;
+}
+function sanitizeSizesAndStock(rawSizes, rawStockBySize, fallbackSizes, fallbackStock) {
+  const sizesSource = Array.isArray(rawSizes) ? rawSizes.map((s) => typeof s === "string" ? s.trim().toUpperCase().slice(0, 16) : "").filter(Boolean) : [];
+  const uniqueSizes = Array.from(new Set(sizesSource.length > 0 ? sizesSource : fallbackSizes));
+  const incomingStock = rawStockBySize && typeof rawStockBySize === "object" ? rawStockBySize : {};
+  const stockBySize = {};
+  for (const size of uniqueSizes) {
+    const rawVal = incomingStock[size] ?? fallbackStock[size] ?? 15;
+    stockBySize[size] = Math.max(0, Math.floor(Number(rawVal) || 0));
+  }
+  return { sizes: uniqueSizes, stockBySize };
 }
 function extractBearer(req) {
   const header = req.headers.authorization;
@@ -1577,19 +1797,29 @@ function createApiApp() {
     }
     const id = `prod_${Date.now()}`;
     const slug = body.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const sizes = Array.isArray(body.sizes) && body.sizes.length > 0 ? body.sizes : ["XS", "S", "M", "L", "XL"];
-    const defaultStock = {};
-    for (const s of sizes) {
-      defaultStock[s] = Math.max(0, Math.floor(Number(body.stockBySize?.[s] ?? 15) || 0));
-    }
+    const { sizes, stockBySize } = sanitizeSizesAndStock(
+      body.sizes,
+      body.stockBySize,
+      ["XS", "S", "M", "L", "XL"],
+      {}
+    );
     const safeMainImage = sanitizeImageUrl(body.image) || "/src/assets/images/product_polo_emerald_1796288216364.jpg";
     const safeGallery = Array.isArray(body.galleryImages) ? body.galleryImages.map((u) => sanitizeImageUrl(u)).filter((u) => Boolean(u)) : void 0;
+    const safeColors = sanitizeColors(body.colors) || [
+      { name: "Jet Black", hex: "#000000", stock: 25 },
+      { name: "Forest Emerald", hex: "#104934", stock: 20 }
+    ];
+    const safeCare = sanitizeCareInstructions(body.careInstructions) || [
+      "Machine wash cold gentle cycle",
+      "Dry flat away from direct heat"
+    ];
+    const safeSizeChart = sanitizeSizeChart(body.sizeChart);
     const newProduct = {
       id,
       slug: `${slug}-${id.slice(-4)}`,
       sku: body.sku?.trim() || `AVR-${Math.floor(1e3 + Math.random() * 9e3)}`,
       title: body.title.trim(),
-      subtitle: body.subtitle?.trim() || "RELAXED FIT | MEN",
+      subtitle: body.subtitle?.trim() || `CONTEMPORARY FIT | ${body.gender || "MEN"}`,
       category: body.category || "New Arrivals",
       subCategory: body.subCategory || "Outerwear",
       gender: body.gender || "MEN",
@@ -1601,13 +1831,12 @@ function createApiApp() {
       fabric: body.fabric?.trim() || "100% Combed Cotton",
       fit: body.fit?.trim() || "Tailored Contemporary Fit",
       modelInfo: body.modelInfo?.trim() || "Model is 183cm wearing size M",
-      careInstructions: Array.isArray(body.careInstructions) && body.careInstructions.length > 0 ? body.careInstructions : ["Machine wash cold gentle cycle", "Dry flat away from direct heat"],
+      careInstructions: safeCare,
       sizes,
-      colors: Array.isArray(body.colors) && body.colors.length > 0 ? body.colors : [
-        { name: "Obsidian Black", hex: "#252720", stock: 25 },
-        { name: "Champagne Stone", hex: "#A58B65", stock: 20 }
-      ],
-      stockBySize: defaultStock,
+      colors: safeColors,
+      stockBySize,
+      sizeChart: safeSizeChart && safeSizeChart.length > 0 ? safeSizeChart : void 0,
+      sizeChartNote: body.sizeChartNote?.trim() || void 0,
       image: safeMainImage,
       galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : void 0,
       badgeText: body.badgeText?.trim() || void 0,
@@ -1615,7 +1844,7 @@ function createApiApp() {
       active: body.active ?? true,
       dropshipperId: body.dropshipperId,
       supplierName: body.supplierName?.trim() || "AVOR Atelier Direct",
-      supplierSku: body.supplierSku,
+      supplierSku: body.supplierSku?.trim() || void 0,
       createdAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     data.products.unshift(newProduct);
@@ -1633,9 +1862,35 @@ function createApiApp() {
     const current = data.products[index];
     const safeImage = patch.image !== void 0 ? sanitizeImageUrl(patch.image) || current.image : current.image;
     const safeGallery = patch.galleryImages !== void 0 ? Array.isArray(patch.galleryImages) ? patch.galleryImages.map((u) => sanitizeImageUrl(u)).filter((u) => Boolean(u)) : current.galleryImages : current.galleryImages;
+    const { sizes, stockBySize } = patch.sizes !== void 0 || patch.stockBySize !== void 0 ? sanitizeSizesAndStock(
+      patch.sizes ?? current.sizes,
+      patch.stockBySize ?? current.stockBySize,
+      current.sizes,
+      current.stockBySize
+    ) : { sizes: current.sizes, stockBySize: current.stockBySize };
+    const safeColors = patch.colors !== void 0 ? sanitizeColors(patch.colors) || current.colors : current.colors;
+    const safeCare = patch.careInstructions !== void 0 ? sanitizeCareInstructions(patch.careInstructions) || current.careInstructions : current.careInstructions;
+    const safeSizeChart = patch.sizeChart !== void 0 ? sanitizeSizeChart(patch.sizeChart) : current.sizeChart;
     const updated = {
       ...current,
       ...patch,
+      title: patch.title !== void 0 ? patch.title.trim() || current.title : current.title,
+      subtitle: patch.subtitle !== void 0 ? patch.subtitle.trim() : current.subtitle,
+      sku: patch.sku !== void 0 ? patch.sku.trim() || current.sku : current.sku,
+      collection: patch.collection !== void 0 ? patch.collection.trim() : current.collection,
+      description: patch.description !== void 0 ? patch.description.trim() : current.description,
+      fabric: patch.fabric !== void 0 ? patch.fabric.trim() : current.fabric,
+      fit: patch.fit !== void 0 ? patch.fit.trim() : current.fit,
+      modelInfo: patch.modelInfo !== void 0 ? patch.modelInfo.trim() : current.modelInfo,
+      supplierName: patch.supplierName !== void 0 ? patch.supplierName.trim() : current.supplierName,
+      supplierSku: patch.supplierSku !== void 0 ? patch.supplierSku.trim() || void 0 : current.supplierSku,
+      badgeText: patch.badgeText !== void 0 ? patch.badgeText.trim() || void 0 : current.badgeText,
+      sizes,
+      stockBySize,
+      colors: safeColors,
+      careInstructions: safeCare,
+      sizeChart: safeSizeChart && safeSizeChart.length > 0 ? safeSizeChart : void 0,
+      sizeChartNote: patch.sizeChartNote !== void 0 ? patch.sizeChartNote.trim() || void 0 : current.sizeChartNote,
       image: safeImage,
       galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : void 0,
       price: patch.price !== void 0 ? Number(patch.price) : current.price,
@@ -1716,8 +1971,8 @@ function createApiApp() {
           fit: "Relaxed Contemporary Fit",
           sizes: ["S", "M", "L", "XL"],
           colors: [
-            { name: "Obsidian Black", hex: "#252720", stock: 30 },
-            { name: "Champagne Stone", hex: "#A58B65", stock: 22 }
+            { name: "Jet Black", hex: "#000000", stock: 30 },
+            { name: "Forest Emerald", hex: "#104934", stock: 22 }
           ],
           image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
           stockAvailable: 52
@@ -1778,6 +2033,12 @@ function createApiApp() {
       sizes: item.sizes,
       colors: item.colors,
       stockBySize,
+      sizeChartNote: "Standard studio measurements in inches",
+      sizeChart: item.sizes.map((s) => ({
+        size: s,
+        chest: s === "XS" ? '38"' : s === "S" ? '40"' : s === "M" ? '42"' : s === "L" ? '44"' : '46"',
+        length: s === "XS" ? '26.5"' : s === "S" ? '27.5"' : s === "M" ? '28.5"' : s === "L" ? '29.5"' : '30.5"'
+      })),
       image: item.image,
       badgeText: "New Import",
       featured: true,

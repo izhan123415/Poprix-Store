@@ -9,8 +9,8 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: #252720;
-    background-color: #F7F5F0;
+    color: #000000;
+    background-color: #FFFFFF;
     scroll-behavior: smooth;
   }
 
