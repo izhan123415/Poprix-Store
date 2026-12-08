@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, ShoppingBag } from 'lucide-react';
+import { Bookmark, Check, Plus, X } from 'lucide-react';
 import type { CountryCode, Product, ProductColor, StoreSettings } from '../types/store';
 import { formatDisplayPrice } from '../utils/commerce';
 import { StudioProductMedia } from './StudioProductMedia';
@@ -21,6 +21,16 @@ interface ProductCardProps {
   ) => void;
 }
 
+function formatEditorialTitle(raw: string): string {
+  if (!raw) return '';
+  if (raw !== raw.toUpperCase()) return raw;
+  return raw
+    .toLowerCase()
+    .split(/\s+/)
+    .map((word) => (word.length > 0 ? word[0].toUpperCase() + word.slice(1) : word))
+    .join(' ');
+}
+
 export function ProductCard({
   product,
   settings,
@@ -35,10 +45,8 @@ export function ProductCard({
   const [selectedColor, setSelectedColor] = useState<ProductColor>(
     product.colors[0] || { name: 'Jet Black', hex: '#000000', stock: 10 }
   );
-
-  const availableSizes = product.sizes.filter((s) => (product.stockBySize[s] ?? 0) > 0);
-  const defaultSize = availableSizes[0] || product.sizes[0] || 'M';
-  const [quickSize, setQuickSize] = useState<string>(defaultSize);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [justAddedSize, setJustAddedSize] = useState<string | null>(null);
 
   const hasDiscount =
     Boolean(product.compareAtPrice) && (product.compareAtPrice ?? 0) > product.price;
@@ -50,18 +58,34 @@ export function ProductCard({
 
   const hoverImage =
     product.galleryImages?.find((img) => img && img !== product.image) || null;
-  const topLabel =
+  const statusNote =
     labelOverride ||
     (hasDiscount
-      ? `-${discountPct}%`
-      : product.badgeText || (product.category === 'New Arrivals' ? 'New' : ''));
+      ? `SAVE ${discountPct}%`
+      : product.badgeText || (product.category === 'New Arrivals' ? 'NEW ARRIVAL' : ''));
+
+  const colourCount = Math.max(1, product.colors.length);
+
+  const handleQuickSizePick = (size: string) => {
+    onAddToCart(product, size, selectedColor, 1);
+    setJustAddedSize(size);
+    window.setTimeout(() => {
+      setJustAddedSize(null);
+      setQuickAddOpen(false);
+    }, 650);
+  };
 
   return (
-    <article className="group flex flex-col">
-      {/* Unframed Lacoste / Breakout Portrait Frame */}
+    <article
+      className="group flex flex-col"
+      onMouseLeave={() => {
+        if (!justAddedSize) setQuickAddOpen(false);
+      }}
+    >
+      {/* Full-Bleed Borderless Represent Studio Image Frame */}
       <div
-        className={`relative aspect-[3/4] overflow-hidden transition-transform duration-300 ${
-          dark ? 'bg-black' : 'bg-white shadow-[0_2px_18px_rgba(0,0,0,0.04)]'
+        className={`relative aspect-[3/4] overflow-hidden ${
+          dark ? 'bg-black' : 'bg-white'
         }`}
       >
         <button
@@ -75,7 +99,7 @@ export function ProductCard({
             alt={product.title}
             tintHex={selectedColor.hex}
             dark={dark}
-            className="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            className="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
           />
           {hoverImage && (
             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-out pointer-events-none">
@@ -83,28 +107,13 @@ export function ProductCard({
                 src={hoverImage}
                 alt={`${product.title} alternate view`}
                 dark={dark}
-                className="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                className="transition-transform duration-700 ease-out group-hover:scale-[1.03]"
               />
             </div>
           )}
         </button>
 
-        {/* Minimal Tag */}
-        {topLabel && (
-          <div
-            className={`absolute top-3 left-3 px-2.5 py-1 text-[10px] font-semibold tracking-[0.14em] uppercase ${
-              hasDiscount
-                ? 'bg-[#104934] text-white'
-                : dark
-                ? 'bg-black/90 text-white'
-                : 'bg-white/95 text-black'
-            }`}
-          >
-            {topLabel}
-          </div>
-        )}
-
-        {/* Borderless Wishlist Button */}
+        {/* Floating Minimal Top-Right Bookmark Icon (Unboxed, Zero Heavy Container) */}
         {onToggleWishlist && (
           <button
             type="button"
@@ -114,99 +123,129 @@ export function ProductCard({
             }}
             aria-label={
               wishlisted
-                ? `Remove ${product.title} from favorites`
-                : `Save ${product.title} to favorites`
+                ? `Remove ${product.title} from saved items`
+                : `Bookmark ${product.title}`
             }
-            className={`absolute top-3 right-3 w-8 h-8 flex items-center justify-center transition-colors cursor-pointer ${
+            className={`absolute top-2.5 right-2.5 w-7 h-7 flex items-center justify-center transition-colors cursor-pointer ${
               wishlisted
-                ? 'bg-[#104934] text-white'
+                ? 'text-[#104934]'
                 : dark
-                ? 'bg-black/80 text-white hover:bg-[#104934]'
-                : 'bg-white/90 text-black hover:bg-black hover:text-white'
+                ? 'text-white/85 hover:text-white'
+                : 'text-black/80 hover:text-black'
             }`}
           >
-            <Heart
-              className={`w-3.5 h-3.5 ${wishlisted ? 'fill-white' : ''}`}
-              strokeWidth={1.65}
+            <Bookmark
+              className={`w-[15px] h-[15px] ${wishlisted ? 'fill-[#104934]' : ''}`}
+              strokeWidth={1.45}
             />
           </button>
         )}
 
-        {/* Borderless Quick-Add Drawer Overlay */}
-        <div className="absolute inset-x-3 bottom-3 bg-white/95 backdrop-blur-md p-2.5 opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 focus-within:opacity-100 focus-within:translate-y-0 transition-all duration-300 shadow-[0_14px_34px_rgba(0,0,0,0.16)]">
-          <div className="flex items-center justify-between gap-1 mb-2 overflow-x-auto">
-            {product.sizes.slice(0, 5).map((sz) => {
-              const inStock = (product.stockBySize[sz] ?? 0) > 0;
-              const active = quickSize === sz;
-              return (
-                <button
-                  key={sz}
-                  type="button"
-                  disabled={!inStock}
-                  onClick={() => setQuickSize(sz)}
-                  className={`flex-1 py-1 text-[10px] font-semibold transition-colors ${
-                    !inStock
-                      ? 'text-black/30 line-through cursor-not-allowed'
-                      : active
-                      ? 'bg-black text-white cursor-pointer'
-                      : 'text-black hover:bg-[#104934]/10 cursor-pointer'
-                  }`}
-                >
-                  {sz}
-                </button>
-              );
-            })}
-          </div>
+        {/* Floating Minimal Bottom-Right '+' Trigger (Unboxed, Identical to Represent) */}
+        {!quickAddOpen && (
           <button
             type="button"
-            onClick={() => onAddToCart(product, quickSize, selectedColor, 1)}
-            className="w-full py-2.5 bg-black text-white text-[10px] font-semibold tracking-[0.16em] uppercase hover:bg-[#104934] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              setQuickAddOpen(true);
+            }}
+            aria-label={`Quick add ${product.title}`}
+            className={`absolute bottom-2.5 right-2.5 w-7 h-7 flex items-center justify-center transition-transform duration-200 hover:scale-110 cursor-pointer ${
+              dark ? 'text-white/90 hover:text-white' : 'text-black/80 hover:text-black'
+            }`}
           >
-            <ShoppingBag className="w-3 h-3" strokeWidth={1.75} />
-            <span>Quick Add</span>
+            <Plus className="w-[16px] h-[16px]" strokeWidth={1.5} />
           </button>
-        </div>
+        )}
+
+        {/* Frosted Liquid-Glass Size Picker Bar */}
+        {quickAddOpen && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-x-2 bottom-2 bg-white/78 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/70 p-2 shadow-[0_14px_34px_rgba(0,0,0,0.16)] transition-all duration-200"
+          >
+            <div className="flex items-center justify-between mb-1.5 px-0.5">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black">
+                {justAddedSize ? `Added Size ${justAddedSize}` : 'Quick Add Size'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQuickAddOpen(false)}
+                aria-label="Close quick add"
+                className="text-black/60 hover:text-black cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="flex items-center gap-1 overflow-x-auto">
+              {product.sizes.slice(0, 6).map((sz) => {
+                const inStock = (product.stockBySize[sz] ?? 0) > 0;
+                const added = justAddedSize === sz;
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    disabled={!inStock}
+                    onClick={() => handleQuickSizePick(sz)}
+                    className={`flex-1 min-w-[30px] py-1.5 text-[10px] font-semibold tracking-wider transition-colors ${
+                      !inStock
+                        ? 'text-black/30 line-through cursor-not-allowed'
+                        : added
+                        ? 'bg-[#104934] text-white cursor-pointer'
+                        : 'bg-white/85 text-black hover:bg-black hover:text-white cursor-pointer'
+                    }`}
+                  >
+                    {added ? <Check className="w-3 h-3 mx-auto" /> : sz}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Authentic Flagship Product Info */}
-      <div className="pt-3.5 flex flex-col flex-1">
-        <button
-          type="button"
-          onClick={() => onSelectProduct(product)}
-          className={`text-left text-[13px] font-medium tracking-wide hover:text-[#104934] transition-colors line-clamp-1 cursor-pointer ${
-            dark ? 'text-white' : 'text-black'
-          }`}
-        >
-          {product.title}
-        </button>
+      {/* Tight Represent-Grade Typography Below Studio Image */}
+      <div className="px-2.5 sm:px-3 pt-2.5 pb-3 flex flex-col flex-1">
+        {/* Row 1: Compact Title Left + Price Right */}
+        <div className="flex items-baseline justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => onSelectProduct(product)}
+            className={`text-left text-[11px] sm:text-[12px] font-semibold tracking-[-0.01em] leading-snug hover:text-[#104934] transition-colors truncate cursor-pointer ${
+              dark ? 'text-white' : 'text-black'
+            }`}
+          >
+            {formatEditorialTitle(product.title)}
+          </button>
 
-        <div className="flex items-center justify-between gap-2 mt-1">
-          <div className="flex items-baseline gap-2 tabular-nums">
-            <span className={`text-[13px] font-semibold ${dark ? 'text-white' : 'text-black'}`}>
+          <div className="flex items-baseline gap-1.5 tabular-nums shrink-0">
+            <span
+              className={`text-[11px] sm:text-[12px] font-medium ${
+                dark ? 'text-white' : 'text-black'
+              }`}
+            >
               {formatDisplayPrice(product.price, settings.currencyCode, countryCode)}
             </span>
             {hasDiscount && (
               <span
-                className={`text-xs line-through ${
-                  dark ? 'text-white/45' : 'text-black/45'
+                className={`text-[10px] line-through ${
+                  dark ? 'text-white/40' : 'text-black/40'
                 }`}
               >
                 {formatDisplayPrice(product.compareAtPrice!, settings.currencyCode, countryCode)}
               </span>
             )}
           </div>
-          <span
-            className={`text-[10px] uppercase tracking-wider shrink-0 ${
-              dark ? 'text-white/60' : 'text-black/55'
-            }`}
-          >
-            {product.subCategory || product.category}
-          </span>
         </div>
 
-        {/* Clean Color Swatches */}
-        <div className="flex items-center gap-2 mt-2.5" aria-label="Color options">
-          <div className="flex items-center gap-2">
+        {/* Row 2: Active Color Name */}
+        <p className={`text-[11px] mt-0.5 truncate ${dark ? 'text-white/60' : 'text-black/55'}`}>
+          {selectedColor.name}
+        </p>
+
+        {/* Row 3: Tiny Circular Swatch Dots + X Colours */}
+        <div className="flex items-center gap-1.5 mt-1.5" aria-label="Color options">
+          <div className="flex items-center gap-1.5">
             {product.colors.slice(0, 4).map((color) => {
               const active = selectedColor.name === color.name;
               return (
@@ -216,22 +255,33 @@ export function ProductCard({
                   title={color.name}
                   aria-label={`Select color ${color.name}`}
                   onClick={() => setSelectedColor(color)}
-                  className={`w-3 h-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.22)] transition-all cursor-pointer ${
+                  className={`w-2.5 h-2.5 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.24)] transition-all cursor-pointer ${
                     active
                       ? dark
                         ? 'ring-1 ring-offset-2 ring-offset-black ring-[#104934]'
-                        : 'ring-1 ring-offset-2 ring-offset-white ring-black'
-                      : 'opacity-85 hover:opacity-100'
+                        : 'ring-1 ring-offset-1 ring-offset-white ring-black'
+                      : 'opacity-80 hover:opacity-100'
                   }`}
                   style={{ backgroundColor: color.hex }}
                 />
               );
             })}
           </div>
-          <span className={`text-[11px] truncate ${dark ? 'text-white/65' : 'text-black/60'}`}>
-            {selectedColor.name}
+          <span className={`text-[10.5px] ${dark ? 'text-white/65' : 'text-black/60'}`}>
+            {colourCount} {colourCount === 1 ? 'Colour' : 'Colours'}
           </span>
         </div>
+
+        {/* Row 4: Quiet Inline Status (e.g. COMING SOON / NEW ARRIVAL) */}
+        {statusNote && (
+          <p
+            className={`mt-1 text-[9.5px] font-medium uppercase tracking-[0.08em] ${
+              hasDiscount ? 'text-[#104934]' : dark ? 'text-white/55' : 'text-black/50'
+            }`}
+          >
+            {statusNote}
+          </p>
+        )}
       </div>
     </article>
   );

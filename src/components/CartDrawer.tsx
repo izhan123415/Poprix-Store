@@ -61,7 +61,7 @@ export function CartDrawer({
       className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs"
     >
       <div className="flex-1" onClick={onClose} />
-      <div className="w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
+      <div className="w-full max-w-md bg-white/88 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/82 h-full flex flex-col shadow-[0_28px_80px_rgba(0,0,0,0.28)]">
         <div className="px-6 py-4 bg-black text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="w-4 h-4 text-[#104934]" strokeWidth={1.75} />

@@ -1973,5 +1973,6 @@
       "newsletter": true
     }
   },
-  "newsletterSubscribers": []
+  "newsletterSubscribers": [],
+  "ownerSessionVersion": 5
 }

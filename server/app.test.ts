@@ -7,6 +7,7 @@ import {
   hashPasscode,
   sanitizeImageUrl,
   signOwnerToken,
+  validatePasscodeStrength,
   verifyOwnerToken,
   verifyPasscodeHash,
 } from './app';
@@ -287,4 +288,78 @@ test('POST and PATCH /api/products persist custom sizeChart, careInstructions, c
     else process.env.OWNER_PASSCODE = prevPass;
   }
 });
+
+test('validatePasscodeStrength enforces strong passcodes and rejects short or common ones', () => {
+  assert.ok(validatePasscodeStrength('short'));
+  assert.ok(validatePasscodeStrength('poprix123'));
+  assert.ok(validatePasscodeStrength('alllowercaseletters'));
+  assert.ok(validatePasscodeStrength('OnlyLettersNoMix'));
+  assert.equal(validatePasscodeStrength('AvorAtelier#2026'), null);
+});
+
+test('Public /api/store strips ownerEmail and costPrice, and brute-force + logout revocation protect Owner Studio', async () => {
+  const prevPass = process.env.OWNER_PASSCODE;
+  process.env.OWNER_PASSCODE = 'AvorStrong#2026!';
+
+  const app = createApiApp();
+  const srv = http.createServer(app);
+  await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const port = (srv.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    // Public catalog hides sensitive ownerEmail and costPrice
+    const pubRes = await fetch(`${baseUrl}/api/store`);
+    assert.equal(pubRes.status, 200);
+    const pubJson = (await pubRes.json()) as {
+      settings: { ownerEmail: string };
+      products: Array<{ costPrice: number }>;
+    };
+    assert.equal(pubJson.settings.ownerEmail, '');
+    assert.ok(pubJson.products.every((p) => p.costPrice === 0));
+
+    // Sign in from a fresh forwarded IP, then revoke via /api/owner/logout
+    const loginRes = await fetch(`${baseUrl}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.10' },
+      body: JSON.stringify({ passcode: 'AvorStrong#2026!' }),
+    });
+    assert.equal(loginRes.status, 200);
+    const { token } = (await loginRes.json()) as { token: string };
+
+    const logoutRes = await fetch(`${baseUrl}/api/owner/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(logoutRes.status, 200);
+
+    const revokedStoreRes = await fetch(`${baseUrl}/api/owner/store`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(revokedStoreRes.status, 401);
+
+    // 5 failed attempts from another IP trigger HTTP 429 lockout + Retry-After header
+    for (let i = 0; i < 4; i++) {
+      const failRes = await fetch(`${baseUrl}/api/owner/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.99' },
+        body: JSON.stringify({ passcode: `bad-guess-${i}` }),
+      });
+      assert.equal(failRes.status, 401);
+    }
+    const lockoutRes = await fetch(`${baseUrl}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.99' },
+      body: JSON.stringify({ passcode: 'bad-guess-5' }),
+    });
+    assert.equal(lockoutRes.status, 429);
+    assert.ok(Number(lockoutRes.headers.get('retry-after')) > 0);
+  } finally {
+    await new Promise<void>((resolve) => srv.close(() => resolve()));
+    if (prevPass === undefined) delete process.env.OWNER_PASSCODE;
+    else process.env.OWNER_PASSCODE = prevPass;
+  }
+});
+
 

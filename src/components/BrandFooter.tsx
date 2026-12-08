@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Globe, Instagram, Mail, ShoppingBag, X } from 'lucide-react';
+import gsap from 'gsap';
+import { revealOnScroll } from '../utils/gsapAnimations';
 import type {
   CountryCode,
   ProductSubCategory,
@@ -40,6 +42,15 @@ export function BrandFooter({
     type: 'idle' | 'success' | 'error';
     message: string;
   }>({ type: 'idle', message: '' });
+  const footerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!footerRef.current) return;
+    const ctx = gsap.context(() => {
+      revealOnScroll('.avor-footer-col', footerRef.current, { y: 20, stagger: 0.08, start: 'top 90%' });
+    }, footerRef);
+    return () => ctx.revert();
+  }, []);
 
   const supportAddress = settings.supportEmail || settings.ownerEmail || 'concierge@avor.store';
 
@@ -132,10 +143,10 @@ export function BrandFooter({
   const activeContent = activeTopic ? topicDetails[activeTopic] : null;
 
   return (
-    <footer className="bg-black text-white relative overflow-hidden">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 pt-20 pb-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
+    <footer ref={footerRef} className="bg-black text-white relative overflow-hidden">
+      <div className="w-full px-4 sm:px-6 lg:px-8 pt-18 pb-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
         {/* Brand Summary & Socials */}
-        <div className="lg:col-span-4 space-y-5">
+        <div className="avor-footer-col lg:col-span-4 space-y-5">
           <div className="flex items-center">
             <img
               src="/assets/aistudio/Avore_f9baab46.png"
@@ -172,7 +183,7 @@ export function BrandFooter({
         </div>
 
         {/* House & Client Care */}
-        <div className="lg:col-span-2 space-y-2.5 text-xs">
+        <div className="avor-footer-col lg:col-span-2 space-y-2.5 text-xs">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#104934] mb-3.5">
             The House
           </p>
@@ -207,7 +218,7 @@ export function BrandFooter({
         </div>
 
         {/* Policies & Legal */}
-        <div className="lg:col-span-2 space-y-2.5 text-xs">
+        <div className="avor-footer-col lg:col-span-2 space-y-2.5 text-xs">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#104934] mb-3.5">
             Client Policies
           </p>
@@ -235,7 +246,7 @@ export function BrandFooter({
         </div>
 
         {/* Footer Newsletter */}
-        <div className="lg:col-span-4 space-y-3 text-xs">
+        <div className="avor-footer-col lg:col-span-4 space-y-3 text-xs">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#104934]">
             Newsletter
           </p>
@@ -271,9 +282,9 @@ export function BrandFooter({
         </div>
       </div>
 
-      {/* Jet Black Bottom Bar */}
-      <div className="border-t border-white/10 bg-black">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-6 flex flex-wrap items-center justify-between gap-4 text-[11px] text-white/65">
+      {/* Jet Black Bottom Bar (Zero Borders) */}
+      <div className="bg-black shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-[11px] text-white/65">
           <p>&copy; {new Date().getFullYear()} {settings.storeName || 'AVOR'}. All Rights Reserved.</p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -313,8 +324,8 @@ export function BrandFooter({
           aria-label={activeContent.title}
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-white text-black max-w-lg w-full p-6 sm:p-8 shadow-2xl">
-            <div className="flex items-start justify-between gap-4 pb-4 mb-5 border-b border-black/10">
+          <div className="bg-white/88 backdrop-blur-2xl text-black max-w-lg w-full p-7 sm:p-9 shadow-[0_32px_90px_rgba(0,0,0,0.35)]">
+            <div className="flex items-start justify-between gap-4 pb-4 mb-5">
               <div>
                 <h3
                   className="text-2xl font-medium text-black"

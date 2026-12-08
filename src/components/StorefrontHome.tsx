@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from 'lucide-react';
+import gsap from 'gsap';
+import { ensureGsapRegistered, prefersReducedMotion, revealOnScroll } from '../utils/gsapAnimations';
 import type {
   CountryCode,
   Product,
@@ -106,6 +108,16 @@ export function StorefrontHome({
     message: string;
   }>({ type: 'idle', message: '' });
 
+  const mainRef = useRef<HTMLElement | null>(null);
+  const heroContentRef = useRef<HTMLDivElement | null>(null);
+  const heroImageRef = useRef<HTMLImageElement | null>(null);
+  const catSectionRef = useRef<HTMLElement | null>(null);
+  const newArrivalsRef = useRef<HTMLElement | null>(null);
+  const campaignSplitRef = useRef<HTMLElement | null>(null);
+  const bestSellersRef = useRef<HTMLElement | null>(null);
+  const duoSectionRef = useRef<HTMLElement | null>(null);
+  const newsletterRef = useRef<HTMLElement | null>(null);
+
   const slides =
     settings.heroSlides && settings.heroSlides.length > 0
       ? settings.heroSlides
@@ -172,6 +184,80 @@ export function StorefrontHome({
     return (matched.length > 0 ? matched : active).slice(0, 4);
   }, [products, bestSellerTab, newArrivalsProducts]);
 
+  useEffect(() => {
+    if (isFilteredCatalog || prefersReducedMotion() || !mainRef.current) return;
+    ensureGsapRegistered();
+
+    const ctx = gsap.context(() => {
+      if (heroImageRef.current) {
+        gsap.fromTo(
+          heroImageRef.current,
+          { scale: 1.07 },
+          { scale: 1, duration: 1.45, ease: 'power3.out', clearProps: 'transform' }
+        );
+      }
+      if (heroContentRef.current) {
+        gsap.fromTo(
+          heroContentRef.current.children,
+          { opacity: 0, y: 24 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.78,
+            stagger: 0.09,
+            delay: 0.15,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          }
+        );
+      }
+
+      if (catSectionRef.current) {
+        revealOnScroll('.avor-cat-tile', catSectionRef.current, {
+          y: 26,
+          stagger: 0.06,
+          start: 'top 86%',
+        });
+      }
+      if (newArrivalsRef.current) {
+        revealOnScroll('.avor-new-card', newArrivalsRef.current, {
+          y: 28,
+          stagger: 0.07,
+          start: 'top 85%',
+        });
+      }
+      if (campaignSplitRef.current) {
+        revealOnScroll('.avor-campaign-reveal', campaignSplitRef.current, {
+          y: 28,
+          stagger: 0.1,
+          start: 'top 82%',
+        });
+      }
+      if (bestSellersRef.current) {
+        revealOnScroll('.avor-best-card', bestSellersRef.current, {
+          y: 28,
+          stagger: 0.07,
+          start: 'top 85%',
+        });
+      }
+      if (duoSectionRef.current) {
+        revealOnScroll('.avor-duo-item', duoSectionRef.current, {
+          y: 28,
+          stagger: 0.1,
+          start: 'top 84%',
+        });
+      }
+      if (newsletterRef.current) {
+        revealOnScroll('.avor-newsletter-inner', newsletterRef.current, {
+          y: 24,
+          start: 'top 88%',
+        });
+      }
+    }, mainRef);
+
+    return () => ctx.revert();
+  }, [isFilteredCatalog]);
+
   const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateNewsletterEmail(newsletterEmail)) {
@@ -212,10 +298,10 @@ export function StorefrontHome({
   const vis = settings.sectionVisibility;
 
   return (
-    <main className="bg-white text-black">
+    <main ref={mainRef} className="bg-white text-black">
       {isFilteredCatalog ? (
-        <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 sm:py-16 min-h-[70vh]">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-6 mb-10">
+        <section className="w-full py-10 sm:py-14 min-h-[70vh]">
+          <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4 pb-6 mb-6">
             <div>
               <button
                 type="button"
@@ -247,7 +333,7 @@ export function StorefrontHome({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'featured' | 'price-asc' | 'price-desc')}
                 aria-label="Sort collection"
-                className="px-4 py-2.5 text-xs font-medium bg-white text-black shadow-[0_6px_22px_rgba(0,0,0,0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#104934]/40 cursor-pointer"
+                className="px-4 py-2.5 text-xs font-medium bg-white/85 backdrop-blur-md text-black shadow-[0_6px_22px_rgba(0,0,0,0.06)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#104934]/40 cursor-pointer"
               >
                 <option value="featured">Sort: Featured</option>
                 <option value="price-asc">Price: Low to High</option>
@@ -273,7 +359,7 @@ export function StorefrontHome({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-12">
+            <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-1 gap-y-8">
               {filteredCatalog.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -291,19 +377,20 @@ export function StorefrontHome({
         </section>
       ) : (
         <>
-          {/* FULL-WIDTH FLAGSHIP CAMPAIGN HERO */}
+          {/* FULL-WIDTH FLAGSHIP CAMPAIGN HERO WITH FROSTED GLASS CTA PANEL */}
           <section className="relative bg-black text-white overflow-hidden">
-            <div className="relative h-[540px] sm:h-[640px] lg:h-[740px] w-full">
+            <div className="relative h-[540px] sm:h-[640px] lg:h-[740px] w-full overflow-hidden">
               <img
+                ref={heroImageRef}
                 src={currentSlide.image}
                 alt={currentSlide.title}
-                className="w-full h-full object-cover object-center transition-transform duration-1000"
+                className="w-full h-full object-cover object-center"
                 referrerPolicy="no-referrer"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
 
-              <div className="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 absolute inset-0 flex flex-col justify-end pb-14 sm:pb-22">
-                <div className="max-w-xl editorial-fade-up">
+              <div className="w-full px-6 sm:px-10 lg:px-14 absolute inset-0 flex flex-col justify-end pb-14 sm:pb-22">
+                <div ref={heroContentRef} className="max-w-xl">
                   {settings.heroEyebrow && (
                     <p className="text-[11px] font-medium tracking-[0.26em] uppercase text-white/85 mb-3">
                       {settings.heroEyebrow}
@@ -328,7 +415,7 @@ export function StorefrontHome({
                         if (el) el.scrollIntoView({ behavior: 'smooth' });
                       }
                     }}
-                    className="group inline-flex items-center gap-3 px-8 py-4 bg-white text-black text-xs font-semibold uppercase tracking-[0.2em] hover:bg-[#104934] hover:text-white transition-colors duration-300 cursor-pointer"
+                    className="group inline-flex items-center gap-3 px-8 py-4 bg-white/85 backdrop-blur-xl text-black text-xs font-semibold uppercase tracking-[0.2em] hover:bg-[#104934] hover:text-white transition-colors duration-300 shadow-[0_18px_40px_rgba(0,0,0,0.22)] cursor-pointer"
                   >
                     <span>{currentSlide.ctaLabel || 'SHOP NOW'}</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
@@ -337,7 +424,7 @@ export function StorefrontHome({
               </div>
 
               {slides.length > 1 && (
-                <div className="absolute bottom-7 right-6 sm:right-10 flex items-center gap-2">
+                <div className="absolute bottom-7 right-6 sm:right-10 flex items-center gap-2 bg-black/35 backdrop-blur-md px-3 py-2">
                   {slides.map((sl, idx) => (
                     <button
                       key={sl.id}
@@ -347,7 +434,7 @@ export function StorefrontHome({
                       className={`h-1 transition-all cursor-pointer ${
                         heroIndex % slides.length === idx
                           ? 'w-8 bg-white'
-                          : 'w-3 bg-white/40 hover:bg-white/80'
+                          : 'w-3 bg-white/45 hover:bg-white/85'
                       }`}
                     />
                   ))}
@@ -356,12 +443,15 @@ export function StorefrontHome({
             </div>
           </section>
 
-          {/* SHOP BY CATEGORY — BORDERLESS PORTRAIT TILES */}
+          {/* SHOP BY CATEGORY — EDGE-TO-EDGE FULL-WIDTH TILES */}
           {vis.categoryStrip && (
-            <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-18 lg:py-24 bg-white">
-              <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
+            <section
+              ref={catSectionRef}
+              className="w-full py-12 lg:py-16 bg-white"
+            >
+              <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4 mb-5">
                 <h2
-                  className="text-2xl sm:text-3xl lg:text-4xl font-medium text-black"
+                  className="text-xl sm:text-2xl lg:text-3xl font-medium text-black"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   Shop by Category
@@ -376,7 +466,7 @@ export function StorefrontHome({
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 sm:gap-5">
+              <div className="w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-1 gap-y-4">
                 {categoryCards.map((item) => (
                   <button
                     key={item.label}
@@ -388,20 +478,20 @@ export function StorefrontHome({
                         onSelectSubCategory(item.subCategory);
                       }
                     }}
-                    className="group text-left cursor-pointer"
+                    className="avor-cat-tile group text-left cursor-pointer"
                   >
-                    <div className="relative aspect-[3/4] overflow-hidden bg-white mb-3.5">
+                    <div className="relative aspect-[3/4] overflow-hidden bg-white mb-2">
                       <img
                         src={item.image}
                         alt={item.label}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                       />
-                      <span className="absolute top-3 right-3 w-8 h-8 bg-white/95 text-black flex items-center justify-center opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                      <span className="absolute top-2.5 right-2.5 w-8 h-8 bg-white/75 backdrop-blur-xl text-black flex items-center justify-center opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-[0_8px_20px_rgba(0,0,0,0.12)]">
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
-                    <p className="text-[13px] font-medium tracking-wide text-black group-hover:text-[#104934] transition-colors">
+                    <p className="px-2.5 text-[11px] sm:text-[12px] font-semibold tracking-tight text-black group-hover:text-[#104934] transition-colors">
                       {item.label}
                     </p>
                   </button>
@@ -410,12 +500,12 @@ export function StorefrontHome({
             </section>
           )}
 
-          {/* NEW ARRIVALS */}
-          <section id="new-arrivals" className="bg-white py-12 lg:py-20">
-            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
-              <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
+          {/* NEW ARRIVALS — EDGE-TO-EDGE FULL-WIDTH REPRESENT STUDIO GRID */}
+          <section ref={newArrivalsRef} id="new-arrivals" className="bg-white py-10 lg:py-14">
+            <div className="w-full">
+              <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4 mb-5">
                 <h2
-                  className="text-2xl sm:text-3xl lg:text-4xl font-medium text-black"
+                  className="text-xl sm:text-2xl lg:text-3xl font-medium text-black"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   New Arrivals
@@ -423,35 +513,36 @@ export function StorefrontHome({
                 <button
                   type="button"
                   onClick={() => onSelectCategory('New Arrivals')}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-black text-white text-xs font-semibold uppercase tracking-[0.14em] hover:bg-[#104934] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-black text-white text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-[#104934] transition-colors cursor-pointer"
                 >
                   <span>View All New Arrivals</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-12">
+              <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-1 gap-y-8">
                 {newArrivalsProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    settings={settings}
-                    countryCode={countryCode}
-                    labelOverride="New Arrival"
-                    wishlisted={wishlistIds.includes(product.id)}
-                    onToggleWishlist={onToggleWishlist}
-                    onSelectProduct={onSelectProduct}
-                    onAddToCart={onAddToCart}
-                  />
+                  <div key={product.id} className="avor-new-card">
+                    <ProductCard
+                      product={product}
+                      settings={settings}
+                      countryCode={countryCode}
+                      labelOverride="NEW ARRIVAL"
+                      wishlisted={wishlistIds.includes(product.id)}
+                      onToggleWishlist={onToggleWishlist}
+                      onSelectProduct={onSelectProduct}
+                      onAddToCart={onAddToCart}
+                    />
+                  </div>
                 ))}
               </div>
             </div>
           </section>
 
-          {/* JET BLACK CAMPAIGN SPLIT — CLEAN FLAGSHIP CONTRAST */}
-          <section className="bg-black text-white my-10 lg:my-14">
-            <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 items-center">
-              <div className="lg:col-span-7 relative aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-black group">
+          {/* JET BLACK CAMPAIGN SPLIT — EDGE-TO-EDGE FULL-BLEED CONTRAST */}
+          <section ref={campaignSplitRef} className="bg-black text-white my-8 lg:my-12">
+            <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-center">
+              <div className="avor-campaign-reveal lg:col-span-7 relative aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-black group">
                 <img
                   src={sectionImages.focusBanner}
                   alt="AVOR Winter Tailoring Campaign"
@@ -460,7 +551,7 @@ export function StorefrontHome({
                 />
               </div>
 
-              <div className="lg:col-span-5 px-6 sm:px-10 lg:px-14 py-12 lg:py-16 space-y-5">
+              <div className="avor-campaign-reveal lg:col-span-5 px-6 sm:px-10 lg:px-14 py-12 lg:py-16 space-y-5">
                 <h2
                   className="text-3xl sm:text-4xl font-medium tracking-tight text-white leading-[1.12]"
                   style={{ fontFamily: 'var(--font-display)' }}
@@ -492,12 +583,12 @@ export function StorefrontHome({
             </div>
           </section>
 
-          {/* BEST SELLERS */}
-          <section className="bg-white py-16 lg:py-24">
-            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
-              <div className="flex flex-wrap items-end justify-between gap-6 mb-10">
+          {/* BEST SELLERS — EDGE-TO-EDGE FULL-WIDTH REPRESENT STUDIO GRID */}
+          <section ref={bestSellersRef} className="bg-white py-12 lg:py-16">
+            <div className="w-full">
+              <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-6 mb-6">
                 <h2
-                  className="text-2xl sm:text-3xl lg:text-4xl font-medium text-black"
+                  className="text-xl sm:text-2xl lg:text-3xl font-medium text-black"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   Best Sellers
@@ -527,18 +618,19 @@ export function StorefrontHome({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-12 mb-12">
+              <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-1 gap-y-8 mb-10">
                 {bestSellerProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    settings={settings}
-                    countryCode={countryCode}
-                    wishlisted={wishlistIds.includes(product.id)}
-                    onToggleWishlist={onToggleWishlist}
-                    onSelectProduct={onSelectProduct}
-                    onAddToCart={onAddToCart}
-                  />
+                  <div key={product.id} className="avor-best-card">
+                    <ProductCard
+                      product={product}
+                      settings={settings}
+                      countryCode={countryCode}
+                      wishlisted={wishlistIds.includes(product.id)}
+                      onToggleWishlist={onToggleWishlist}
+                      onSelectProduct={onSelectProduct}
+                      onAddToCart={onAddToCart}
+                    />
+                  </div>
                 ))}
               </div>
 
@@ -563,10 +655,13 @@ export function StorefrontHome({
             </div>
           </section>
 
-          {/* EDITORIAL DUO LOOKBOOK — KNITWEAR & LEATHER FOOTWEAR (NO ICON CARDS) */}
-          <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-14 lg:py-20 bg-white">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-              <div className="lg:col-span-5 space-y-5">
+          {/* EDITORIAL DUO LOOKBOOK — FULL-WIDTH KNITWEAR & LEATHER FOOTWEAR */}
+          <section
+            ref={duoSectionRef}
+            className="w-full px-4 sm:px-6 lg:px-8 py-12 lg:py-16 bg-white"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              <div className="avor-duo-item lg:col-span-5 space-y-5">
                 <h2
                   className="text-3xl sm:text-4xl font-medium tracking-tight text-black leading-[1.12]"
                   style={{ fontFamily: 'var(--font-display)' }}
@@ -597,7 +692,7 @@ export function StorefrontHome({
                 </div>
               </div>
 
-              <div className="lg:col-span-7 grid grid-cols-2 gap-4 sm:gap-6">
+              <div className="avor-duo-item lg:col-span-7 grid grid-cols-2 gap-3 sm:gap-5">
                 <button
                   type="button"
                   onClick={() => onSelectSubCategory('Sweaters')}
@@ -634,8 +729,8 @@ export function StorefrontHome({
 
       {/* MINIMAL NEWSLETTER BAND */}
       {vis.newsletter && (
-        <section className="bg-white py-16 lg:py-22">
-          <div className="max-w-xl mx-auto px-4 sm:px-6 text-center">
+        <section ref={newsletterRef} className="bg-white py-16 lg:py-22">
+          <div className="avor-newsletter-inner max-w-xl mx-auto px-4 sm:px-6 text-center">
             <h3
               className="text-2xl sm:text-3xl font-medium text-black mb-2.5"
               style={{ fontFamily: 'var(--font-display)' }}

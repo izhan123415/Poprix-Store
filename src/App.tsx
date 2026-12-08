@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { prefersReducedMotion } from './utils/gsapAnimations';
 import { BrandFooter } from './components/BrandFooter';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutPage } from './components/CheckoutPage';
@@ -159,6 +161,9 @@ export default function App() {
   // Owner session token stored strictly in React memory (never persisted to Web Storage)
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
   const [ownerAuthError, setOwnerAuthError] = useState('');
+  const [introDone, setIntroDone] = useState<boolean>(() => isOwnerUrl() || prefersReducedMotion());
+  const introOverlayRef = useRef<HTMLDivElement | null>(null);
+  const introLogoRef = useRef<HTMLDivElement | null>(null);
 
   const [activeCategory, setActiveCategory] = useState<StoreCategoryFilter>('All');
   const [activeSubCategory, setActiveSubCategory] = useState<ProductSubCategory | 'All'>('All');
@@ -304,6 +309,35 @@ export default function App() {
       fetchOwnerStore(ownerToken);
     }
   }, [view, ownerToken, fetchOwnerStore]);
+
+  useEffect(() => {
+    if (loading || introDone) return;
+    const overlay = introOverlayRef.current;
+    const logo = introLogoRef.current;
+    if (!overlay || !logo) {
+      setIntroDone(true);
+      return;
+    }
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        onComplete: () => setIntroDone(true),
+      });
+      tl.fromTo(
+        logo,
+        { opacity: 0, y: 14, scale: 0.96 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: 'power3.out' }
+      ).to(overlay, {
+        yPercent: -100,
+        duration: 0.52,
+        delay: 0.08,
+        ease: 'power4.inOut',
+        onStart: () => {
+          overlay.style.pointerEvents = 'none';
+        },
+      });
+    });
+    return () => ctx.revert();
+  }, [loading, introDone]);
 
   const ownerFetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
     const res = await fetch(url, {
@@ -597,6 +631,24 @@ export default function App() {
           </filter>
         </defs>
       </svg>
+      {/* Non-blocking luxury GSAP opening reveal */}
+      {!introDone && (
+        <div
+          ref={introOverlayRef}
+          aria-hidden="true"
+          className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center pointer-events-auto"
+        >
+          <div ref={introLogoRef} className="flex flex-col items-center gap-3">
+            <img
+              src="/assets/aistudio/Avore_f9baab46.png"
+              alt=""
+              style={{ filter: 'url(#avor-alpha-knockout)' }}
+              className="h-6 sm:h-7 w-auto object-contain"
+            />
+            <span className="block w-10 h-[2px] bg-[#104934]" />
+          </div>
+        </div>
+      )}
       <Navbar
         settings={storeData.settings}
         activeView={view}
@@ -711,7 +763,17 @@ export default function App() {
           ownerToken={ownerToken}
           initialTab={ownerInitialTab}
           onExitOwner={() => handleNavigateHome('All', 'All')}
-          onLockOwner={() => {
+          onLockOwner={async () => {
+            if (ownerToken) {
+              try {
+                await fetch('/api/owner/logout', {
+                  method: 'POST',
+                  headers: { Authorization: `Bearer ${ownerToken}` },
+                });
+              } catch {
+                // Clear client state even if offline
+              }
+            }
             setOwnerToken(null);
             handleNavigateHome('All', 'All');
           }}

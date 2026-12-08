@@ -1279,7 +1279,8 @@ function readStoreData() {
         heroSlides: Array.isArray(parsed.settings.heroSlides) && parsed.settings.heroSlides.length > 0 ? parsed.settings.heroSlides : DEFAULT_SETTINGS.heroSlides
       } : DEFAULT_SETTINGS,
       newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers) ? parsed.newsletterSubscribers : [],
-      ownerAuthHash: typeof parsed.ownerAuthHash === "string" ? parsed.ownerAuthHash : void 0
+      ownerAuthHash: typeof parsed.ownerAuthHash === "string" ? parsed.ownerAuthHash : void 0,
+      ownerSessionVersion: typeof parsed.ownerSessionVersion === "number" && parsed.ownerSessionVersion >= 1 ? Math.floor(parsed.ownerSessionVersion) : 1
     };
     memoryFallbackRecord = record;
     return record;
@@ -1402,18 +1403,55 @@ function safeEqualStrings(a, b) {
   if (bufA.length !== bufB.length) return false;
   return crypto.timingSafeEqual(bufA, bufB);
 }
-function signOwnerToken(ownerEmail) {
+var WEAK_PASSCODES = /* @__PURE__ */ new Set([
+  "123456",
+  "12345678",
+  "1234567890",
+  "password",
+  "password123",
+  "admin123",
+  "qwerty123",
+  "poprix123",
+  "avor123456"
+]);
+function validatePasscodeStrength(passcode) {
+  if (typeof passcode !== "string") {
+    return "Passcode must be a valid string.";
+  }
+  const trimmed = passcode.trim();
+  if (trimmed.length < 10) {
+    return "Owner Passcode must be at least 10 characters long.";
+  }
+  if (trimmed.length > 128) {
+    return "Owner Passcode must be 128 characters or fewer.";
+  }
+  if (WEAK_PASSCODES.has(trimmed.toLowerCase())) {
+    return "That passcode is too common. Choose a unique passcode.";
+  }
+  const hasUpper = /[A-Z]/.test(trimmed);
+  const hasLower = /[a-z]/.test(trimmed);
+  const hasDigit = /\d/.test(trimmed);
+  const hasSymbol = /[^A-Za-z0-9]/.test(trimmed);
+  const categories = [hasUpper, hasLower, hasDigit, hasSymbol].filter(Boolean).length;
+  if (categories < 3) {
+    return "Include at least 3 of: uppercase, lowercase, number, and symbol (e.g. !@#%).";
+  }
+  return null;
+}
+function signOwnerToken(ownerEmail, sessionVersion = 1) {
   const payload = Buffer.from(
     JSON.stringify({
       role: "owner",
       email: ownerEmail,
-      exp: Date.now() + 1e3 * 60 * 60 * 12
+      ver: sessionVersion,
+      jti: crypto.randomUUID(),
+      exp: Date.now() + 1e3 * 60 * 60 * 8
     })
   ).toString("base64url");
   const sig = crypto.createHmac("sha256", getSessionSecret()).update(payload).digest("base64url");
   return `${payload}.${sig}`;
 }
-function verifyOwnerToken(token) {
+function verifyOwnerToken(token, expectedSessionVersion) {
   if (!token) return false;
   const parts = token.split(".");
   if (parts.length !== 2) return false;
@@ -1422,7 +1460,13 @@ function verifyOwnerToken(token) {
   if (!safeEqualStrings(sig, expected)) return false;
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return parsed.role === "owner" && typeof parsed.exp === "number" && parsed.exp > Date.now();
+    if (parsed.role !== "owner" || typeof parsed.exp !== "number" || parsed.exp <= Date.now()) {
+      return false;
+    }
+    if (expectedSessionVersion !== void 0 && (parsed.ver ?? 1) !== expectedSessionVersion) {
+      return false;
+    }
+    return true;
   } catch {
     return false;
   }
@@ -1517,9 +1561,18 @@ function extractBearer(req) {
   if (!header || !header.startsWith("Bearer ")) return void 0;
   return header.slice(7).trim();
 }
+function getClientKey(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || "unknown";
+}
 function requireOwnerAuth(req, res, next) {
   const token = extractBearer(req);
-  if (!verifyOwnerToken(token)) {
+  const data = readStoreData();
+  const sessionVer = data.ownerSessionVersion ?? 1;
+  if (!verifyOwnerToken(token, sessionVer)) {
     res.status(401).json({ error: "Owner authentication required." });
     return;
   }
@@ -1561,6 +1614,18 @@ function createApiApp() {
   const app = express();
   const jsonParser = express.json({ limit: "8mb" });
   const urlencodedParser = express.urlencoded({ extended: true, limit: "8mb" });
+  const MAX_LOGIN_ATTEMPTS = 5;
+  const LOCKOUT_WINDOW_MS = 15 * 60 * 1e3;
+  const loginAttempts = /* @__PURE__ */ new Map();
+  app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    if (req.path.startsWith("/api/owner")) {
+      res.setHeader("Cache-Control", "no-store, private");
+    }
+    next();
+  });
   app.use((req, res, next) => {
     const descriptor = Object.getOwnPropertyDescriptor(req, "body");
     const hasReadOnlyBodyGetter = Boolean(descriptor && descriptor.get && !descriptor.set);
@@ -1644,14 +1709,17 @@ function createApiApp() {
       })),
       dropshippers: [],
       orders: [],
-      settings: data.settings
+      settings: {
+        ...data.settings,
+        ownerEmail: ""
+      }
     });
   });
   app.get("/api/owner/status", (req, res) => {
     const data = readStoreData();
     const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
     const source = envPasscode ? "env" : data.ownerAuthHash ? "claimed" : "unclaimed";
-    const authenticated = verifyOwnerToken(extractBearer(req));
+    const authenticated = verifyOwnerToken(extractBearer(req), data.ownerSessionVersion ?? 1);
     res.json({
       source,
       authenticated,
@@ -1668,16 +1736,38 @@ function createApiApp() {
     }
     const rawBody = readBodyObject(req);
     const passcode = typeof rawBody.passcode === "string" ? rawBody.passcode.trim() : "";
-    if (passcode.length < 6) {
-      res.status(400).json({ error: "Choose an Owner Passcode of at least 6 characters." });
+    const strengthError = validatePasscodeStrength(passcode);
+    if (strengthError) {
+      res.status(400).json({ error: strengthError });
       return;
     }
     data.ownerAuthHash = hashPasscode(passcode);
+    data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
     writeStoreData(data);
-    const token = signOwnerToken(data.settings.ownerEmail);
+    const token = signOwnerToken(data.settings.ownerEmail, data.ownerSessionVersion);
     res.status(201).json({ token, ownerEmail: data.settings.ownerEmail });
   });
   app.post("/api/owner/login", (req, res) => {
+    const now = Date.now();
+    const clientKey = getClientKey(req);
+    if (loginAttempts.size > 500) {
+      for (const [key, entry] of loginAttempts.entries()) {
+        if (now - entry.lastSeen > LOCKOUT_WINDOW_MS) {
+          loginAttempts.delete(key);
+        }
+      }
+    }
+    const attemptState = loginAttempts.get(clientKey);
+    if (attemptState && attemptState.lockedUntil > now) {
+      const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1e3));
+      const waitMinutes = Math.ceil(waitSeconds / 60);
+      res.setHeader("Retry-After", String(waitSeconds));
+      res.status(429).json({
+        error: `Too many failed sign-in attempts. Locked for ${waitMinutes} min (${waitSeconds}s) for security.`,
+        retryAfterSeconds: waitSeconds
+      });
+      return;
+    }
     const data = readStoreData();
     const rawBody = readBodyObject(req);
     const candidate = typeof rawBody.passcode === "string" ? rawBody.passcode.trim() : "";
@@ -1688,11 +1778,37 @@ function createApiApp() {
     const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
     const valid = envPasscode ? safeEqualStrings(candidate, envPasscode) : data.ownerAuthHash ? verifyPasscodeHash(candidate, data.ownerAuthHash) : false;
     if (!valid) {
-      res.status(401).json({ error: "Invalid Owner Passcode." });
+      const nextFailures = attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS ? attemptState.failures + 1 : 1;
+      const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
+      loginAttempts.set(clientKey, {
+        failures: nextFailures,
+        lockedUntil,
+        lastSeen: now
+      });
+      if (lockedUntil > now) {
+        const waitSeconds = Math.ceil(LOCKOUT_WINDOW_MS / 1e3);
+        res.setHeader("Retry-After", String(waitSeconds));
+        res.status(429).json({
+          error: "Maximum failed attempts reached. Owner Gate temporarily locked for 15 minutes.",
+          retryAfterSeconds: waitSeconds
+        });
+        return;
+      }
+      const remaining = MAX_LOGIN_ATTEMPTS - nextFailures;
+      res.status(401).json({
+        error: `Invalid Owner Passcode. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining before temporary lockout.`
+      });
       return;
     }
-    const token = signOwnerToken(data.settings.ownerEmail);
+    loginAttempts.delete(clientKey);
+    const token = signOwnerToken(data.settings.ownerEmail, data.ownerSessionVersion ?? 1);
     res.json({ token, ownerEmail: data.settings.ownerEmail });
+  });
+  app.post("/api/owner/logout", requireOwnerAuth, (_req, res) => {
+    const data = readStoreData();
+    data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
+    writeStoreData(data);
+    res.json({ loggedOut: true });
   });
   app.get("/api/owner/store", requireOwnerAuth, (_req, res) => {
     const data = readStoreData();

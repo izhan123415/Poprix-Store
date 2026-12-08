@@ -100,9 +100,9 @@ export function Navbar({
         </div>
       )}
 
-      {/* Main Seamless White Flagship Header */}
-      <header className="bg-white/95 backdrop-blur-xl shadow-[0_6px_28px_rgba(0,0,0,0.05)] transition-colors">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-[68px] flex items-center justify-between gap-4">
+      {/* Main Frosted Liquid Glass Flagship Header (Full Width) */}
+      <header className="bg-white/74 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/68 shadow-[0_12px_36px_rgba(0,0,0,0.05)] transition-colors">
+        <div className="w-full px-4 sm:px-6 lg:px-8 h-[64px] flex items-center justify-between gap-4">
           {/* Left: Mobile Menu + Brand Wordmark */}
           <div className="flex items-center gap-3 shrink-0">
             <button
@@ -170,7 +170,7 @@ export function Navbar({
 
           {/* Right: Country Selector + Search + Account + Wishlist + Bag */}
           <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-white shadow-[0_1px_6px_rgba(0,0,0,0.06)] hover:shadow-[0_2px_10px_rgba(0,0,0,0.1)] transition-shadow">
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-white/75 backdrop-blur-md shadow-[0_2px_10px_rgba(0,0,0,0.05)] hover:bg-white transition-all">
               <Globe className="w-3.5 h-3.5 text-[#104934] shrink-0" />
               <select
                 aria-label="Header country and currency selector"
@@ -236,10 +236,10 @@ export function Navbar({
           </div>
         </div>
 
-        {/* Clean Borderless Search Tray */}
+        {/* Clean Frosted Liquid Glass Search Tray */}
         {searchOpen && (
-          <div className="px-4 sm:px-6 lg:px-10 py-3.5 bg-white shadow-[inset_0_1px_0_rgba(0,0,0,0.06)]">
-            <div className="max-w-[1440px] mx-auto flex items-center gap-3 bg-white px-4 py-2.5 shadow-[0_2px_14px_rgba(0,0,0,0.06)]">
+          <div className="px-4 sm:px-6 lg:px-8 py-3.5 bg-white/80 backdrop-blur-2xl shadow-[0_14px_34px_rgba(0,0,0,0.06)]">
+            <div className="w-full flex items-center gap-3 bg-white/90 px-4 py-2.5 shadow-[0_4px_18px_rgba(0,0,0,0.06)]">
               <Search className="w-4 h-4 text-black/60 shrink-0" />
               <input
                 type="search"
@@ -285,8 +285,8 @@ export function Navbar({
           aria-label="AVOR Store Navigation"
           className="fixed inset-0 z-50 flex bg-black/50 backdrop-blur-xs"
         >
-          <div className="w-full max-w-xs bg-white h-full flex flex-col shadow-2xl">
-            <div className="px-6 py-4 flex items-center justify-between bg-white shadow-[0_1px_0_rgba(0,0,0,0.08)]">
+          <div className="w-full max-w-xs bg-white/88 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/80 h-full flex flex-col shadow-[0_28px_72px_rgba(0,0,0,0.22)]">
+            <div className="px-6 py-4 flex items-center justify-between bg-white/70">
               <div className="flex items-center py-0.5">
                 <img
                   src="/assets/aistudio/Avore_f9baab46.png"

@@ -62,6 +62,7 @@ export function getStoragePaths(): StoragePaths {
 
 export interface PersistedStoreRecord extends StoreDataPayload {
   ownerAuthHash?: string;
+  ownerSessionVersion?: number;
 }
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -1337,6 +1338,10 @@ export function readStoreData(): PersistedStoreRecord {
         ? parsed.newsletterSubscribers
         : [],
       ownerAuthHash: typeof parsed.ownerAuthHash === 'string' ? parsed.ownerAuthHash : undefined,
+      ownerSessionVersion:
+        typeof parsed.ownerSessionVersion === 'number' && parsed.ownerSessionVersion >= 1
+          ? Math.floor(parsed.ownerSessionVersion)
+          : 1,
     };
     memoryFallbackRecord = record;
     return record;
