@@ -238,8 +238,9 @@ export function CheckoutPage({
                   Thank you, {confirmedOrder.customer.fullName}
                 </h1>
                 <p className="text-sm text-black/60 mt-1">
-                  Your order is confirmed and queued for dispatch. Confirmation sent to{' '}
-                  {confirmedOrder.customer.email}.
+                  {confirmedOrder.emailDelivery?.customerEmailSent
+                    ? `Thank you for your order — a designed confirmation & receipt email has been sent to ${confirmedOrder.customer.email} and routed to ${settings.supportEmail || 'avorclo252@gmail.com'}.`
+                    : `Your order is confirmed for ${confirmedOrder.customer.email}. All order updates and client care are handled by email at ${settings.supportEmail || 'avorclo252@gmail.com'}.`}
                 </p>
               </div>
             </div>
@@ -248,14 +249,15 @@ export function CheckoutPage({
               <div>
                 <p className="font-semibold text-black mb-1.5">Shipping Destination</p>
                 <p className="text-black/65">{confirmedOrder.customer.fullName}</p>
+                <p className="text-black/65">{confirmedOrder.customer.email}</p>
                 <p className="text-black/65">{confirmedOrder.customer.address}</p>
                 <p className="text-black/65">
                   {confirmedOrder.customer.city}
                   {confirmedOrder.customer.postalCode
                     ? `, ${confirmedOrder.customer.postalCode}`
                     : ''}
+                  {confirmedOrder.customer.country ? `, ${confirmedOrder.customer.country}` : ''}
                 </p>
-                <p className="text-black/65">{confirmedOrder.customer.phone}</p>
               </div>
               <div>
                 <p className="font-semibold text-black mb-1.5">Payment &amp; Fulfillment</p>
@@ -363,10 +365,10 @@ export function CheckoutPage({
                 Continue Shopping
               </button>
               <a
-                href={`mailto:${settings.supportEmail || settings.ownerEmail}?subject=Order%20${confirmedOrder.orderNumber}`}
+                href={`mailto:${settings.supportEmail || settings.ownerEmail || 'avorclo252@gmail.com'}?subject=Order%20%23${confirmedOrder.orderNumber}`}
                 className="px-7 py-3.5 bg-[#104934] text-white text-xs font-semibold uppercase tracking-wider hover:bg-black transition-colors"
               >
-                Contact Client Concierge
+                Email Concierge · {settings.supportEmail || 'avorclo252@gmail.com'}
               </a>
             </div>
           </div>
@@ -672,7 +674,7 @@ export function CheckoutPage({
                     type="text"
                     value={customer.fullName}
                     onChange={(e) => handleFieldChange('fullName', e.target.value)}
-                    placeholder="e.g. Izhan Ali"
+                    placeholder="e.g. Aarav Khan"
                     className="w-full px-4 py-3 text-sm bg-[#104934]/[0.045] text-black focus:outline-none focus:bg-white focus:shadow-[0_0_0_2px_#104934] transition-all"
                   />
                   {errors.fullName && (
@@ -681,36 +683,19 @@ export function CheckoutPage({
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-phone" className="block text-xs font-medium text-black mb-1">
-                    Phone / WhatsApp (Courier Updates)
+                  <label htmlFor="checkout-email" className="block text-xs font-medium text-black mb-1">
+                    Email Address (Receipt &amp; Dispatch Updates)
                   </label>
                   <input
-                    id="checkout-phone"
-                    type="tel"
-                    value={customer.phone}
-                    onChange={(e) => handleFieldChange('phone', e.target.value)}
-                    placeholder="+92 300 1234567"
+                    id="checkout-email"
+                    type="email"
+                    value={customer.email}
+                    onChange={(e) => handleFieldChange('email', e.target.value)}
+                    placeholder="you@example.com"
                     className="w-full px-4 py-3 text-sm bg-[#104934]/[0.045] text-black focus:outline-none focus:bg-white focus:shadow-[0_0_0_2px_#104934] transition-all"
                   />
-                  {errors.phone && (
-                    <p className="text-xs text-red-600 mt-1">{errors.phone}</p>
-                  )}
+                  {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
                 </div>
-              </div>
-
-              <div>
-                <label htmlFor="checkout-email" className="block text-xs font-medium text-black mb-1">
-                  Email Address (Receipt &amp; Tracking)
-                </label>
-                <input
-                  id="checkout-email"
-                  type="email"
-                  value={customer.email}
-                  onChange={(e) => handleFieldChange('email', e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full px-4 py-3 text-sm bg-[#104934]/[0.045] text-black focus:outline-none focus:bg-white focus:shadow-[0_0_0_2px_#104934] transition-all"
-                />
-                {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
               </div>
 
               <div>

@@ -152,9 +152,11 @@ export function validateCheckoutForm(customer: CustomerInfo): CheckoutValidation
   if (!customer.email.trim() || !emailRegex.test(customer.email.trim())) {
     errors.email = 'Please enter a valid email address.';
   }
-  const digits = customer.phone.replace(/\D/g, '');
-  if (digits.length < 7) {
-    errors.phone = 'Please enter a valid contact phone number.';
+  if (customer.phone && customer.phone.trim()) {
+    const digits = customer.phone.replace(/\D/g, '');
+    if (digits.length < 7) {
+      errors.phone = 'Please enter a valid contact number or leave blank.';
+    }
   }
   if (!customer.address.trim() || customer.address.trim().length < 6) {
     errors.address = 'Please enter your complete street address.';

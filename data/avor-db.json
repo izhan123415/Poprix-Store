@@ -43,7 +43,7 @@
       "stockBySize": {
         "XS": 0,
         "S": 7,
-        "M": 11,
+        "M": 9,
         "L": 8,
         "XL": 4
       },
@@ -230,7 +230,7 @@
         }
       ],
       "stockBySize": {
-        "XS": 6,
+        "XS": 5,
         "S": 9,
         "M": 8,
         "L": 5,
@@ -1790,7 +1790,7 @@
       "customer": {
         "fullName": "Hamza Tariq",
         "email": "hamza.tariq@example.com",
-        "phone": "+92 321 4567890",
+        "phone": "",
         "address": "24-B Main Boulevard, DHA Phase 5",
         "city": "Lahore",
         "postalCode": "54792",
@@ -1828,7 +1828,7 @@
       "customer": {
         "fullName": "Ayesha Siddiqui",
         "email": "ayesha.s@example.com",
-        "phone": "+92 300 9876543",
+        "phone": "",
         "address": "Plot 18, Clifton Block 4",
         "city": "Karachi",
         "postalCode": "75600",
@@ -1877,8 +1877,8 @@
     "heroSubtitle": "Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.",
     "heroCtaLabel": "SHOP NOW",
     "accentColor": "#104934",
-    "ownerEmail": "izhanali3335@gmail.com",
-    "supportEmail": "support@avor.store",
+    "ownerEmail": "avorclo252@gmail.com",
+    "supportEmail": "avorclo252@gmail.com",
     "orderAlertsEnabled": true,
     "newsletterWelcomeEnabled": true,
     "heroSlides": [
@@ -1974,5 +1974,5 @@
     }
   },
   "newsletterSubscribers": [],
-  "ownerSessionVersion": 7
+  "ownerSessionVersion": 9
 }

@@ -126,7 +126,7 @@ export interface CartItem {
 export interface CustomerInfo {
   fullName: string;
   email: string;
-  phone: string;
+  phone?: string;
   address: string;
   city: string;
   postalCode: string;
@@ -157,6 +157,14 @@ export interface Order {
   paymentMethod: PaymentMethod;
   paymentStatus: 'paid' | 'pending_cod';
   fulfillmentStatus: FulfillmentStatus;
+  emailDelivery?: {
+    configured: boolean;
+    provider: string;
+    ownerEmail: string;
+    customerEmailSent: boolean;
+    ownerEmailSent: boolean;
+    error?: string;
+  };
 }
 
 export interface HeroSlide {

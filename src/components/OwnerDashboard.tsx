@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,6 +6,7 @@ import {
   Check,
   Download,
   Edit3,
+  Eye,
   FileText,
   Globe,
   Link2,
@@ -15,6 +16,7 @@ import {
   Paintbrush,
   Plus,
   RefreshCw,
+  Send,
   Settings,
   ShoppingCart,
   Trash2,
@@ -293,11 +295,80 @@ export function OwnerDashboard({
   });
 
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(settings);
+  const [emailStatus, setEmailStatus] = useState<{
+    configured: boolean;
+    provider: string;
+    senderAddress: string;
+    ownerEmail: string;
+    supportEmail: string;
+  } | null>(null);
+  const [emailPreview, setEmailPreview] = useState<{
+    orderNumber: string;
+    customerSubject: string;
+    customerHtml: string;
+    ownerSubject: string;
+    ownerHtml: string;
+    newsletterSubject: string;
+    newsletterHtml: string;
+  } | null>(null);
+  const [previewMode, setPreviewMode] = useState<'customer' | 'owner' | 'newsletter'>('customer');
+  const [testEmailSending, setTestEmailSending] = useState(false);
 
   const notify = (msg: string) => {
     setErrorMessage('');
     setStatusMessage(msg);
     setTimeout(() => setStatusMessage(''), 3500);
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'settings' || !ownerToken) return;
+    let cancelled = false;
+    Promise.all([
+      fetch('/api/owner/email-status', { headers: { Authorization: `Bearer ${ownerToken}` } }).then((r) =>
+        r.ok ? r.json() : null
+      ),
+      fetch('/api/owner/email-preview', { headers: { Authorization: `Bearer ${ownerToken}` } }).then((r) =>
+        r.ok ? r.json() : null
+      ),
+    ])
+      .then(([st, prev]) => {
+        if (cancelled) return;
+        if (st) setEmailStatus(st);
+        if (prev) setEmailPreview(prev);
+      })
+      .catch(() => {
+        // Ignore transient preview errors
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, ownerToken]);
+
+  const handleSendTestEmail = async () => {
+    try {
+      setTestEmailSending(true);
+      const res = await fetch('/api/owner/test-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${ownerToken}`,
+        },
+        body: JSON.stringify({ recipient: settingsDraft.ownerEmail || 'avorclo252@gmail.com' }),
+      });
+      const data = (await res.json()) as { ok?: boolean; recipient?: string; error?: string };
+      if (data.ok) {
+        notify(`Test email delivered to ${data.recipient}.`);
+      } else {
+        setErrorMessage(
+          data.error ||
+            'Add SMTP_USER (avorclo252@gmail.com) and SMTP_PASS (Gmail App Password) in Secrets/Vercel Env to activate live SMTP sending.'
+        );
+      }
+    } catch {
+      setErrorMessage('Unable to trigger test email.');
+    } finally {
+      setTestEmailSending(false);
+    }
   };
 
   const [galleryUploading, setGalleryUploading] = useState(false);
@@ -1607,7 +1678,7 @@ export function OwnerDashboard({
                         <td className="py-3.5 px-4">
                           <p className="font-semibold text-black">{order.customer.fullName}</p>
                           <p className="text-black/60">
-                            {order.customer.city} · {order.customer.phone}
+                            {order.customer.city} · {order.customer.email}
                           </p>
                         </td>
                         <td className="py-3.5 px-4 text-black/75">
@@ -1802,7 +1873,7 @@ export function OwnerDashboard({
                         onChange={(e) =>
                           setSettingsDraft((s) => ({ ...s, ownerEmail: e.target.value }))
                         }
-                        placeholder="owner@avor.store"
+                        placeholder="avorclo252@gmail.com"
                         className="w-full px-3 py-2 text-sm border border-black/25"
                       />
                     </div>
@@ -1816,7 +1887,7 @@ export function OwnerDashboard({
                         onChange={(e) =>
                           setSettingsDraft((s) => ({ ...s, supportEmail: e.target.value }))
                         }
-                        placeholder="support@avor.store"
+                        placeholder="avorclo252@gmail.com"
                         className="w-full px-3 py-2 text-sm border border-black/25"
                       />
                     </div>
@@ -1872,6 +1943,108 @@ export function OwnerDashboard({
                   Save Store &amp; Email Settings
                 </button>
               </form>
+
+              {/* Designed Email Templates & Live Delivery Verification */}
+              <div className="bg-white border border-black/15 p-6 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Eye className="w-4 h-4 text-[#104934]" />
+                      <h3 className="text-sm font-semibold text-black">
+                        Automated Email Design &amp; Live Delivery
+                      </h3>
+                    </div>
+                    <p className="text-xs text-black/60 mt-1">
+                      Customer Thank-You receipts, Owner Order Alerts ({emailStatus?.ownerEmail || settingsDraft.ownerEmail || 'avorclo252@gmail.com'}), and Newsletter Welcome emails are styled in the AVOR luxury layout.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider ${
+                        emailStatus?.configured
+                          ? 'bg-[#104934]/10 text-[#104934]'
+                          : 'bg-amber-50 text-amber-800'
+                      }`}
+                    >
+                      {emailStatus?.configured
+                        ? `SMTP Active (${emailStatus.provider.replace('_', ' ')})`
+                        : 'Add SMTP_USER & SMTP_PASS to send live'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSendTestEmail}
+                      disabled={testEmailSending}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#104934] text-white text-xs font-semibold hover:bg-black disabled:opacity-60 transition-colors cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{testEmailSending ? 'Sending...' : 'Send Test Email'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {emailPreview && (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewMode('customer')}
+                        className={`px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                          previewMode === 'customer'
+                            ? 'bg-black text-white'
+                            : 'bg-black/[0.05] text-black hover:bg-black/10'
+                        }`}
+                      >
+                        Customer Thank-You Receipt
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewMode('owner')}
+                        className={`px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                          previewMode === 'owner'
+                            ? 'bg-black text-white'
+                            : 'bg-black/[0.05] text-black hover:bg-black/10'
+                        }`}
+                      >
+                        Owner Order Alert ({settingsDraft.ownerEmail || 'avorclo252@gmail.com'})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewMode('newsletter')}
+                        className={`px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+                          previewMode === 'newsletter'
+                            ? 'bg-black text-white'
+                            : 'bg-black/[0.05] text-black hover:bg-black/10'
+                        }`}
+                      >
+                        Newsletter Welcome Email
+                      </button>
+                    </div>
+
+                    <div className="bg-black/[0.03] p-3 text-xs text-black/75">
+                      <strong>Subject:</strong>{' '}
+                      {previewMode === 'customer'
+                        ? emailPreview.customerSubject
+                        : previewMode === 'owner'
+                        ? emailPreview.ownerSubject
+                        : emailPreview.newsletterSubject}
+                    </div>
+
+                    <iframe
+                      title="AVOR HTML Email Preview"
+                      sandbox=""
+                      srcDoc={
+                        previewMode === 'customer'
+                          ? emailPreview.customerHtml
+                          : previewMode === 'owner'
+                          ? emailPreview.ownerHtml
+                          : emailPreview.newsletterHtml
+                      }
+                      className="w-full h-[540px] bg-[#f4f4f2] border border-black/15"
+                    />
+                  </div>
+                )}
+              </div>
 
               {/* Collected Newsletter Subscribers */}
               <div className="bg-white border border-black/15 p-6 space-y-4">

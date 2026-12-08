@@ -42,6 +42,17 @@ export function BrandFooter({
     type: 'idle' | 'success' | 'error';
     message: string;
   }>({ type: 'idle', message: '' });
+  const [contactForm, setContactForm] = useState({
+    name: '',
+    email: '',
+    orderNumber: '',
+    message: '',
+  });
+  const [contactSubmitting, setContactSubmitting] = useState(false);
+  const [contactFeedback, setContactFeedback] = useState<{
+    type: 'idle' | 'success' | 'error';
+    message: string;
+  }>({ type: 'idle', message: '' });
   const footerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -52,7 +63,7 @@ export function BrandFooter({
     return () => ctx.revert();
   }, []);
 
-  const supportAddress = settings.supportEmail || settings.ownerEmail || 'concierge@avor.store';
+  const supportAddress = settings.supportEmail || settings.ownerEmail || 'avorclo252@gmail.com';
 
   const topicDetails: Record<
     FooterTopicKey,
@@ -140,6 +151,46 @@ export function BrandFooter({
     }
   };
 
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setContactFeedback({ type: 'idle', message: '' });
+    if (contactForm.name.trim().length < 2) {
+      setContactFeedback({ type: 'error', message: 'Please enter your name.' });
+      return;
+    }
+    if (!validateNewsletterEmail(contactForm.email)) {
+      setContactFeedback({ type: 'error', message: 'Enter a valid email address for our reply.' });
+      return;
+    }
+    if (contactForm.message.trim().length < 5) {
+      setContactFeedback({ type: 'error', message: 'Please share your question or inquiry.' });
+      return;
+    }
+
+    try {
+      setContactSubmitting(true);
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(contactForm),
+      });
+      const data = (await res.json()) as { error?: string; routedTo?: string };
+      if (!res.ok) {
+        setContactFeedback({ type: 'error', message: data.error || 'Could not send inquiry.' });
+        return;
+      }
+      setContactForm({ name: '', email: '', orderNumber: '', message: '' });
+      setContactFeedback({
+        type: 'success',
+        message: `Thank you! Your inquiry was sent to ${data.routedTo || supportAddress}.`,
+      });
+    } catch {
+      setContactFeedback({ type: 'error', message: 'Network error. Please try again.' });
+    } finally {
+      setContactSubmitting(false);
+    }
+  };
+
   const activeContent = activeTopic ? topicDetails[activeTopic] : null;
 
   return (
@@ -160,7 +211,7 @@ export function BrandFooter({
             Contemporary fashion crafted in heavyweight combed cotton, merino
             knitwear, and rope-dyed indigo denim.
           </p>
-          <div className="flex items-center gap-4 pt-1">
+          <div className="flex flex-wrap items-center gap-4 pt-1">
             <a
               href="https://instagram.com"
               target="_blank"
@@ -177,7 +228,7 @@ export function BrandFooter({
               className="inline-flex items-center gap-1.5 text-xs text-white/80 hover:text-[#104934] transition-colors"
             >
               <Mail className="w-4 h-4" strokeWidth={1.65} />
-              <span>Email</span>
+              <span>{supportAddress}</span>
             </a>
           </div>
         </div>
@@ -350,6 +401,64 @@ export function BrandFooter({
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
+
+            {activeTopic === 'contact' && (
+              <form onSubmit={handleContactSubmit} className="space-y-3 mb-6 bg-black/[0.03] p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#104934]">
+                  Send Concierge Email ({supportAddress})
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={contactForm.name}
+                    onChange={(e) => setContactForm((p) => ({ ...p, name: e.target.value }))}
+                    placeholder="Your full name"
+                    aria-label="Contact full name"
+                    className="w-full px-3 py-2.5 text-xs bg-white text-black focus:outline-none focus:ring-2 focus:ring-[#104934]"
+                  />
+                  <input
+                    type="email"
+                    value={contactForm.email}
+                    onChange={(e) => setContactForm((p) => ({ ...p, email: e.target.value }))}
+                    placeholder="Your email address"
+                    aria-label="Contact email address"
+                    className="w-full px-3 py-2.5 text-xs bg-white text-black focus:outline-none focus:ring-2 focus:ring-[#104934]"
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={contactForm.orderNumber}
+                  onChange={(e) => setContactForm((p) => ({ ...p, orderNumber: e.target.value }))}
+                  placeholder="Order number (optional, e.g. AVR-1042)"
+                  aria-label="Contact order reference"
+                  className="w-full px-3 py-2.5 text-xs bg-white text-black focus:outline-none focus:ring-2 focus:ring-[#104934]"
+                />
+                <textarea
+                  rows={3}
+                  value={contactForm.message}
+                  onChange={(e) => setContactForm((p) => ({ ...p, message: e.target.value }))}
+                  placeholder="Sizing question, delivery request, or styling note..."
+                  aria-label="Contact message"
+                  className="w-full px-3 py-2.5 text-xs bg-white text-black focus:outline-none focus:ring-2 focus:ring-[#104934]"
+                />
+                {contactFeedback.type !== 'idle' && (
+                  <p
+                    className={`text-xs font-medium ${
+                      contactFeedback.type === 'success' ? 'text-[#104934]' : 'text-red-600'
+                    }`}
+                  >
+                    {contactFeedback.message}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  disabled={contactSubmitting}
+                  className="w-full py-3 bg-[#104934] text-white text-xs font-semibold uppercase tracking-[0.14em] hover:bg-black disabled:opacity-60 transition-colors cursor-pointer"
+                >
+                  {contactSubmitting ? 'Sending Inquiry...' : 'Send Email to Concierge'}
+                </button>
+              </form>
+            )}
 
             <button
               type="button"

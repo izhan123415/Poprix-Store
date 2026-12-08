@@ -52,7 +52,7 @@ const FALLBACK_SETTINGS: StoreSettings = {
   heroCtaLabel: 'SHOP NOW',
   accentColor: '#104934',
   ownerEmail: '',
-  supportEmail: 'support@avor.store',
+  supportEmail: 'avorclo252@gmail.com',
   orderAlertsEnabled: true,
   newsletterWelcomeEnabled: true,
   heroSlides: [

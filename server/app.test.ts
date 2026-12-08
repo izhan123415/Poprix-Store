@@ -21,7 +21,7 @@ test('hashPasscode and verifyPasscodeHash verify matching passcodes and reject w
 });
 
 test('signOwnerToken and verifyOwnerToken verify valid tokens and reject tampered tokens', () => {
-  const token = signOwnerToken('izhanali3335@gmail.com');
+  const token = signOwnerToken('avorclo252@gmail.com');
   assert.equal(verifyOwnerToken(token), true);
   assert.equal(verifyOwnerToken(`${token}x`), false);
   assert.equal(verifyOwnerToken('invalid.token'), false);
@@ -45,7 +45,7 @@ test('Owner HTTP login, Bearer auth, and OWNER_PASSCODE work end-to-end', async 
   const prevEmail = process.env.OWNER_EMAIL;
   const prevSecret = process.env.OWNER_SESSION_SECRET;
   process.env.OWNER_PASSCODE = 'avor-test-999';
-  process.env.OWNER_EMAIL = 'izhanali3335@gmail.com';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
   process.env.OWNER_SESSION_SECRET = 'test-signing-secret-at-least-32-chars-long';
 
   const app = createApiApp();
@@ -77,14 +77,14 @@ test('Owner HTTP login, Bearer auth, and OWNER_PASSCODE work end-to-end', async 
     const badLoginRes = await fetch(`${baseUrl}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: 'wrong-code' }),
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'wrong-code' }),
     });
     assert.equal(badLoginRes.status, 401);
 
     const goodLoginRes = await fetch(`${baseUrl}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: 'avor-test-999' }),
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'avor-test-999' }),
     });
     assert.equal(goodLoginRes.status, 200);
     const loginJson = (await goodLoginRes.json()) as { token?: string };
@@ -115,7 +115,7 @@ test('Getter-only req.body (Vercel @vercel/node behavior) handles GET /api/owner
   const prevPass = process.env.OWNER_PASSCODE;
   const prevEmail = process.env.OWNER_EMAIL;
   process.env.OWNER_PASSCODE = 'vercel-pass-2026';
-  process.env.OWNER_EMAIL = 'izhanali3335@gmail.com';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
 
   const app = createApiApp();
   // Wrap app to simulate @vercel/node getter-only req.body property (no setter, throws TypeError if mutated directly)
@@ -148,7 +148,7 @@ test('Getter-only req.body (Vercel @vercel/node behavior) handles GET /api/owner
     const res = await fetch(`http://127.0.0.1:${port}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: 'vercel-pass-2026' }),
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'vercel-pass-2026' }),
     });
     assert.equal(res.status, 200);
     const payload = (await res.json()) as { token?: string };
@@ -179,7 +179,7 @@ test('Built api/index.js exports a working Vercel ESM handler', async () => {
   const prevPass = process.env.OWNER_PASSCODE;
   const prevEmail = process.env.OWNER_EMAIL;
   process.env.OWNER_PASSCODE = 'esm-vercel-2026';
-  process.env.OWNER_EMAIL = 'izhanali3335@gmail.com';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
 
   const srv = http.createServer((req, res) => fn!(req, res));
   await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', resolve));
@@ -190,7 +190,7 @@ test('Built api/index.js exports a working Vercel ESM handler', async () => {
     const loginRes = await fetch(`http://127.0.0.1:${port}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: 'esm-vercel-2026' }),
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'esm-vercel-2026' }),
     });
     assert.equal(loginRes.status, 200);
     const body = (await loginRes.json()) as { token?: string };
@@ -208,7 +208,7 @@ test('POST and PATCH /api/products persist custom sizeChart, careInstructions, c
   const prevPass = process.env.OWNER_PASSCODE;
   const prevEmail = process.env.OWNER_EMAIL;
   process.env.OWNER_PASSCODE = 'catalog-test-2026';
-  process.env.OWNER_EMAIL = 'izhanali3335@gmail.com';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
 
   const app = createApiApp();
   const srv = http.createServer(app);
@@ -220,7 +220,7 @@ test('POST and PATCH /api/products persist custom sizeChart, careInstructions, c
     const loginRes = await fetch(`${baseUrl}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: 'catalog-test-2026' }),
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'catalog-test-2026' }),
     });
     const { token } = (await loginRes.json()) as { token: string };
 
@@ -329,7 +329,7 @@ test('Public /api/store strips ownerEmail and costPrice, and brute-force + logou
   const prevPass = process.env.OWNER_PASSCODE;
   const prevEmail = process.env.OWNER_EMAIL;
   process.env.OWNER_PASSCODE = 'AvorStrong#2026!';
-  process.env.OWNER_EMAIL = 'izhanali3335@gmail.com';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
 
   const app = createApiApp();
   const srv = http.createServer(app);
@@ -353,7 +353,7 @@ test('Public /api/store strips ownerEmail and costPrice, and brute-force + logou
     const loginRes = await fetch(`${baseUrl}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.10' },
-      body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: 'AvorStrong#2026!' }),
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'AvorStrong#2026!' }),
     });
     assert.equal(loginRes.status, 200);
     const { token } = (await loginRes.json()) as { token: string };
@@ -374,14 +374,14 @@ test('Public /api/store strips ownerEmail and costPrice, and brute-force + logou
       const failRes = await fetch(`${baseUrl}/api/owner/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.99' },
-        body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: `bad-guess-${i}` }),
+        body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: `bad-guess-${i}` }),
       });
       assert.equal(failRes.status, 401);
     }
     const lockoutRes = await fetch(`${baseUrl}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '203.0.113.99' },
-      body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: 'bad-guess-5' }),
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'bad-guess-5' }),
     });
     assert.equal(lockoutRes.status, 429);
     assert.ok(Number(lockoutRes.headers.get('retry-after')) > 0);
@@ -426,14 +426,14 @@ test('Production hosting locks public owner setup when OWNER_PASSCODE is unset a
     const setupRes = await fetch(`${baseUrl}/api/owner/setup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: 'AttackerPass#2026' }),
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'AttackerPass#2026' }),
     });
     assert.equal(setupRes.status, 403);
 
     const lockedLoginRes = await fetch(`${baseUrl}/api/owner/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'izhanali3335@gmail.com', passcode: 'AttackerPass#2026' }),
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'AttackerPass#2026' }),
     });
     assert.equal(lockedLoginRes.status, 503);
   } finally {
@@ -444,6 +444,125 @@ test('Production hosting locks public owner setup when OWNER_PASSCODE is unset a
     else process.env.VERCEL = prevVercel;
     if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = prevNodeEnv;
+  }
+});
+
+test('Email-first checkout, contact concierge routing, and owner email preview endpoints integrate cleanly with avorclo252@gmail.com', async () => {
+  const prevPass = process.env.OWNER_PASSCODE;
+  const prevEmail = process.env.OWNER_EMAIL;
+  process.env.OWNER_PASSCODE = 'email-int-2026';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
+
+  const app = createApiApp();
+  const srv = http.createServer(app);
+  await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const port = (srv.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    // Storefront public settings use avorclo252@gmail.com for support while hiding ownerEmail
+    const storeRes = await fetch(`${baseUrl}/api/store`);
+    assert.equal(storeRes.status, 200);
+    const storeJson = (await storeRes.json()) as {
+      products: Array<{ id: string; sku: string; title: string; price: number; image: string }>;
+      settings: { supportEmail: string; ownerEmail: string };
+    };
+    assert.equal(storeJson.settings.supportEmail, 'avorclo252@gmail.com');
+    assert.equal(storeJson.settings.ownerEmail, '');
+
+    // Place order without phone number (email-first checkout)
+    const sampleProd = storeJson.products[0];
+    const orderRes = await fetch(`${baseUrl}/api/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer: {
+          fullName: 'Amina Malik',
+          email: 'amina@example.com',
+          phone: '',
+          address: '42 Studio Road, Gulberg',
+          city: 'Lahore',
+          postalCode: '',
+          country: 'Pakistan',
+        },
+        items: [
+          {
+            productId: sampleProd.id,
+            sku: sampleProd.sku,
+            title: sampleProd.title,
+            price: sampleProd.price,
+            costPrice: 0,
+            image: sampleProd.image,
+            size: 'M',
+            colorName: 'Jet Black',
+            colorHex: '#000000',
+            quantity: 1,
+          },
+        ],
+        paymentMethod: 'cod',
+      }),
+    });
+    assert.equal(orderRes.status, 201);
+    const orderJson = (await orderRes.json()) as {
+      orderNumber: string;
+      customer: { email: string; phone?: string };
+      emailDelivery: { ownerEmail: string };
+    };
+    assert.ok(orderJson.orderNumber.startsWith('AVR-'));
+    assert.equal(orderJson.customer.email, 'amina@example.com');
+    assert.equal(orderJson.customer.phone, '');
+    assert.equal(orderJson.emailDelivery.ownerEmail, 'avorclo252@gmail.com');
+
+    // Submit public concierge inquiry
+    const contactRes = await fetch(`${baseUrl}/api/contact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Amina Malik',
+        email: 'amina@example.com',
+        orderNumber: orderJson.orderNumber,
+        message: 'Please confirm dispatch timing for size M.',
+      }),
+    });
+    assert.equal(contactRes.status, 201);
+    const contactJson = (await contactRes.json()) as { received: boolean; routedTo: string };
+    assert.equal(contactJson.received, true);
+    assert.equal(contactJson.routedTo, 'avorclo252@gmail.com');
+
+    // Owner email diagnostics and HTML preview endpoints require auth and return AVOR templates
+    const loginRes = await fetch(`${baseUrl}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'email-int-2026' }),
+    });
+    const { token } = (await loginRes.json()) as { token: string };
+
+    const emailStatusRes = await fetch(`${baseUrl}/api/owner/email-status`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(emailStatusRes.status, 200);
+    const emailStatusJson = (await emailStatusRes.json()) as { ownerEmail: string };
+    assert.equal(emailStatusJson.ownerEmail, 'avorclo252@gmail.com');
+
+    const previewRes = await fetch(`${baseUrl}/api/owner/email-preview`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(previewRes.status, 200);
+    const previewJson = (await previewRes.json()) as {
+      customerSubject: string;
+      customerHtml: string;
+      ownerHtml: string;
+    };
+    assert.match(previewJson.customerSubject, /Thank you for your AVOR order/);
+    assert.ok(previewJson.customerHtml.includes('avorclo252@gmail.com'));
+    assert.ok(previewJson.ownerHtml.includes('avorclo252@gmail.com'));
+  } finally {
+    await new Promise<void>((resolve) => srv.close(() => resolve()));
+    if (prevPass === undefined) delete process.env.OWNER_PASSCODE;
+    else process.env.OWNER_PASSCODE = prevPass;
+    if (prevEmail === undefined) delete process.env.OWNER_EMAIL;
+    else process.env.OWNER_EMAIL = prevEmail;
   }
 });
 

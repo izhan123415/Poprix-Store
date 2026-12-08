@@ -1,0 +1,747 @@
+import nodemailer from 'nodemailer';
+import type { Order, StoreSettings } from '../src/types/store';
+import { formatMoney } from '../src/utils/commerce';
+
+export const STORE_DEFAULT_EMAIL = 'avorclo252@gmail.com';
+
+export interface EmailDeliveryResult {
+  sent: boolean;
+  provider: 'gmail_smtp' | 'custom_smtp' | 'resend' | 'none';
+  error?: string;
+}
+
+export interface OrderEmailDispatchSummary {
+  configured: boolean;
+  provider: 'gmail_smtp' | 'custom_smtp' | 'resend' | 'none';
+  ownerEmail: string;
+  customerEmailSent: boolean;
+  ownerEmailSent: boolean;
+  error?: string;
+}
+
+export interface EmailTemplatePayload {
+  subject: string;
+  html: string;
+  text: string;
+}
+
+export function escapeHtml(value: unknown): string {
+  const str = String(value ?? '');
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isValidEmailAddress(val: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+}
+
+export function resolveStoreOwnerEmail(settings?: Partial<StoreSettings>): string {
+  const envEmail = (process.env.OWNER_EMAIL || '').trim();
+  if (isValidEmailAddress(envEmail) && envEmail.toLowerCase() !== 'izhanali3335@gmail.com') {
+    return envEmail;
+  }
+  const configured = (settings?.ownerEmail || '').trim();
+  if (isValidEmailAddress(configured) && configured.toLowerCase() !== 'izhanali3335@gmail.com') {
+    return configured;
+  }
+  return STORE_DEFAULT_EMAIL;
+}
+
+export function resolveStoreSupportEmail(settings?: Partial<StoreSettings>): string {
+  const configured = (settings?.supportEmail || '').trim();
+  if (
+    isValidEmailAddress(configured) &&
+    configured.toLowerCase() !== 'support@avor.store' &&
+    configured.toLowerCase() !== 'concierge@avor.store'
+  ) {
+    return configured;
+  }
+  return resolveStoreOwnerEmail(settings);
+}
+
+export function getEmailTransportStatus(): {
+  configured: boolean;
+  provider: 'gmail_smtp' | 'custom_smtp' | 'resend' | 'none';
+  senderAddress: string;
+} {
+  const resendKey = (process.env.RESEND_API_KEY || '').trim();
+  const smtpHost = (process.env.SMTP_HOST || '').trim();
+  const smtpUser = (process.env.SMTP_USER || '').trim() || STORE_DEFAULT_EMAIL;
+  const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
+  const smtpFrom = (process.env.SMTP_FROM || '').trim() || smtpUser;
+
+  if (smtpHost && smtpPass) {
+    return { configured: true, provider: 'custom_smtp', senderAddress: smtpFrom };
+  }
+  if (smtpPass) {
+    return { configured: true, provider: 'gmail_smtp', senderAddress: smtpFrom };
+  }
+  if (resendKey) {
+    return {
+      configured: true,
+      provider: 'resend',
+      senderAddress: (process.env.SMTP_FROM || '').trim() || `AVOR Atelier <${STORE_DEFAULT_EMAIL}>`,
+    };
+  }
+  return { configured: false, provider: 'none', senderAddress: smtpFrom };
+}
+
+function wrapAtelierLayout(opts: {
+  eyebrow: string;
+  heading: string;
+  lead: string;
+  bodyHtml: string;
+  supportEmail: string;
+  footerNote?: string;
+}): string {
+  const safeEyebrow = escapeHtml(opts.eyebrow);
+  const safeHeading = escapeHtml(opts.heading);
+  const safeLead = escapeHtml(opts.lead);
+  const safeSupport = escapeHtml(opts.supportEmail);
+  const safeFooterNote = escapeHtml(
+    opts.footerNote ||
+      'Dispatched from AVOR Contemporary Atelier · Client Concierge exclusively via email.'
+  );
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeHeading}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#000000;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f4f2;padding:32px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;">
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#000000;padding:28px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="left" style="color:#ffffff;font-size:24px;font-weight:700;letter-spacing:0.28em;">
+                    AVOR
+                  </td>
+                  <td align="right" style="vertical-align:middle;">
+                    <span style="display:inline-block;background-color:#104934;color:#ffffff;font-size:10px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;padding:6px 12px;">
+                      ${safeEyebrow}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Hero Intro -->
+          <tr>
+            <td style="padding:36px 32px 24px 32px;">
+              <h1 style="margin:0 0 12px 0;font-size:26px;line-height:1.25;font-weight:600;color:#000000;letter-spacing:-0.01em;">
+                ${safeHeading}
+              </h1>
+              <p style="margin:0;font-size:14px;line-height:1.65;color:#333333;">
+                ${safeLead}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Main Body -->
+          <tr>
+            <td style="padding:0 32px 32px 32px;">
+              ${opts.bodyHtml}
+            </td>
+          </tr>
+
+          <!-- Concierge Footer -->
+          <tr>
+            <td style="background-color:#000000;padding:26px 32px;color:#ffffff;">
+              <p style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#d9d9d9;">
+                Questions regarding sizing, delivery, or your order? Write directly to our atelier concierge:
+              </p>
+              <p style="margin:0 0 14px 0;font-size:13px;font-weight:600;">
+                <a href="mailto:${safeSupport}" style="color:#ffffff;text-decoration:underline;">${safeSupport}</a>
+              </p>
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#8c8c8c;">
+                ${safeFooterNote}
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function formatPaymentLabel(method: Order['paymentMethod']): string {
+  if (method === 'cod') return 'Cash on Delivery (COD)';
+  if (method === 'card') return 'Credit / Debit Card';
+  return 'Digital Wallet';
+}
+
+export function buildCustomerOrderEmail(
+  order: Order,
+  settings: StoreSettings
+): EmailTemplatePayload {
+  const supportEmail = resolveStoreSupportEmail(settings);
+  const symbol = settings.currencySymbol || 'Rs. ';
+  const code = settings.currencyCode || 'PKR';
+
+  const itemsRowsHtml = order.items
+    .map((item) => {
+      const lineTotal = formatMoney(item.price * item.quantity, symbol, code);
+      return `
+      <tr>
+        <td style="padding:14px 0;border-bottom:1px solid #ececec;">
+          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(item.title)}</p>
+          <p style="margin:0;font-size:12px;color:#555555;">
+            Finish: ${escapeHtml(item.colorName)} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}
+          </p>
+        </td>
+        <td align="right" style="padding:14px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
+          ${escapeHtml(lineTotal)}
+        </td>
+      </tr>`;
+    })
+    .join('');
+
+  const shippingLabel =
+    order.shippingFee === 0 ? 'Complimentary' : formatMoney(order.shippingFee, symbol, code);
+  const discountHtml =
+    order.discountAmount > 0
+      ? `<tr>
+          <td style="padding:5px 0;font-size:13px;color:#104934;">Promo (${escapeHtml(order.discountCode || settings.promoCode)})</td>
+          <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#104934;">-${escapeHtml(
+            formatMoney(order.discountAmount, symbol, code)
+          )}</td>
+        </tr>`
+      : '';
+
+  const locationLine = [
+    order.customer.city,
+    order.customer.postalCode,
+    order.customer.country,
+  ]
+    .filter((v) => Boolean(v && v.trim()))
+    .map(escapeHtml)
+    .join(', ');
+
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:24px;">
+      <tr>
+        <td>
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+            Order Reference
+          </p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#000000;font-family:monospace;">
+            #${escapeHtml(order.orderNumber)}
+          </p>
+          <p style="margin:6px 0 0 0;font-size:12px;color:#444444;">
+            Payment: ${escapeHtml(formatPaymentLabel(order.paymentMethod))} &middot; Estimated Delivery: 2&ndash;4 Working Days
+          </p>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#000000;">
+      Garments Selected
+    </p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:20px;">
+      ${itemsRowsHtml}
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#fafafa;padding:16px 20px;margin-bottom:24px;">
+      <tr>
+        <td style="padding:5px 0;font-size:13px;color:#555555;">Subtotal</td>
+        <td align="right" style="padding:5px 0;font-size:13px;color:#000000;">${escapeHtml(
+          formatMoney(order.subtotal, symbol, code)
+        )}</td>
+      </tr>
+      ${discountHtml}
+      <tr>
+        <td style="padding:5px 0;font-size:13px;color:#555555;">Express Delivery</td>
+        <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#104934;">${escapeHtml(
+          shippingLabel
+        )}</td>
+      </tr>
+      <tr>
+        <td style="padding:12px 0 0 0;border-top:1px solid #e5e5e5;font-size:15px;font-weight:700;color:#000000;">Total</td>
+        <td align="right" style="padding:12px 0 0 0;border-top:1px solid #e5e5e5;font-size:16px;font-weight:700;color:#000000;">${escapeHtml(
+          formatMoney(order.total, symbol, code)
+        )}</td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;">
+      <tr>
+        <td style="padding:16px 20px;background-color:#f8f8f8;">
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+            Delivery Destination
+          </p>
+          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(
+            order.customer.fullName
+          )}</p>
+          <p style="margin:0 0 3px 0;font-size:13px;color:#444444;">${escapeHtml(
+            order.customer.address
+          )}</p>
+          <p style="margin:0 0 3px 0;font-size:13px;color:#444444;">${locationLine}</p>
+          <p style="margin:6px 0 0 0;font-size:12px;color:#666666;">Order Updates Email: ${escapeHtml(
+            order.customer.email
+          )}</p>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+      <tr>
+        <td style="background-color:#104934;padding:13px 26px;">
+          <a href="mailto:${escapeHtml(supportEmail)}?subject=Order%20%23${encodeURIComponent(
+    order.orderNumber
+  )}" style="color:#ffffff;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;display:inline-block;">
+            Reply to AVOR Concierge
+          </a>
+        </td>
+      </tr>
+    </table>
+  `;
+
+  const html = wrapAtelierLayout({
+    eyebrow: 'Order Confirmed',
+    heading: `Thank you for your order, ${order.customer.fullName}.`,
+    lead: 'We sincerely appreciate your patronage. Your selected AVOR garments have been reserved and queued for atelier inspection and express dispatch. Dispatch details will arrive here via email.',
+    bodyHtml,
+    supportEmail,
+  });
+
+  const textItems = order.items
+    .map(
+      (i) =>
+        `- ${i.quantity}x ${i.title} (${i.colorName}, Size ${i.size}): ${formatMoney(
+          i.price * i.quantity,
+          symbol,
+          code
+        )}`
+    )
+    .join('\n');
+
+  const text = [
+    `AVOR — Order #${order.orderNumber} Confirmed`,
+    ``,
+    `Thank you for your order, ${order.customer.fullName}.`,
+    `Your pieces are queued for atelier dispatch (2-4 working days).`,
+    ``,
+    `Items:`,
+    textItems,
+    ``,
+    `Total: ${formatMoney(order.total, symbol, code)} (${formatPaymentLabel(order.paymentMethod)})`,
+    `Delivery: ${order.customer.address}, ${order.customer.city}, ${order.customer.country}`,
+    ``,
+    `Client Concierge: ${supportEmail}`,
+  ].join('\n');
+
+  return {
+    subject: `Thank you for your AVOR order — #${order.orderNumber}`,
+    html,
+    text,
+  };
+}
+
+export function buildOwnerOrderEmail(
+  order: Order,
+  settings: StoreSettings
+): EmailTemplatePayload {
+  const ownerEmail = resolveStoreOwnerEmail(settings);
+  const symbol = settings.currencySymbol || 'Rs. ';
+  const code = settings.currencyCode || 'PKR';
+
+  const itemRows = order.items
+    .map(
+      (item) => `
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #ececec;font-size:13px;color:#000000;">
+          <strong>${escapeHtml(item.title)}</strong><br />
+          <span style="font-size:11px;color:#555555;">SKU: ${escapeHtml(item.sku)} &middot; ${escapeHtml(
+        item.colorName
+      )} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}</span>
+        </td>
+        <td align="right" style="padding:10px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
+          ${escapeHtml(formatMoney(item.price * item.quantity, symbol, code))}
+        </td>
+      </tr>`
+    )
+    .join('');
+
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;color:#ffffff;padding:18px 20px;margin-bottom:22px;">
+      <tr>
+        <td width="33%">
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Order Total</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">${escapeHtml(
+            formatMoney(order.total, symbol, code)
+          )}</p>
+        </td>
+        <td width="33%">
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Gross Profit</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#4ade80;">${escapeHtml(
+            formatMoney(order.grossProfit, symbol, code)
+          )}</p>
+        </td>
+        <td width="34%">
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Payment</p>
+          <p style="margin:0;font-size:13px;font-weight:700;color:#ffffff;">${escapeHtml(
+            formatPaymentLabel(order.paymentMethod)
+          )}</p>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:16px 20px;margin-bottom:22px;">
+      <tr>
+        <td>
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#104934;">Customer &amp; Delivery Destination</p>
+          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(
+            order.customer.fullName
+          )}</p>
+          <p style="margin:0 0 3px 0;font-size:13px;color:#333333;">Email: <a href="mailto:${escapeHtml(
+            order.customer.email
+          )}" style="color:#104934;font-weight:600;">${escapeHtml(order.customer.email)}</a></p>
+          <p style="margin:0;font-size:13px;color:#444444;">
+            ${escapeHtml(order.customer.address)}, ${escapeHtml(order.customer.city)}${
+    order.customer.postalCode ? `, ${escapeHtml(order.customer.postalCode)}` : ''
+  }, ${escapeHtml(order.customer.country)}
+          </p>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:22px;">
+      ${itemRows}
+    </table>
+
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+      <tr>
+        <td style="background-color:#000000;padding:12px 22px;">
+          <a href="mailto:${escapeHtml(order.customer.email)}?subject=Your%20AVOR%20Order%20%23${encodeURIComponent(
+    order.orderNumber
+  )}" style="color:#ffffff;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;">
+            Email Customer Directly
+          </a>
+        </td>
+      </tr>
+    </table>
+  `;
+
+  const html = wrapAtelierLayout({
+    eyebrow: 'New Store Order',
+    heading: `Order #${order.orderNumber} Received`,
+    lead: `A new customer order was just completed on AVOR for ${formatMoney(
+      order.total,
+      symbol,
+      code
+    )}. Reply directly to this email to message ${order.customer.fullName}.`,
+    bodyHtml,
+    supportEmail: ownerEmail,
+    footerNote: `Routed to AVOR Owner Inbox (${ownerEmail}) · Fulfillment Status: ${order.fulfillmentStatus.replace(
+      /_/g,
+      ' '
+    )}`,
+  });
+
+  const text = [
+    `New AVOR Order #${order.orderNumber}`,
+    `Total: ${formatMoney(order.total, symbol, code)} | Profit: ${formatMoney(
+      order.grossProfit,
+      symbol,
+      code
+    )}`,
+    `Customer: ${order.customer.fullName} <${order.customer.email}>`,
+    `Ship To: ${order.customer.address}, ${order.customer.city}, ${order.customer.country}`,
+    `Items: ${order.items.map((i) => `${i.quantity}x ${i.title} (${i.size})`).join(', ')}`,
+  ].join('\n');
+
+  return {
+    subject: `New AVOR Order #${order.orderNumber} — ${formatMoney(order.total, symbol, code)} (${
+      order.customer.city
+    })`,
+    html,
+    text,
+  };
+}
+
+export function buildContactInquiryOwnerEmail(
+  payload: { name: string; email: string; subject?: string; orderNumber?: string; message: string },
+  settings: StoreSettings
+): EmailTemplatePayload {
+  const ownerEmail = resolveStoreOwnerEmail(settings);
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:20px;">
+      <tr>
+        <td>
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">Client Details</p>
+          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(payload.name)}</p>
+          <p style="margin:0 0 4px 0;font-size:13px;color:#104934;">${escapeHtml(payload.email)}</p>
+          ${
+            payload.orderNumber
+              ? `<p style="margin:4px 0 0 0;font-size:12px;color:#444444;">Order Reference: #${escapeHtml(
+                  payload.orderNumber
+                )}</p>`
+              : ''
+          }
+        </td>
+      </tr>
+    </table>
+    <div style="background-color:#fafafa;padding:18px 20px;font-size:14px;line-height:1.65;color:#111111;white-space:pre-wrap;">${escapeHtml(
+      payload.message
+    )}</div>
+  `;
+
+  return {
+    subject: `[AVOR Inquiry] ${payload.subject?.trim() || 'Client Concierge Message'} — ${payload.name}`,
+    html: wrapAtelierLayout({
+      eyebrow: 'Client Inquiry',
+      heading: `New message from ${payload.name}`,
+      lead: 'A client submitted a concierge inquiry from the AVOR storefront. Hit reply to respond directly via email.',
+      bodyHtml,
+      supportEmail: ownerEmail,
+    }),
+    text: `New AVOR Inquiry from ${payload.name} (${payload.email})\n\n${payload.message}`,
+  };
+}
+
+export function buildContactInquiryCustomerEmail(
+  payload: { name: string; email: string; subject?: string; orderNumber?: string; message: string },
+  settings: StoreSettings
+): EmailTemplatePayload {
+  const supportEmail = resolveStoreSupportEmail(settings);
+  const bodyHtml = `
+    <div style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:18px;">
+      <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+        Your Message Summary
+      </p>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#333333;">
+        ${escapeHtml(payload.message)}
+      </p>
+    </div>
+    <p style="margin:0;font-size:13px;line-height:1.6;color:#444444;">
+      Our client care desk responds to all inquiries within 4 business hours (Monday–Saturday).
+    </p>
+  `;
+
+  return {
+    subject: 'Thank you for contacting AVOR Atelier',
+    html: wrapAtelierLayout({
+      eyebrow: 'Message Received',
+      heading: `Thank you, ${payload.name}.`,
+      lead: `We have received your concierge note and routed it to ${supportEmail}. A member of our team will reply to you shortly.`,
+      bodyHtml,
+      supportEmail,
+    }),
+    text: `Thank you for contacting AVOR, ${payload.name}. Our team at ${supportEmail} has received your message and will reply shortly.`,
+  };
+}
+
+export function buildNewsletterWelcomeEmail(
+  subscriberEmail: string,
+  settings: StoreSettings
+): EmailTemplatePayload {
+  const supportEmail = resolveStoreSupportEmail(settings);
+  const promoCode = (settings.promoCode || 'AVOR10').trim().toUpperCase();
+  const discountPct = settings.promoDiscountPercent || 10;
+
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;color:#ffffff;padding:22px 24px;margin-bottom:22px;">
+      <tr>
+        <td align="center">
+          <p style="margin:0 0 6px 0;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#a3a3a3;">
+            Private Client Privilege
+          </p>
+          <p style="margin:0 0 6px 0;font-size:24px;font-weight:700;letter-spacing:0.16em;color:#ffffff;">
+            ${escapeHtml(promoCode)}
+          </p>
+          <p style="margin:0;font-size:12px;color:#4ade80;">
+            Enjoy ${escapeHtml(discountPct)}% off your first AVOR selection at checkout
+          </p>
+        </td>
+      </tr>
+    </table>
+    <p style="margin:0;font-size:13px;line-height:1.65;color:#444444;">
+      Registered email: <strong>${escapeHtml(subscriberEmail)}</strong>. You will receive private previews of seasonal tailoring drops, heavyweight knitwear releases, and limited archival editions.
+    </p>
+  `;
+
+  return {
+    subject: `Welcome to AVOR Atelier — ${discountPct}% Privilege Inside`,
+    html: wrapAtelierLayout({
+      eyebrow: 'Private Circle',
+      heading: 'Thank you for joining AVOR.',
+      lead: 'Welcome to our contemporary house. Your email is confirmed for early access to capsule drops and editorial releases.',
+      bodyHtml,
+      supportEmail,
+    }),
+    text: `Thank you for joining AVOR (${subscriberEmail}). Use code ${promoCode} for ${discountPct}% off at checkout. Support: ${supportEmail}`,
+  };
+}
+
+export function buildTestEmail(recipient: string, settings: StoreSettings): EmailTemplatePayload {
+  const bodyHtml = `
+    <div style="background-color:#f6f9f7;padding:18px 20px;font-size:13px;line-height:1.65;color:#222222;">
+      <p style="margin:0 0 8px 0;"><strong>Store Inbox:</strong> ${escapeHtml(recipient)}</p>
+      <p style="margin:0 0 8px 0;"><strong>Order Alerts:</strong> ${
+        settings.orderAlertsEnabled ? 'Enabled' : 'Paused'
+      }</p>
+      <p style="margin:0;">Customer thank-you receipts and owner order notifications are live and styled in the AVOR editorial template.</p>
+    </div>
+  `;
+
+  return {
+    subject: 'AVOR Email Integration Active — Test Confirmation',
+    html: wrapAtelierLayout({
+      eyebrow: 'Verified Active',
+      heading: 'AVOR Email Routing Connected.',
+      lead: 'This test confirms your storefront can deliver designed HTML thank-you emails to customers and instant order notifications to your inbox.',
+      bodyHtml,
+      supportEmail: recipient,
+    }),
+    text: `AVOR Email Integration Active for ${recipient}.`,
+  };
+}
+
+export async function deliverEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  replyTo?: string;
+}): Promise<EmailDeliveryResult> {
+  const status = getEmailTransportStatus();
+  if (!status.configured) {
+    return { sent: false, provider: 'none', error: 'SMTP credentials not configured on server.' };
+  }
+
+  try {
+    if (status.provider === 'resend') {
+      const resendKey = (process.env.RESEND_API_KEY || '').trim();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      try {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: status.senderAddress,
+            to: [params.to],
+            reply_to: params.replyTo,
+            subject: params.subject,
+            html: params.html,
+            text: params.text,
+          }),
+          signal: ctrl.signal,
+        });
+        if (!res.ok) {
+          const msg = await res.text().catch(() => `HTTP ${res.status}`);
+          return { sent: false, provider: 'resend', error: msg };
+        }
+        return { sent: true, provider: 'resend' };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    const smtpUser = (process.env.SMTP_USER || '').trim() || STORE_DEFAULT_EMAIL;
+    const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
+    const smtpHost = (process.env.SMTP_HOST || '').trim();
+    const smtpPort = Number(process.env.SMTP_PORT || 465);
+
+    const transporter =
+      status.provider === 'custom_smtp'
+        ? nodemailer.createTransport({
+            host: smtpHost,
+            port: smtpPort,
+            secure: smtpPort === 465,
+            auth: { user: smtpUser, pass: smtpPass },
+            connectionTimeout: 5000,
+            greetingTimeout: 5000,
+            socketTimeout: 6000,
+          })
+        : nodemailer.createTransport({
+            service: 'gmail',
+            auth: { user: smtpUser, pass: smtpPass },
+            connectionTimeout: 5000,
+            greetingTimeout: 5000,
+            socketTimeout: 6000,
+          });
+
+    await transporter.sendMail({
+      from: (process.env.SMTP_FROM || '').trim() || `AVOR Atelier <${smtpUser}>`,
+      to: params.to,
+      replyTo: params.replyTo,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    });
+
+    return { sent: true, provider: status.provider };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Email delivery error';
+    console.error('[AVOR Mailer]', message);
+    return { sent: false, provider: status.provider, error: message };
+  }
+}
+
+export async function sendOrderEmails(
+  order: Order,
+  settings: StoreSettings
+): Promise<OrderEmailDispatchSummary> {
+  const transport = getEmailTransportStatus();
+  const ownerEmail = resolveStoreOwnerEmail(settings);
+  const supportEmail = resolveStoreSupportEmail(settings);
+
+  const customerPayload = buildCustomerOrderEmail(order, settings);
+  const ownerPayload = buildOwnerOrderEmail(order, settings);
+
+  if (!transport.configured) {
+    return {
+      configured: false,
+      provider: 'none',
+      ownerEmail,
+      customerEmailSent: false,
+      ownerEmailSent: false,
+    };
+  }
+
+  const [customerRes, ownerRes] = await Promise.all([
+    deliverEmail({
+      to: order.customer.email,
+      replyTo: supportEmail,
+      subject: customerPayload.subject,
+      html: customerPayload.html,
+      text: customerPayload.text,
+    }),
+    settings.orderAlertsEnabled !== false
+      ? deliverEmail({
+          to: ownerEmail,
+          replyTo: order.customer.email,
+          subject: ownerPayload.subject,
+          html: ownerPayload.html,
+          text: ownerPayload.text,
+        })
+      : Promise.resolve<EmailDeliveryResult>({ sent: false, provider: transport.provider }),
+  ]);
+
+  return {
+    configured: true,
+    provider: transport.provider,
+    ownerEmail,
+    customerEmailSent: customerRes.sent,
+    ownerEmailSent: ownerRes.sent,
+    error: customerRes.error || ownerRes.error,
+  };
+}

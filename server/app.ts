@@ -17,6 +17,20 @@ import {
   validateCheckoutForm,
   validateNewsletterEmail,
 } from '../src/utils/commerce';
+import {
+  buildContactInquiryCustomerEmail,
+  buildContactInquiryOwnerEmail,
+  buildCustomerOrderEmail,
+  buildNewsletterWelcomeEmail,
+  buildOwnerOrderEmail,
+  buildTestEmail,
+  deliverEmail,
+  getEmailTransportStatus,
+  resolveStoreOwnerEmail,
+  resolveStoreSupportEmail,
+  sendOrderEmails,
+  STORE_DEFAULT_EMAIL,
+} from './mailer';
 
 const FALLBACK_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 
@@ -299,6 +313,7 @@ export function createApiApp(): Express {
   const MAX_LOGIN_ATTEMPTS = 5;
   const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
   const loginAttempts = new Map<string, { failures: number; lockedUntil: number; lastSeen: number }>();
+  const contactAttempts = new Map<string, { count: number; windowStart: number }>();
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -417,8 +432,13 @@ export function createApiApp(): Express {
     process.env.VERCEL_ENV !== undefined ||
     process.env.NODE_ENV === 'production';
 
-  const getExpectedOwnerEmail = (settingsOwnerEmail: string): string =>
-    (process.env.OWNER_EMAIL || settingsOwnerEmail || '').trim().toLowerCase();
+  const getExpectedOwnerEmail = (settingsOwnerEmail: string): string => {
+    const envEmail = (process.env.OWNER_EMAIL || '').trim().toLowerCase();
+    if (envEmail && validateNewsletterEmail(envEmail)) {
+      return envEmail;
+    }
+    return (settingsOwnerEmail || STORE_DEFAULT_EMAIL).trim().toLowerCase();
+  };
 
   // Owner Auth Status (never exposes ownerEmail unauthenticated)
   app.get('/api/owner/status', (req, res) => {
@@ -694,8 +714,178 @@ export function createApiApp(): Express {
     res.json(data.settings);
   });
 
-  // Public Newsletter signup persistence
-  app.post('/api/newsletter', (req, res) => {
+  // Owner Email Delivery Diagnostics, Live Preview & Test Send (owner only)
+  app.get('/api/owner/email-status', requireOwnerAuth, (_req, res) => {
+    const data = readStoreData();
+    const transport = getEmailTransportStatus();
+    res.json({
+      ...transport,
+      ownerEmail: resolveStoreOwnerEmail(data.settings),
+      supportEmail: resolveStoreSupportEmail(data.settings),
+      orderAlertsEnabled: data.settings.orderAlertsEnabled,
+      newsletterWelcomeEnabled: data.settings.newsletterWelcomeEnabled,
+    });
+  });
+
+  app.get('/api/owner/email-preview', requireOwnerAuth, (_req, res) => {
+    const data = readStoreData();
+    const sampleOrder: Order = data.orders[0] || {
+      id: 'ord_preview',
+      orderNumber: 'AVR-1045',
+      createdAt: new Date().toISOString(),
+      customer: {
+        fullName: 'Aarav Khan',
+        email: 'client@example.com',
+        phone: '',
+        address: '42 Studio Avenue, Gulberg III',
+        city: 'Lahore',
+        postalCode: '54660',
+        country: 'Pakistan',
+      },
+      items: [
+        {
+          productId: data.products[0]?.id || 'prod_polo_01',
+          sku: data.products[0]?.sku || 'AVR-PL-104',
+          title: data.products[0]?.title || 'HERITAGE PIQUÉ KNIT POLO',
+          price: data.products[0]?.price || 5490,
+          costPrice: data.products[0]?.costPrice || 2150,
+          image: data.products[0]?.image || '',
+          size: 'M',
+          colorName: 'Forest Emerald',
+          colorHex: '#104934',
+          quantity: 1,
+        },
+      ],
+      subtotal: 5490,
+      shippingFee: 0,
+      discountAmount: 0,
+      total: 5490,
+      totalCost: 2150,
+      grossProfit: 3340,
+      paymentMethod: 'cod',
+      paymentStatus: 'pending_cod',
+      fulfillmentStatus: 'processing',
+    };
+
+    const customerPreview = buildCustomerOrderEmail(sampleOrder, data.settings);
+    const ownerPreview = buildOwnerOrderEmail(sampleOrder, data.settings);
+    const newsletterPreview = buildNewsletterWelcomeEmail('client@example.com', data.settings);
+
+    res.json({
+      orderNumber: sampleOrder.orderNumber,
+      customerSubject: customerPreview.subject,
+      customerHtml: customerPreview.html,
+      ownerSubject: ownerPreview.subject,
+      ownerHtml: ownerPreview.html,
+      newsletterSubject: newsletterPreview.subject,
+      newsletterHtml: newsletterPreview.html,
+    });
+  });
+
+  app.post('/api/owner/test-email', requireOwnerAuth, async (req, res) => {
+    const data = readStoreData();
+    const { recipient } = readBodyObject<{ recipient?: string }>(req);
+    const target =
+      recipient && validateNewsletterEmail(recipient)
+        ? recipient.trim().toLowerCase()
+        : resolveStoreOwnerEmail(data.settings);
+    const payload = buildTestEmail(target, data.settings);
+    const result = await deliverEmail({
+      to: target,
+      replyTo: target,
+      subject: payload.subject,
+      html: payload.html,
+      text: payload.text,
+    });
+    res.json({
+      ok: result.sent,
+      recipient: target,
+      provider: result.provider,
+      error: result.error,
+    });
+  });
+
+  // Public Concierge Inquiry Route (routes to avorclo252@gmail.com + sends Thank-You confirmation to customer)
+  app.post('/api/contact', async (req, res) => {
+    const now = Date.now();
+    const clientKey = getClientKey(req);
+    const existing = contactAttempts.get(clientKey);
+    if (existing && now - existing.windowStart < LOCKOUT_WINDOW_MS && existing.count >= 10) {
+      res.status(429).json({
+        error: 'Too many inquiries submitted recently. Please wait a few minutes or email us directly.',
+      });
+      return;
+    }
+
+    const body = readBodyObject<{
+      name?: string;
+      email?: string;
+      subject?: string;
+      orderNumber?: string;
+      message?: string;
+    }>(req);
+
+    const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const subject = typeof body.subject === 'string' ? body.subject.trim().slice(0, 120) : '';
+    const orderNumber = typeof body.orderNumber === 'string' ? body.orderNumber.trim().slice(0, 32) : '';
+    const message = typeof body.message === 'string' ? body.message.trim().slice(0, 2000) : '';
+
+    if (name.length < 2) {
+      res.status(400).json({ error: 'Please enter your full name.' });
+      return;
+    }
+    if (!validateNewsletterEmail(email)) {
+      res.status(400).json({ error: 'Please enter a valid email address so we can reply.' });
+      return;
+    }
+    if (message.length < 5) {
+      res.status(400).json({ error: 'Please enter your message or question.' });
+      return;
+    }
+
+    if (!existing || now - existing.windowStart >= LOCKOUT_WINDOW_MS) {
+      contactAttempts.set(clientKey, { count: 1, windowStart: now });
+    } else {
+      existing.count += 1;
+    }
+
+    const data = readStoreData();
+    const supportEmail = resolveStoreSupportEmail(data.settings);
+    const ownerEmail = resolveStoreOwnerEmail(data.settings);
+    const inboxTarget = supportEmail || ownerEmail;
+    const payload = { name, email, subject, orderNumber, message };
+
+    const ownerMail = buildContactInquiryOwnerEmail(payload, data.settings);
+    const customerMail = buildContactInquiryCustomerEmail(payload, data.settings);
+
+    const [ownerRes, customerRes] = await Promise.all([
+      deliverEmail({
+        to: inboxTarget,
+        replyTo: email,
+        subject: ownerMail.subject,
+        html: ownerMail.html,
+        text: ownerMail.text,
+      }),
+      deliverEmail({
+        to: email,
+        replyTo: inboxTarget,
+        subject: customerMail.subject,
+        html: customerMail.html,
+        text: customerMail.text,
+      }),
+    ]);
+
+    res.status(201).json({
+      received: true,
+      routedTo: inboxTarget,
+      ownerEmailSent: ownerRes.sent,
+      customerAckSent: customerRes.sent,
+    });
+  });
+
+  // Public Newsletter signup persistence + designed welcome email
+  app.post('/api/newsletter', async (req, res) => {
     const { email } = readBodyObject<{ email?: string }>(req);
     if (!email || !validateNewsletterEmail(email)) {
       res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -709,7 +899,21 @@ export function createApiApp(): Express {
     }
     data.newsletterSubscribers = subs;
     writeStoreData(data);
-    res.status(201).json({ subscribed: true, email: cleanEmail });
+
+    let welcomeSent = false;
+    if (data.settings.newsletterWelcomeEnabled !== false) {
+      const welcomeMail = buildNewsletterWelcomeEmail(cleanEmail, data.settings);
+      const delivery = await deliverEmail({
+        to: cleanEmail,
+        replyTo: resolveStoreSupportEmail(data.settings),
+        subject: welcomeMail.subject,
+        html: welcomeMail.html,
+        text: welcomeMail.text,
+      });
+      welcomeSent = delivery.sent;
+    }
+
+    res.status(201).json({ subscribed: true, email: cleanEmail, welcomeSent });
   });
 
   // Create new product (owner only)
@@ -1083,8 +1287,8 @@ export function createApiApp(): Express {
     res.status(201).json(importedProduct);
   });
 
-  // Public Shopify-style Checkout Order placement (uses authoritative server product pricing & cost)
-  app.post('/api/orders', (req, res) => {
+  // Public Shopify-style Checkout Order placement (uses authoritative server product pricing, sends designed customer + owner emails)
+  app.post('/api/orders', async (req, res) => {
     const data = readStoreData();
     const { customer, items, promoCode, paymentMethod } = readBodyObject<{
       customer: Order['customer'];
@@ -1103,7 +1307,17 @@ export function createApiApp(): Express {
       return;
     }
 
-    const validationErrors = validateCheckoutForm(customer);
+    const sanitizedCustomer: Order['customer'] = {
+      fullName: (customer.fullName || '').trim(),
+      email: (customer.email || '').trim().toLowerCase(),
+      phone: (customer.phone || '').trim(),
+      address: (customer.address || '').trim(),
+      city: (customer.city || '').trim(),
+      postalCode: (customer.postalCode || '').trim(),
+      country: (customer.country || 'Pakistan').trim(),
+    };
+
+    const validationErrors = validateCheckoutForm(sanitizedCustomer);
     if (Object.keys(validationErrors).length > 0) {
       res.status(400).json({
         error: 'Please complete all required shipping fields.',
@@ -1147,7 +1361,7 @@ export function createApiApp(): Express {
       id: `ord_${Date.now()}`,
       orderNumber: `AVR-${nextNumber}`,
       createdAt: new Date().toISOString(),
-      customer,
+      customer: sanitizedCustomer,
       items: authoritativeItems,
       subtotal: totals.subtotal,
       shippingFee: totals.shippingFee,
@@ -1170,7 +1384,12 @@ export function createApiApp(): Express {
 
     data.orders.unshift(newOrder);
     writeStoreData(data);
-    res.status(201).json(newOrder);
+
+    const emailDelivery = await sendOrderEmails(newOrder, data.settings);
+    res.status(201).json({
+      ...newOrder,
+      emailDelivery,
+    });
   });
 
   // Update Order Fulfillment Status (owner only)

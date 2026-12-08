@@ -68,8 +68,8 @@ var DEFAULT_SETTINGS = {
   heroSubtitle: "Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.",
   heroCtaLabel: "SHOP NOW",
   accentColor: "#104934",
-  ownerEmail: "izhanali3335@gmail.com",
-  supportEmail: "support@avor.store",
+  ownerEmail: "avorclo252@gmail.com",
+  supportEmail: "avorclo252@gmail.com",
   orderAlertsEnabled: true,
   newsletterWelcomeEnabled: true,
   heroSlides: [
@@ -1125,7 +1125,7 @@ var SEED_ORDERS = [
     customer: {
       fullName: "Hamza Tariq",
       email: "hamza.tariq@example.com",
-      phone: "+92 321 4567890",
+      phone: "",
       address: "24-B Main Boulevard, DHA Phase 5",
       city: "Lahore",
       postalCode: "54792",
@@ -1163,7 +1163,7 @@ var SEED_ORDERS = [
     customer: {
       fullName: "Ayesha Siddiqui",
       email: "ayesha.s@example.com",
-      phone: "+92 300 9876543",
+      phone: "",
       address: "Plot 18, Clifton Block 4",
       city: "Karachi",
       postalCode: "75600",
@@ -1258,6 +1258,8 @@ function readStoreData() {
       settings: parsed.settings ? {
         ...DEFAULT_SETTINGS,
         ...parsed.settings,
+        ownerEmail: !parsed.settings.ownerEmail || parsed.settings.ownerEmail === "izhanali3335@gmail.com" ? DEFAULT_SETTINGS.ownerEmail : parsed.settings.ownerEmail,
+        supportEmail: !parsed.settings.supportEmail || parsed.settings.supportEmail === "support@avor.store" || parsed.settings.supportEmail === "concierge@avor.store" ? DEFAULT_SETTINGS.supportEmail : parsed.settings.supportEmail,
         accentColor: normalizeAccentColor(parsed.settings.accentColor),
         sectionImages: {
           ...DEFAULT_SETTINGS.sectionImages,
@@ -1358,9 +1360,11 @@ function validateCheckoutForm(customer) {
   if (!customer.email.trim() || !emailRegex.test(customer.email.trim())) {
     errors.email = "Please enter a valid email address.";
   }
-  const digits = customer.phone.replace(/\D/g, "");
-  if (digits.length < 7) {
-    errors.phone = "Please enter a valid contact phone number.";
+  if (customer.phone && customer.phone.trim()) {
+    const digits = customer.phone.replace(/\D/g, "");
+    if (digits.length < 7) {
+      errors.phone = "Please enter a valid contact number or leave blank.";
+    }
   }
   if (!customer.address.trim() || customer.address.trim().length < 6) {
     errors.address = "Please enter your complete street address.";
@@ -1370,9 +1374,628 @@ function validateCheckoutForm(customer) {
   }
   return errors;
 }
+function formatMoney(amount, symbol = "Rs. ", currencyCode = "PKR") {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  if (currencyCode === "PKR") {
+    return `${symbol}${Math.round(safe).toLocaleString("en-US")}`;
+  }
+  return `${symbol}${safe.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`;
+}
 function validateNewsletterEmail(email) {
   const trimmed = email.trim();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
+// server/mailer.ts
+import nodemailer from "nodemailer";
+var STORE_DEFAULT_EMAIL = "avorclo252@gmail.com";
+function escapeHtml(value) {
+  const str = String(value ?? "");
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function isValidEmailAddress(val) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+}
+function resolveStoreOwnerEmail(settings) {
+  const envEmail = (process.env.OWNER_EMAIL || "").trim();
+  if (isValidEmailAddress(envEmail) && envEmail.toLowerCase() !== "izhanali3335@gmail.com") {
+    return envEmail;
+  }
+  const configured = (settings?.ownerEmail || "").trim();
+  if (isValidEmailAddress(configured) && configured.toLowerCase() !== "izhanali3335@gmail.com") {
+    return configured;
+  }
+  return STORE_DEFAULT_EMAIL;
+}
+function resolveStoreSupportEmail(settings) {
+  const configured = (settings?.supportEmail || "").trim();
+  if (isValidEmailAddress(configured) && configured.toLowerCase() !== "support@avor.store" && configured.toLowerCase() !== "concierge@avor.store") {
+    return configured;
+  }
+  return resolveStoreOwnerEmail(settings);
+}
+function getEmailTransportStatus() {
+  const resendKey = (process.env.RESEND_API_KEY || "").trim();
+  const smtpHost = (process.env.SMTP_HOST || "").trim();
+  const smtpUser = (process.env.SMTP_USER || "").trim() || STORE_DEFAULT_EMAIL;
+  const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "").trim();
+  const smtpFrom = (process.env.SMTP_FROM || "").trim() || smtpUser;
+  if (smtpHost && smtpPass) {
+    return { configured: true, provider: "custom_smtp", senderAddress: smtpFrom };
+  }
+  if (smtpPass) {
+    return { configured: true, provider: "gmail_smtp", senderAddress: smtpFrom };
+  }
+  if (resendKey) {
+    return {
+      configured: true,
+      provider: "resend",
+      senderAddress: (process.env.SMTP_FROM || "").trim() || `AVOR Atelier <${STORE_DEFAULT_EMAIL}>`
+    };
+  }
+  return { configured: false, provider: "none", senderAddress: smtpFrom };
+}
+function wrapAtelierLayout(opts) {
+  const safeEyebrow = escapeHtml(opts.eyebrow);
+  const safeHeading = escapeHtml(opts.heading);
+  const safeLead = escapeHtml(opts.lead);
+  const safeSupport = escapeHtml(opts.supportEmail);
+  const safeFooterNote = escapeHtml(
+    opts.footerNote || "Dispatched from AVOR Contemporary Atelier \xB7 Client Concierge exclusively via email."
+  );
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeHeading}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#000000;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f4f2;padding:32px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;">
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#000000;padding:28px 32px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="left" style="color:#ffffff;font-size:24px;font-weight:700;letter-spacing:0.28em;">
+                    AVOR
+                  </td>
+                  <td align="right" style="vertical-align:middle;">
+                    <span style="display:inline-block;background-color:#104934;color:#ffffff;font-size:10px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;padding:6px 12px;">
+                      ${safeEyebrow}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Hero Intro -->
+          <tr>
+            <td style="padding:36px 32px 24px 32px;">
+              <h1 style="margin:0 0 12px 0;font-size:26px;line-height:1.25;font-weight:600;color:#000000;letter-spacing:-0.01em;">
+                ${safeHeading}
+              </h1>
+              <p style="margin:0;font-size:14px;line-height:1.65;color:#333333;">
+                ${safeLead}
+              </p>
+            </td>
+          </tr>
+
+          <!-- Main Body -->
+          <tr>
+            <td style="padding:0 32px 32px 32px;">
+              ${opts.bodyHtml}
+            </td>
+          </tr>
+
+          <!-- Concierge Footer -->
+          <tr>
+            <td style="background-color:#000000;padding:26px 32px;color:#ffffff;">
+              <p style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#d9d9d9;">
+                Questions regarding sizing, delivery, or your order? Write directly to our atelier concierge:
+              </p>
+              <p style="margin:0 0 14px 0;font-size:13px;font-weight:600;">
+                <a href="mailto:${safeSupport}" style="color:#ffffff;text-decoration:underline;">${safeSupport}</a>
+              </p>
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#8c8c8c;">
+                ${safeFooterNote}
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+function formatPaymentLabel(method) {
+  if (method === "cod") return "Cash on Delivery (COD)";
+  if (method === "card") return "Credit / Debit Card";
+  return "Digital Wallet";
+}
+function buildCustomerOrderEmail(order, settings) {
+  const supportEmail = resolveStoreSupportEmail(settings);
+  const symbol = settings.currencySymbol || "Rs. ";
+  const code = settings.currencyCode || "PKR";
+  const itemsRowsHtml = order.items.map((item) => {
+    const lineTotal = formatMoney(item.price * item.quantity, symbol, code);
+    return `
+      <tr>
+        <td style="padding:14px 0;border-bottom:1px solid #ececec;">
+          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(item.title)}</p>
+          <p style="margin:0;font-size:12px;color:#555555;">
+            Finish: ${escapeHtml(item.colorName)} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}
+          </p>
+        </td>
+        <td align="right" style="padding:14px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
+          ${escapeHtml(lineTotal)}
+        </td>
+      </tr>`;
+  }).join("");
+  const shippingLabel = order.shippingFee === 0 ? "Complimentary" : formatMoney(order.shippingFee, symbol, code);
+  const discountHtml = order.discountAmount > 0 ? `<tr>
+          <td style="padding:5px 0;font-size:13px;color:#104934;">Promo (${escapeHtml(order.discountCode || settings.promoCode)})</td>
+          <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#104934;">-${escapeHtml(
+    formatMoney(order.discountAmount, symbol, code)
+  )}</td>
+        </tr>` : "";
+  const locationLine = [
+    order.customer.city,
+    order.customer.postalCode,
+    order.customer.country
+  ].filter((v) => Boolean(v && v.trim())).map(escapeHtml).join(", ");
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:24px;">
+      <tr>
+        <td>
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+            Order Reference
+          </p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#000000;font-family:monospace;">
+            #${escapeHtml(order.orderNumber)}
+          </p>
+          <p style="margin:6px 0 0 0;font-size:12px;color:#444444;">
+            Payment: ${escapeHtml(formatPaymentLabel(order.paymentMethod))} &middot; Estimated Delivery: 2&ndash;4 Working Days
+          </p>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#000000;">
+      Garments Selected
+    </p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:20px;">
+      ${itemsRowsHtml}
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#fafafa;padding:16px 20px;margin-bottom:24px;">
+      <tr>
+        <td style="padding:5px 0;font-size:13px;color:#555555;">Subtotal</td>
+        <td align="right" style="padding:5px 0;font-size:13px;color:#000000;">${escapeHtml(
+    formatMoney(order.subtotal, symbol, code)
+  )}</td>
+      </tr>
+      ${discountHtml}
+      <tr>
+        <td style="padding:5px 0;font-size:13px;color:#555555;">Express Delivery</td>
+        <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#104934;">${escapeHtml(
+    shippingLabel
+  )}</td>
+      </tr>
+      <tr>
+        <td style="padding:12px 0 0 0;border-top:1px solid #e5e5e5;font-size:15px;font-weight:700;color:#000000;">Total</td>
+        <td align="right" style="padding:12px 0 0 0;border-top:1px solid #e5e5e5;font-size:16px;font-weight:700;color:#000000;">${escapeHtml(
+    formatMoney(order.total, symbol, code)
+  )}</td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;">
+      <tr>
+        <td style="padding:16px 20px;background-color:#f8f8f8;">
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+            Delivery Destination
+          </p>
+          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(
+    order.customer.fullName
+  )}</p>
+          <p style="margin:0 0 3px 0;font-size:13px;color:#444444;">${escapeHtml(
+    order.customer.address
+  )}</p>
+          <p style="margin:0 0 3px 0;font-size:13px;color:#444444;">${locationLine}</p>
+          <p style="margin:6px 0 0 0;font-size:12px;color:#666666;">Order Updates Email: ${escapeHtml(
+    order.customer.email
+  )}</p>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+      <tr>
+        <td style="background-color:#104934;padding:13px 26px;">
+          <a href="mailto:${escapeHtml(supportEmail)}?subject=Order%20%23${encodeURIComponent(
+    order.orderNumber
+  )}" style="color:#ffffff;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;display:inline-block;">
+            Reply to AVOR Concierge
+          </a>
+        </td>
+      </tr>
+    </table>
+  `;
+  const html = wrapAtelierLayout({
+    eyebrow: "Order Confirmed",
+    heading: `Thank you for your order, ${order.customer.fullName}.`,
+    lead: "We sincerely appreciate your patronage. Your selected AVOR garments have been reserved and queued for atelier inspection and express dispatch. Dispatch details will arrive here via email.",
+    bodyHtml,
+    supportEmail
+  });
+  const textItems = order.items.map(
+    (i) => `- ${i.quantity}x ${i.title} (${i.colorName}, Size ${i.size}): ${formatMoney(
+      i.price * i.quantity,
+      symbol,
+      code
+    )}`
+  ).join("\n");
+  const text = [
+    `AVOR \u2014 Order #${order.orderNumber} Confirmed`,
+    ``,
+    `Thank you for your order, ${order.customer.fullName}.`,
+    `Your pieces are queued for atelier dispatch (2-4 working days).`,
+    ``,
+    `Items:`,
+    textItems,
+    ``,
+    `Total: ${formatMoney(order.total, symbol, code)} (${formatPaymentLabel(order.paymentMethod)})`,
+    `Delivery: ${order.customer.address}, ${order.customer.city}, ${order.customer.country}`,
+    ``,
+    `Client Concierge: ${supportEmail}`
+  ].join("\n");
+  return {
+    subject: `Thank you for your AVOR order \u2014 #${order.orderNumber}`,
+    html,
+    text
+  };
+}
+function buildOwnerOrderEmail(order, settings) {
+  const ownerEmail = resolveStoreOwnerEmail(settings);
+  const symbol = settings.currencySymbol || "Rs. ";
+  const code = settings.currencyCode || "PKR";
+  const itemRows = order.items.map(
+    (item) => `
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #ececec;font-size:13px;color:#000000;">
+          <strong>${escapeHtml(item.title)}</strong><br />
+          <span style="font-size:11px;color:#555555;">SKU: ${escapeHtml(item.sku)} &middot; ${escapeHtml(
+      item.colorName
+    )} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}</span>
+        </td>
+        <td align="right" style="padding:10px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
+          ${escapeHtml(formatMoney(item.price * item.quantity, symbol, code))}
+        </td>
+      </tr>`
+  ).join("");
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;color:#ffffff;padding:18px 20px;margin-bottom:22px;">
+      <tr>
+        <td width="33%">
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Order Total</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">${escapeHtml(
+    formatMoney(order.total, symbol, code)
+  )}</p>
+        </td>
+        <td width="33%">
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Gross Profit</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#4ade80;">${escapeHtml(
+    formatMoney(order.grossProfit, symbol, code)
+  )}</p>
+        </td>
+        <td width="34%">
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Payment</p>
+          <p style="margin:0;font-size:13px;font-weight:700;color:#ffffff;">${escapeHtml(
+    formatPaymentLabel(order.paymentMethod)
+  )}</p>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:16px 20px;margin-bottom:22px;">
+      <tr>
+        <td>
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#104934;">Customer &amp; Delivery Destination</p>
+          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(
+    order.customer.fullName
+  )}</p>
+          <p style="margin:0 0 3px 0;font-size:13px;color:#333333;">Email: <a href="mailto:${escapeHtml(
+    order.customer.email
+  )}" style="color:#104934;font-weight:600;">${escapeHtml(order.customer.email)}</a></p>
+          <p style="margin:0;font-size:13px;color:#444444;">
+            ${escapeHtml(order.customer.address)}, ${escapeHtml(order.customer.city)}${order.customer.postalCode ? `, ${escapeHtml(order.customer.postalCode)}` : ""}, ${escapeHtml(order.customer.country)}
+          </p>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:22px;">
+      ${itemRows}
+    </table>
+
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+      <tr>
+        <td style="background-color:#000000;padding:12px 22px;">
+          <a href="mailto:${escapeHtml(order.customer.email)}?subject=Your%20AVOR%20Order%20%23${encodeURIComponent(
+    order.orderNumber
+  )}" style="color:#ffffff;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;">
+            Email Customer Directly
+          </a>
+        </td>
+      </tr>
+    </table>
+  `;
+  const html = wrapAtelierLayout({
+    eyebrow: "New Store Order",
+    heading: `Order #${order.orderNumber} Received`,
+    lead: `A new customer order was just completed on AVOR for ${formatMoney(
+      order.total,
+      symbol,
+      code
+    )}. Reply directly to this email to message ${order.customer.fullName}.`,
+    bodyHtml,
+    supportEmail: ownerEmail,
+    footerNote: `Routed to AVOR Owner Inbox (${ownerEmail}) \xB7 Fulfillment Status: ${order.fulfillmentStatus.replace(
+      /_/g,
+      " "
+    )}`
+  });
+  const text = [
+    `New AVOR Order #${order.orderNumber}`,
+    `Total: ${formatMoney(order.total, symbol, code)} | Profit: ${formatMoney(
+      order.grossProfit,
+      symbol,
+      code
+    )}`,
+    `Customer: ${order.customer.fullName} <${order.customer.email}>`,
+    `Ship To: ${order.customer.address}, ${order.customer.city}, ${order.customer.country}`,
+    `Items: ${order.items.map((i) => `${i.quantity}x ${i.title} (${i.size})`).join(", ")}`
+  ].join("\n");
+  return {
+    subject: `New AVOR Order #${order.orderNumber} \u2014 ${formatMoney(order.total, symbol, code)} (${order.customer.city})`,
+    html,
+    text
+  };
+}
+function buildContactInquiryOwnerEmail(payload, settings) {
+  const ownerEmail = resolveStoreOwnerEmail(settings);
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:20px;">
+      <tr>
+        <td>
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">Client Details</p>
+          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(payload.name)}</p>
+          <p style="margin:0 0 4px 0;font-size:13px;color:#104934;">${escapeHtml(payload.email)}</p>
+          ${payload.orderNumber ? `<p style="margin:4px 0 0 0;font-size:12px;color:#444444;">Order Reference: #${escapeHtml(
+    payload.orderNumber
+  )}</p>` : ""}
+        </td>
+      </tr>
+    </table>
+    <div style="background-color:#fafafa;padding:18px 20px;font-size:14px;line-height:1.65;color:#111111;white-space:pre-wrap;">${escapeHtml(
+    payload.message
+  )}</div>
+  `;
+  return {
+    subject: `[AVOR Inquiry] ${payload.subject?.trim() || "Client Concierge Message"} \u2014 ${payload.name}`,
+    html: wrapAtelierLayout({
+      eyebrow: "Client Inquiry",
+      heading: `New message from ${payload.name}`,
+      lead: "A client submitted a concierge inquiry from the AVOR storefront. Hit reply to respond directly via email.",
+      bodyHtml,
+      supportEmail: ownerEmail
+    }),
+    text: `New AVOR Inquiry from ${payload.name} (${payload.email})
+
+${payload.message}`
+  };
+}
+function buildContactInquiryCustomerEmail(payload, settings) {
+  const supportEmail = resolveStoreSupportEmail(settings);
+  const bodyHtml = `
+    <div style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:18px;">
+      <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+        Your Message Summary
+      </p>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#333333;">
+        ${escapeHtml(payload.message)}
+      </p>
+    </div>
+    <p style="margin:0;font-size:13px;line-height:1.6;color:#444444;">
+      Our client care desk responds to all inquiries within 4 business hours (Monday\u2013Saturday).
+    </p>
+  `;
+  return {
+    subject: "Thank you for contacting AVOR Atelier",
+    html: wrapAtelierLayout({
+      eyebrow: "Message Received",
+      heading: `Thank you, ${payload.name}.`,
+      lead: `We have received your concierge note and routed it to ${supportEmail}. A member of our team will reply to you shortly.`,
+      bodyHtml,
+      supportEmail
+    }),
+    text: `Thank you for contacting AVOR, ${payload.name}. Our team at ${supportEmail} has received your message and will reply shortly.`
+  };
+}
+function buildNewsletterWelcomeEmail(subscriberEmail, settings) {
+  const supportEmail = resolveStoreSupportEmail(settings);
+  const promoCode = (settings.promoCode || "AVOR10").trim().toUpperCase();
+  const discountPct = settings.promoDiscountPercent || 10;
+  const bodyHtml = `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;color:#ffffff;padding:22px 24px;margin-bottom:22px;">
+      <tr>
+        <td align="center">
+          <p style="margin:0 0 6px 0;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#a3a3a3;">
+            Private Client Privilege
+          </p>
+          <p style="margin:0 0 6px 0;font-size:24px;font-weight:700;letter-spacing:0.16em;color:#ffffff;">
+            ${escapeHtml(promoCode)}
+          </p>
+          <p style="margin:0;font-size:12px;color:#4ade80;">
+            Enjoy ${escapeHtml(discountPct)}% off your first AVOR selection at checkout
+          </p>
+        </td>
+      </tr>
+    </table>
+    <p style="margin:0;font-size:13px;line-height:1.65;color:#444444;">
+      Registered email: <strong>${escapeHtml(subscriberEmail)}</strong>. You will receive private previews of seasonal tailoring drops, heavyweight knitwear releases, and limited archival editions.
+    </p>
+  `;
+  return {
+    subject: `Welcome to AVOR Atelier \u2014 ${discountPct}% Privilege Inside`,
+    html: wrapAtelierLayout({
+      eyebrow: "Private Circle",
+      heading: "Thank you for joining AVOR.",
+      lead: "Welcome to our contemporary house. Your email is confirmed for early access to capsule drops and editorial releases.",
+      bodyHtml,
+      supportEmail
+    }),
+    text: `Thank you for joining AVOR (${subscriberEmail}). Use code ${promoCode} for ${discountPct}% off at checkout. Support: ${supportEmail}`
+  };
+}
+function buildTestEmail(recipient, settings) {
+  const bodyHtml = `
+    <div style="background-color:#f6f9f7;padding:18px 20px;font-size:13px;line-height:1.65;color:#222222;">
+      <p style="margin:0 0 8px 0;"><strong>Store Inbox:</strong> ${escapeHtml(recipient)}</p>
+      <p style="margin:0 0 8px 0;"><strong>Order Alerts:</strong> ${settings.orderAlertsEnabled ? "Enabled" : "Paused"}</p>
+      <p style="margin:0;">Customer thank-you receipts and owner order notifications are live and styled in the AVOR editorial template.</p>
+    </div>
+  `;
+  return {
+    subject: "AVOR Email Integration Active \u2014 Test Confirmation",
+    html: wrapAtelierLayout({
+      eyebrow: "Verified Active",
+      heading: "AVOR Email Routing Connected.",
+      lead: "This test confirms your storefront can deliver designed HTML thank-you emails to customers and instant order notifications to your inbox.",
+      bodyHtml,
+      supportEmail: recipient
+    }),
+    text: `AVOR Email Integration Active for ${recipient}.`
+  };
+}
+async function deliverEmail(params) {
+  const status = getEmailTransportStatus();
+  if (!status.configured) {
+    return { sent: false, provider: "none", error: "SMTP credentials not configured on server." };
+  }
+  try {
+    if (status.provider === "resend") {
+      const resendKey = (process.env.RESEND_API_KEY || "").trim();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5e3);
+      try {
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendKey}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            from: status.senderAddress,
+            to: [params.to],
+            reply_to: params.replyTo,
+            subject: params.subject,
+            html: params.html,
+            text: params.text
+          }),
+          signal: ctrl.signal
+        });
+        if (!res.ok) {
+          const msg = await res.text().catch(() => `HTTP ${res.status}`);
+          return { sent: false, provider: "resend", error: msg };
+        }
+        return { sent: true, provider: "resend" };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    const smtpUser = (process.env.SMTP_USER || "").trim() || STORE_DEFAULT_EMAIL;
+    const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "").trim();
+    const smtpHost = (process.env.SMTP_HOST || "").trim();
+    const smtpPort = Number(process.env.SMTP_PORT || 465);
+    const transporter = status.provider === "custom_smtp" ? nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: { user: smtpUser, pass: smtpPass },
+      connectionTimeout: 5e3,
+      greetingTimeout: 5e3,
+      socketTimeout: 6e3
+    }) : nodemailer.createTransport({
+      service: "gmail",
+      auth: { user: smtpUser, pass: smtpPass },
+      connectionTimeout: 5e3,
+      greetingTimeout: 5e3,
+      socketTimeout: 6e3
+    });
+    await transporter.sendMail({
+      from: (process.env.SMTP_FROM || "").trim() || `AVOR Atelier <${smtpUser}>`,
+      to: params.to,
+      replyTo: params.replyTo,
+      subject: params.subject,
+      html: params.html,
+      text: params.text
+    });
+    return { sent: true, provider: status.provider };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Email delivery error";
+    console.error("[AVOR Mailer]", message);
+    return { sent: false, provider: status.provider, error: message };
+  }
+}
+async function sendOrderEmails(order, settings) {
+  const transport = getEmailTransportStatus();
+  const ownerEmail = resolveStoreOwnerEmail(settings);
+  const supportEmail = resolveStoreSupportEmail(settings);
+  const customerPayload = buildCustomerOrderEmail(order, settings);
+  const ownerPayload = buildOwnerOrderEmail(order, settings);
+  if (!transport.configured) {
+    return {
+      configured: false,
+      provider: "none",
+      ownerEmail,
+      customerEmailSent: false,
+      ownerEmailSent: false
+    };
+  }
+  const [customerRes, ownerRes] = await Promise.all([
+    deliverEmail({
+      to: order.customer.email,
+      replyTo: supportEmail,
+      subject: customerPayload.subject,
+      html: customerPayload.html,
+      text: customerPayload.text
+    }),
+    settings.orderAlertsEnabled !== false ? deliverEmail({
+      to: ownerEmail,
+      replyTo: order.customer.email,
+      subject: ownerPayload.subject,
+      html: ownerPayload.html,
+      text: ownerPayload.text
+    }) : Promise.resolve({ sent: false, provider: transport.provider })
+  ]);
+  return {
+    configured: true,
+    provider: transport.provider,
+    ownerEmail,
+    customerEmailSent: customerRes.sent,
+    ownerEmailSent: ownerRes.sent,
+    error: customerRes.error || ownerRes.error
+  };
 }
 
 // server/app.ts
@@ -1614,6 +2237,7 @@ function createApiApp() {
   const MAX_LOGIN_ATTEMPTS = 5;
   const LOCKOUT_WINDOW_MS = 15 * 60 * 1e3;
   const loginAttempts = /* @__PURE__ */ new Map();
+  const contactAttempts = /* @__PURE__ */ new Map();
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -1713,7 +2337,13 @@ function createApiApp() {
     });
   });
   const isHostedProduction = () => isEphemeral || process.env.VERCEL === "1" || process.env.VERCEL_ENV !== void 0 || process.env.NODE_ENV === "production";
-  const getExpectedOwnerEmail = (settingsOwnerEmail) => (process.env.OWNER_EMAIL || settingsOwnerEmail || "").trim().toLowerCase();
+  const getExpectedOwnerEmail = (settingsOwnerEmail) => {
+    const envEmail = (process.env.OWNER_EMAIL || "").trim().toLowerCase();
+    if (envEmail && validateNewsletterEmail(envEmail)) {
+      return envEmail;
+    }
+    return (settingsOwnerEmail || STORE_DEFAULT_EMAIL).trim().toLowerCase();
+  };
   app.get("/api/owner/status", (req, res) => {
     const data = readStoreData();
     const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
@@ -1920,7 +2550,152 @@ function createApiApp() {
     writeStoreData(data);
     res.json(data.settings);
   });
-  app.post("/api/newsletter", (req, res) => {
+  app.get("/api/owner/email-status", requireOwnerAuth, (_req, res) => {
+    const data = readStoreData();
+    const transport = getEmailTransportStatus();
+    res.json({
+      ...transport,
+      ownerEmail: resolveStoreOwnerEmail(data.settings),
+      supportEmail: resolveStoreSupportEmail(data.settings),
+      orderAlertsEnabled: data.settings.orderAlertsEnabled,
+      newsletterWelcomeEnabled: data.settings.newsletterWelcomeEnabled
+    });
+  });
+  app.get("/api/owner/email-preview", requireOwnerAuth, (_req, res) => {
+    const data = readStoreData();
+    const sampleOrder = data.orders[0] || {
+      id: "ord_preview",
+      orderNumber: "AVR-1045",
+      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+      customer: {
+        fullName: "Aarav Khan",
+        email: "client@example.com",
+        phone: "",
+        address: "42 Studio Avenue, Gulberg III",
+        city: "Lahore",
+        postalCode: "54660",
+        country: "Pakistan"
+      },
+      items: [
+        {
+          productId: data.products[0]?.id || "prod_polo_01",
+          sku: data.products[0]?.sku || "AVR-PL-104",
+          title: data.products[0]?.title || "HERITAGE PIQU\xC9 KNIT POLO",
+          price: data.products[0]?.price || 5490,
+          costPrice: data.products[0]?.costPrice || 2150,
+          image: data.products[0]?.image || "",
+          size: "M",
+          colorName: "Forest Emerald",
+          colorHex: "#104934",
+          quantity: 1
+        }
+      ],
+      subtotal: 5490,
+      shippingFee: 0,
+      discountAmount: 0,
+      total: 5490,
+      totalCost: 2150,
+      grossProfit: 3340,
+      paymentMethod: "cod",
+      paymentStatus: "pending_cod",
+      fulfillmentStatus: "processing"
+    };
+    const customerPreview = buildCustomerOrderEmail(sampleOrder, data.settings);
+    const ownerPreview = buildOwnerOrderEmail(sampleOrder, data.settings);
+    const newsletterPreview = buildNewsletterWelcomeEmail("client@example.com", data.settings);
+    res.json({
+      orderNumber: sampleOrder.orderNumber,
+      customerSubject: customerPreview.subject,
+      customerHtml: customerPreview.html,
+      ownerSubject: ownerPreview.subject,
+      ownerHtml: ownerPreview.html,
+      newsletterSubject: newsletterPreview.subject,
+      newsletterHtml: newsletterPreview.html
+    });
+  });
+  app.post("/api/owner/test-email", requireOwnerAuth, async (req, res) => {
+    const data = readStoreData();
+    const { recipient } = readBodyObject(req);
+    const target = recipient && validateNewsletterEmail(recipient) ? recipient.trim().toLowerCase() : resolveStoreOwnerEmail(data.settings);
+    const payload = buildTestEmail(target, data.settings);
+    const result = await deliverEmail({
+      to: target,
+      replyTo: target,
+      subject: payload.subject,
+      html: payload.html,
+      text: payload.text
+    });
+    res.json({
+      ok: result.sent,
+      recipient: target,
+      provider: result.provider,
+      error: result.error
+    });
+  });
+  app.post("/api/contact", async (req, res) => {
+    const now = Date.now();
+    const clientKey = getClientKey(req);
+    const existing = contactAttempts.get(clientKey);
+    if (existing && now - existing.windowStart < LOCKOUT_WINDOW_MS && existing.count >= 10) {
+      res.status(429).json({
+        error: "Too many inquiries submitted recently. Please wait a few minutes or email us directly."
+      });
+      return;
+    }
+    const body = readBodyObject(req);
+    const name = typeof body.name === "string" ? body.name.trim().slice(0, 80) : "";
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const subject = typeof body.subject === "string" ? body.subject.trim().slice(0, 120) : "";
+    const orderNumber = typeof body.orderNumber === "string" ? body.orderNumber.trim().slice(0, 32) : "";
+    const message = typeof body.message === "string" ? body.message.trim().slice(0, 2e3) : "";
+    if (name.length < 2) {
+      res.status(400).json({ error: "Please enter your full name." });
+      return;
+    }
+    if (!validateNewsletterEmail(email)) {
+      res.status(400).json({ error: "Please enter a valid email address so we can reply." });
+      return;
+    }
+    if (message.length < 5) {
+      res.status(400).json({ error: "Please enter your message or question." });
+      return;
+    }
+    if (!existing || now - existing.windowStart >= LOCKOUT_WINDOW_MS) {
+      contactAttempts.set(clientKey, { count: 1, windowStart: now });
+    } else {
+      existing.count += 1;
+    }
+    const data = readStoreData();
+    const supportEmail = resolveStoreSupportEmail(data.settings);
+    const ownerEmail = resolveStoreOwnerEmail(data.settings);
+    const inboxTarget = supportEmail || ownerEmail;
+    const payload = { name, email, subject, orderNumber, message };
+    const ownerMail = buildContactInquiryOwnerEmail(payload, data.settings);
+    const customerMail = buildContactInquiryCustomerEmail(payload, data.settings);
+    const [ownerRes, customerRes] = await Promise.all([
+      deliverEmail({
+        to: inboxTarget,
+        replyTo: email,
+        subject: ownerMail.subject,
+        html: ownerMail.html,
+        text: ownerMail.text
+      }),
+      deliverEmail({
+        to: email,
+        replyTo: inboxTarget,
+        subject: customerMail.subject,
+        html: customerMail.html,
+        text: customerMail.text
+      })
+    ]);
+    res.status(201).json({
+      received: true,
+      routedTo: inboxTarget,
+      ownerEmailSent: ownerRes.sent,
+      customerAckSent: customerRes.sent
+    });
+  });
+  app.post("/api/newsletter", async (req, res) => {
     const { email } = readBodyObject(req);
     if (!email || !validateNewsletterEmail(email)) {
       res.status(400).json({ error: "Please enter a valid email address." });
@@ -1934,7 +2709,19 @@ function createApiApp() {
     }
     data.newsletterSubscribers = subs;
     writeStoreData(data);
-    res.status(201).json({ subscribed: true, email: cleanEmail });
+    let welcomeSent = false;
+    if (data.settings.newsletterWelcomeEnabled !== false) {
+      const welcomeMail = buildNewsletterWelcomeEmail(cleanEmail, data.settings);
+      const delivery = await deliverEmail({
+        to: cleanEmail,
+        replyTo: resolveStoreSupportEmail(data.settings),
+        subject: welcomeMail.subject,
+        html: welcomeMail.html,
+        text: welcomeMail.text
+      });
+      welcomeSent = delivery.sent;
+    }
+    res.status(201).json({ subscribed: true, email: cleanEmail, welcomeSent });
   });
   app.post("/api/products", requireOwnerAuth, (req, res) => {
     const data = readStoreData();
@@ -2206,7 +2993,7 @@ function createApiApp() {
     writeStoreData(data);
     res.status(201).json(importedProduct);
   });
-  app.post("/api/orders", (req, res) => {
+  app.post("/api/orders", async (req, res) => {
     const data = readStoreData();
     const { customer, items, promoCode, paymentMethod } = readBodyObject(req);
     if (!Array.isArray(items) || items.length === 0) {
@@ -2217,7 +3004,16 @@ function createApiApp() {
       res.status(400).json({ error: "Please complete all required shipping fields." });
       return;
     }
-    const validationErrors = validateCheckoutForm(customer);
+    const sanitizedCustomer = {
+      fullName: (customer.fullName || "").trim(),
+      email: (customer.email || "").trim().toLowerCase(),
+      phone: (customer.phone || "").trim(),
+      address: (customer.address || "").trim(),
+      city: (customer.city || "").trim(),
+      postalCode: (customer.postalCode || "").trim(),
+      country: (customer.country || "Pakistan").trim()
+    };
+    const validationErrors = validateCheckoutForm(sanitizedCustomer);
     if (Object.keys(validationErrors).length > 0) {
       res.status(400).json({
         error: "Please complete all required shipping fields.",
@@ -2258,7 +3054,7 @@ function createApiApp() {
       id: `ord_${Date.now()}`,
       orderNumber: `AVR-${nextNumber}`,
       createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-      customer,
+      customer: sanitizedCustomer,
       items: authoritativeItems,
       subtotal: totals.subtotal,
       shippingFee: totals.shippingFee,
@@ -2279,7 +3075,11 @@ function createApiApp() {
     }
     data.orders.unshift(newOrder);
     writeStoreData(data);
-    res.status(201).json(newOrder);
+    const emailDelivery = await sendOrderEmails(newOrder, data.settings);
+    res.status(201).json({
+      ...newOrder,
+      emailDelivery
+    });
   });
   app.patch("/api/orders/:id", requireOwnerAuth, (req, res) => {
     const data = readStoreData();

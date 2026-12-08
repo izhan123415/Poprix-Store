@@ -29,8 +29,8 @@ const mockSettings: StoreSettings = {
   heroSubtitle: 'Precision essentials crafted for movement.',
   heroCtaLabel: 'Explore Collection',
   accentColor: '#111111',
-  ownerEmail: 'izhanali3335@gmail.com',
-  supportEmail: 'support@avor.store',
+  ownerEmail: 'avorclo252@gmail.com',
+  supportEmail: 'avorclo252@gmail.com',
   orderAlertsEnabled: true,
   newsletterWelcomeEnabled: true,
   heroSlides: [],
@@ -138,16 +138,16 @@ test('validateCheckoutForm rejects invalid inputs and accepts complete form', ()
   assert.ok(invalid.city);
   assert.equal(invalid.postalCode, undefined);
 
-  const valid = validateCheckoutForm({
-    fullName: 'Izhan Ali',
-    email: 'izhan@avor.store',
-    phone: '+92 300 1234567',
+  const validEmailOnly = validateCheckoutForm({
+    fullName: 'Aarav Khan',
+    email: 'client@avor.pk',
+    phone: '',
     address: 'House 42, Gulberg III',
     city: 'Lahore',
     postalCode: '',
     country: 'Pakistan',
   });
-  assert.deepEqual(valid, {});
+  assert.deepEqual(validEmailOnly, {});
 });
 
 test('formatMoney renders PKR and USD cleanly', () => {

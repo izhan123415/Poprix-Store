@@ -82,8 +82,8 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     'Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.',
   heroCtaLabel: 'SHOP NOW',
   accentColor: '#104934',
-  ownerEmail: 'izhanali3335@gmail.com',
-  supportEmail: 'support@avor.store',
+  ownerEmail: 'avorclo252@gmail.com',
+  supportEmail: 'avorclo252@gmail.com',
   orderAlertsEnabled: true,
   newsletterWelcomeEnabled: true,
   heroSlides: [
@@ -1160,7 +1160,7 @@ export const SEED_ORDERS: Order[] = [
     customer: {
       fullName: 'Hamza Tariq',
       email: 'hamza.tariq@example.com',
-      phone: '+92 321 4567890',
+      phone: '',
       address: '24-B Main Boulevard, DHA Phase 5',
       city: 'Lahore',
       postalCode: '54792',
@@ -1198,7 +1198,7 @@ export const SEED_ORDERS: Order[] = [
     customer: {
       fullName: 'Ayesha Siddiqui',
       email: 'ayesha.s@example.com',
-      phone: '+92 300 9876543',
+      phone: '',
       address: 'Plot 18, Clifton Block 4',
       city: 'Karachi',
       postalCode: '75600',
@@ -1306,6 +1306,17 @@ export function readStoreData(): PersistedStoreRecord {
         ? {
             ...DEFAULT_SETTINGS,
             ...parsed.settings,
+            ownerEmail:
+              !parsed.settings.ownerEmail ||
+              parsed.settings.ownerEmail === 'izhanali3335@gmail.com'
+                ? DEFAULT_SETTINGS.ownerEmail
+                : parsed.settings.ownerEmail,
+            supportEmail:
+              !parsed.settings.supportEmail ||
+              parsed.settings.supportEmail === 'support@avor.store' ||
+              parsed.settings.supportEmail === 'concierge@avor.store'
+                ? DEFAULT_SETTINGS.supportEmail
+                : parsed.settings.supportEmail,
             accentColor: normalizeAccentColor(parsed.settings.accentColor),
             sectionImages: {
               ...DEFAULT_SETTINGS.sectionImages,
