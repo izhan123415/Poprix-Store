@@ -62,7 +62,7 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
   doc.setFontSize(10);
   doc.text('OFFICIAL OWNER OPERATIONS & STOREFRONT PLAYBOOK', margin, 68);
   doc.setTextColor(165, 139, 101);
-  doc.text(`Owner Account: ${settings.ownerEmail || 'izhanali3335@gmail.com'}   |   Store Base: ${settings.currencyCode}`, margin, 86);
+  doc.text(`Owner Account: ${settings.ownerEmail || 'Configured Owner Account'}   |   Store Base: ${settings.currencyCode}`, margin, 86);
 
   y = 138;
 
@@ -76,8 +76,8 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
     'Public visitors see only the customer storefront. Open /#owner or /owner at the end of your store URL whenever you want to manage your store.'
   );
   addBullet(
-    'Passcode Protection & Vercel Setup',
-    'On your first visit to /#owner, choose a private Owner Passcode (min 6 characters). If hosting on Vercel, add OWNER_PASSCODE in Vercel Project Settings -> Environment Variables and redeploy so your login passcode always persists across server restarts.'
+    'Two-Factor Owner Gate & Vercel Setup',
+    'Public self-registration is permanently disabled in production. Configure OWNER_PASSCODE, OWNER_SESSION_SECRET, and optional OWNER_EMAIL in Vercel Environment Variables and redeploy, then sign in with both your registered Owner Email and Passcode.'
   );
   addBullet(
     'Sign Out Anytime',
@@ -134,7 +134,7 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
   addBullet(
     'Email & Newsletter Ready',
     'Open Store Settings to update your Owner Notification Email (currently set to ' +
-      (settings.ownerEmail || 'izhanali3335@gmail.com') +
+      (settings.ownerEmail || 'Configured Owner Email') +
       ') and Support Email, toggle order alert preferences, and export collected customer newsletter emails as CSV.'
   );
 

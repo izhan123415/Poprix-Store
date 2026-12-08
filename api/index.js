@@ -1712,19 +1712,41 @@ function createApiApp() {
       }
     });
   });
+  const isHostedProduction = () => isEphemeral || process.env.VERCEL === "1" || process.env.VERCEL_ENV !== void 0 || process.env.NODE_ENV === "production";
+  const getExpectedOwnerEmail = (settingsOwnerEmail) => (process.env.OWNER_EMAIL || settingsOwnerEmail || "").trim().toLowerCase();
   app.get("/api/owner/status", (req, res) => {
     const data = readStoreData();
     const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
-    const source = envPasscode ? "env" : data.ownerAuthHash ? "claimed" : "unclaimed";
+    const hostedProd = isHostedProduction();
+    const setupAllowed = !hostedProd && !envPasscode && !data.ownerAuthHash;
+    const source = envPasscode ? "env" : data.ownerAuthHash ? "claimed" : setupAllowed ? "unclaimed" : "locked";
     const authenticated = verifyOwnerToken(extractBearer(req), data.ownerSessionVersion ?? 1);
     res.json({
       source,
       authenticated,
-      ownerEmail: data.settings.ownerEmail,
+      setupAllowed,
       storageMode: isEphemeral ? "ephemeral" : "persistent"
     });
   });
   app.post("/api/owner/setup", (req, res) => {
+    if (isHostedProduction()) {
+      res.status(403).json({
+        error: "Public owner setup is disabled in production. Configure OWNER_PASSCODE and OWNER_SESSION_SECRET in your server environment variables."
+      });
+      return;
+    }
+    const now = Date.now();
+    const clientKey = getClientKey(req);
+    const attemptState = loginAttempts.get(clientKey);
+    if (attemptState && attemptState.lockedUntil > now) {
+      const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1e3));
+      res.setHeader("Retry-After", String(waitSeconds));
+      res.status(429).json({
+        error: `Too many failed verification attempts. Locked for ${waitSeconds}s.`,
+        retryAfterSeconds: waitSeconds
+      });
+      return;
+    }
     const data = readStoreData();
     const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
     if (envPasscode || data.ownerAuthHash) {
@@ -1732,17 +1754,27 @@ function createApiApp() {
       return;
     }
     const rawBody = readBodyObject(req);
+    const candidateEmail = typeof rawBody.email === "string" ? rawBody.email.trim().toLowerCase() : "";
+    const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
+    if (!candidateEmail || !expectedEmail || !safeEqualStrings(candidateEmail, expectedEmail)) {
+      const nextFailures = attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS ? attemptState.failures + 1 : 1;
+      const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
+      loginAttempts.set(clientKey, { failures: nextFailures, lockedUntil, lastSeen: now });
+      res.status(401).json({ error: "Invalid registered owner email." });
+      return;
+    }
     const passcode = typeof rawBody.passcode === "string" ? rawBody.passcode.trim() : "";
     const strengthError = validatePasscodeStrength(passcode);
     if (strengthError) {
       res.status(400).json({ error: strengthError });
       return;
     }
+    loginAttempts.delete(clientKey);
     data.ownerAuthHash = hashPasscode(passcode);
     data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
     writeStoreData(data);
-    const token = signOwnerToken(data.settings.ownerEmail, data.ownerSessionVersion);
-    res.status(201).json({ token, ownerEmail: data.settings.ownerEmail });
+    const token = signOwnerToken(expectedEmail, data.ownerSessionVersion);
+    res.status(201).json({ token });
   });
   app.post("/api/owner/login", (req, res) => {
     const now = Date.now();
@@ -1766,15 +1798,24 @@ function createApiApp() {
       return;
     }
     const data = readStoreData();
-    const rawBody = readBodyObject(req);
-    const candidate = typeof rawBody.passcode === "string" ? rawBody.passcode.trim() : "";
-    if (!candidate) {
-      res.status(400).json({ error: "Passcode is required." });
+    const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
+    if (!envPasscode && !data.ownerAuthHash) {
+      res.status(503).json({
+        error: "Owner Studio is locked until OWNER_PASSCODE is configured in server environment variables."
+      });
       return;
     }
-    const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
-    const valid = envPasscode ? safeEqualStrings(candidate, envPasscode) : data.ownerAuthHash ? verifyPasscodeHash(candidate, data.ownerAuthHash) : false;
-    if (!valid) {
+    const rawBody = readBodyObject(req);
+    const candidateEmail = typeof rawBody.email === "string" ? rawBody.email.trim().toLowerCase() : "";
+    const candidate = typeof rawBody.passcode === "string" ? rawBody.passcode.trim() : "";
+    if (!candidateEmail || !candidate) {
+      res.status(400).json({ error: "Registered owner email and passcode are required." });
+      return;
+    }
+    const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
+    const emailValid = Boolean(expectedEmail) && safeEqualStrings(candidateEmail, expectedEmail);
+    const passValid = envPasscode ? safeEqualStrings(candidate, envPasscode) : data.ownerAuthHash ? verifyPasscodeHash(candidate, data.ownerAuthHash) : false;
+    if (!emailValid || !passValid) {
       const nextFailures = attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS ? attemptState.failures + 1 : 1;
       const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
       loginAttempts.set(clientKey, {
@@ -1793,13 +1834,13 @@ function createApiApp() {
       }
       const remaining = MAX_LOGIN_ATTEMPTS - nextFailures;
       res.status(401).json({
-        error: `Invalid Owner Passcode. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining before temporary lockout.`
+        error: `Invalid owner credentials. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining before temporary lockout.`
       });
       return;
     }
     loginAttempts.delete(clientKey);
-    const token = signOwnerToken(data.settings.ownerEmail, data.ownerSessionVersion ?? 1);
-    res.json({ token, ownerEmail: data.settings.ownerEmail });
+    const token = signOwnerToken(expectedEmail, data.ownerSessionVersion ?? 1);
+    res.json({ token });
   });
   app.post("/api/owner/logout", requireOwnerAuth, (_req, res) => {
     const data = readStoreData();

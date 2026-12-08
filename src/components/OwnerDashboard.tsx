@@ -1802,7 +1802,7 @@ export function OwnerDashboard({
                         onChange={(e) =>
                           setSettingsDraft((s) => ({ ...s, ownerEmail: e.target.value }))
                         }
-                        placeholder="izhanali3335@gmail.com"
+                        placeholder="owner@avor.store"
                         className="w-full px-3 py-2 text-sm border border-black/25"
                       />
                     </div>

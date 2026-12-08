@@ -249,8 +249,8 @@ export interface StoreDataPayload {
 }
 
 export interface OwnerAuthStatus {
-  source: 'env' | 'claimed' | 'unclaimed';
+  source: 'env' | 'claimed' | 'unclaimed' | 'locked';
   authenticated: boolean;
-  ownerEmail: string;
+  setupAllowed?: boolean;
   storageMode?: 'persistent' | 'ephemeral';
 }

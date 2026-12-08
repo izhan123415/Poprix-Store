@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Eye, EyeOff, KeyRound, Lock, RefreshCw, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  Check,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  Mail,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react';
 import gsap from 'gsap';
 import type { OwnerAuthStatus } from '../types/store';
 import { prefersReducedMotion } from '../utils/gsapAnimations';
@@ -22,7 +33,11 @@ async function readJsonSafely<T>(res: Response): Promise<T | null> {
   }
 }
 
-async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = 15000): Promise<Response> {
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs = 15000
+): Promise<Response> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -35,8 +50,13 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
   }
 }
 
-export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStore }: OwnerAuthGateProps) {
+export function OwnerAuthGate({
+  initialError = '',
+  onAuthenticated,
+  onExitToStore,
+}: OwnerAuthGateProps) {
   const [status, setStatus] = useState<OwnerAuthStatus | null>(null);
+  const [ownerEmail, setOwnerEmail] = useState('');
   const [passcode, setPasscode] = useState('');
   const [confirmPasscode, setConfirmPasscode] = useState('');
   const [showPasscode, setShowPasscode] = useState(false);
@@ -67,7 +87,14 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
       gsap.fromTo(
         cardRef.current,
         { opacity: 0, y: 22, scale: 0.985 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: 'power3.out', clearProps: 'transform,opacity' }
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.65,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        }
       );
     }, cardRef);
     return () => ctx.revert();
@@ -88,7 +115,11 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
       }
       if (!res.ok || !data || !data.source) {
         setApiUnavailable(true);
-        const stripped = rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140);
+        const stripped = rawText
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 140);
         const detail = data?.error || stripped;
         setError(
           detail
@@ -114,7 +145,8 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
     void loadStatus();
   }, [loadStatus]);
 
-  const isSetup = status?.source === 'unclaimed';
+  const isLocked = status?.source === 'locked';
+  const isSetup = status?.source === 'unclaimed' && Boolean(status?.setupAllowed);
 
   const strengthChecks = useMemo(() => {
     const trimmed = passcode.trim();
@@ -134,8 +166,8 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (apiUnavailable || !status) {
-      setError('Owner server endpoint is currently unavailable. Click Retry Connection above.');
+    if (apiUnavailable || !status || isLocked) {
+      setError('Owner Studio access is currently locked. Configure OWNER_PASSCODE in server environment variables.');
       return;
     }
     if (lockoutSeconds > 0) {
@@ -143,6 +175,11 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
       return;
     }
     setError('');
+
+    if (!ownerEmail.trim() || !ownerEmail.includes('@')) {
+      setError('Enter your registered owner email address.');
+      return;
+    }
 
     if (isSetup) {
       if (!strengthChecks.strong) {
@@ -169,9 +206,16 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({ passcode: passcode.trim() }),
+        body: JSON.stringify({
+          email: ownerEmail.trim(),
+          passcode: passcode.trim(),
+        }),
       });
-      const data = await readJsonSafely<{ token?: string; error?: string; retryAfterSeconds?: number }>(res);
+      const data = await readJsonSafely<{
+        token?: string;
+        error?: string;
+        retryAfterSeconds?: number;
+      }>(res);
       if (!res.ok || !data?.token) {
         if (res.status === 429 && data?.retryAfterSeconds) {
           setLockoutSeconds(data.retryAfterSeconds);
@@ -180,12 +224,10 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
           setError(data.error);
         } else if (res.status >= 500 || res.status === 404 || res.status === 405) {
           setError(
-            `Owner sign-in endpoint returned HTTP ${res.status}. On Vercel, verify latest deployment includes api/index.ts and OWNER_PASSCODE is set.`
+            `Owner sign-in endpoint returned HTTP ${res.status}. Ensure OWNER_PASSCODE and OWNER_SESSION_SECRET are configured on the server.`
           );
         } else {
-          setError(
-            'Authentication failed. Ensure your passcode matches your Secret OWNER_PASSCODE.'
-          );
+          setError('Authentication failed. Verify your registered owner email and passcode.');
         }
         return;
       }
@@ -204,7 +246,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-white text-black flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+    <div className="min-h-screen bg-white text-black flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
       <img
         src="/src/assets/images/hero_poprix_campaign_1796288216808.jpg"
         alt=""
@@ -215,7 +257,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
 
       <div
         ref={cardRef}
-        className="relative z-10 w-full max-w-md bg-white/78 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/70 text-black p-8 sm:p-10 shadow-[0_36px_90px_-14px_rgba(0,0,0,0.18)]"
+        className="relative z-10 w-full max-w-md bg-white/80 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/72 text-black p-8 sm:p-10 shadow-[0_36px_90px_-14px_rgba(0,0,0,0.18)]"
       >
         <div className="flex items-center justify-between pb-5 mb-6 shadow-[0_1px_0_rgba(0,0,0,0.06)]">
           <div className="flex items-center py-0.5">
@@ -236,6 +278,62 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
           <p className="text-xs text-black/60 py-10 text-center tracking-[0.18em] uppercase">
             Verifying Studio Access...
           </p>
+        ) : isLocked ? (
+          /* LOCKED STATE IN PRODUCTION/EPHEMERAL WHEN OWNER_PASSCODE ENV IS UNSET (NO PUBLIC CLAIM FORM) */
+          <div className="space-y-5">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 bg-black text-white flex items-center justify-center shrink-0">
+                <ShieldAlert className="w-5 h-5" />
+              </div>
+              <div>
+                <h1
+                  className="text-xl font-medium text-black mb-1"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Owner Studio Locked
+                </h1>
+                <p className="text-xs text-black/65 leading-relaxed">
+                  Public passcode setup is disabled in live deployments so unauthorized visitors can never claim admin access.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-[#104934]/[0.07] text-xs text-black space-y-2 leading-relaxed">
+              <p className="font-semibold text-[#104934] uppercase tracking-wider text-[10px]">
+                How the Store Owner Unlocks This Gate
+              </p>
+              <ol className="list-decimal list-inside space-y-1.5 text-black/80">
+                <li>
+                  Open your hosting dashboard (<strong>Vercel Project Settings &rarr; Environment Variables</strong> or <strong>Secrets</strong>).
+                </li>
+                <li>
+                  Add <code className="font-mono bg-white px-1.5 py-0.5">OWNER_PASSCODE</code> and{' '}
+                  <code className="font-mono bg-white px-1.5 py-0.5">OWNER_SESSION_SECRET</code> (plus optional{' '}
+                  <code className="font-mono bg-white px-1.5 py-0.5">OWNER_EMAIL</code>).
+                </li>
+                <li>Redeploy the app, then sign in with your registered owner email and passcode.</li>
+              </ol>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => void loadStatus()}
+                className="w-full py-3.5 bg-black text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#104934] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Re-Check Server Lock Status</span>
+              </button>
+              <button
+                type="button"
+                onClick={onExitToStore}
+                className="w-full py-3.5 bg-black/[0.045] text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Return to Public Storefront</span>
+              </button>
+            </div>
+          </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -243,31 +341,21 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
                 className="text-2xl font-medium text-black mb-1.5"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                {isSetup ? 'Claim Your Owner Studio' : 'Owner Studio Sign In'}
+                {isSetup ? 'Local Studio Verification' : 'Owner Studio Sign In'}
               </h1>
               <p className="text-xs text-black/65 leading-relaxed">
                 {isSetup
-                  ? 'Create a hardened Owner Passcode below to unlock products, size charts, banners, and store orders.'
-                  : `Protected studio access for ${status?.ownerEmail || 'izhanali3335@gmail.com'}. Brute-force protection and session revocation active.`}
+                  ? 'Verify your registered owner email and create a strong local passcode. Public production registration is permanently disabled.'
+                  : 'Restricted owner access. Enter both your registered owner email and secret passcode.'}
               </p>
             </div>
 
             {status?.source === 'env' && (
               <div className="p-3.5 bg-[#104934]/[0.08] text-[11px] text-black leading-relaxed">
                 <span className="font-semibold text-[#104934] uppercase tracking-wider block mb-0.5">
-                  Secret Passcode Active
+                  Server Secret Protection Active
                 </span>
-                Sign in with the <code className="font-mono bg-white/90 px-1.5 py-0.5">OWNER_PASSCODE</code> set in your server Secrets.
-              </div>
-            )}
-
-            {status?.storageMode === 'ephemeral' && status?.source !== 'env' && (
-              <div className="p-3.5 bg-[#104934]/[0.08] text-[11px] text-black leading-relaxed">
-                <span className="font-semibold text-[#104934] uppercase tracking-wider block mb-0.5">
-                  Production Environment Note
-                </span>
-                Configure <code className="font-mono bg-white/90 px-1.5 py-0.5">OWNER_PASSCODE</code> and{' '}
-                <code className="font-mono bg-white/90 px-1.5 py-0.5">OWNER_SESSION_SECRET</code> so access persists across serverless instances.
+                Verified against server environment credentials. 5 failed attempts trigger a 15-minute lockout.
               </div>
             )}
 
@@ -294,6 +382,30 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
 
             <div>
               <label
+                htmlFor="owner-email"
+                className="block text-xs font-semibold text-black mb-1.5"
+              >
+                Registered Owner Email
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-black/55 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  id="owner-email"
+                  type="email"
+                  autoFocus
+                  required
+                  autoComplete="username"
+                  disabled={apiUnavailable || lockoutSeconds > 0}
+                  value={ownerEmail}
+                  onChange={(e) => setOwnerEmail(e.target.value)}
+                  placeholder="Enter owner email address"
+                  className="w-full pl-10 pr-4 py-3.5 text-sm bg-black/[0.045] text-black focus:outline-none focus:bg-white focus:shadow-[0_0_0_2px_#104934] transition-all disabled:opacity-50"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
                 htmlFor="owner-passcode"
                 className="block text-xs font-semibold text-black mb-1.5"
               >
@@ -304,8 +416,8 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
                 <input
                   id="owner-passcode"
                   type={showPasscode ? 'text' : 'password'}
-                  autoFocus
                   required
+                  autoComplete="current-password"
                   disabled={apiUnavailable || lockoutSeconds > 0}
                   value={passcode}
                   onChange={(e) => setPasscode(e.target.value)}
@@ -378,7 +490,7 @@ export function OwnerAuthGate({ initialError = '', onAuthenticated, onExitToStor
                 : lockoutSeconds > 0
                 ? `Locked (${lockoutSeconds}s)`
                 : isSetup
-                ? 'Set Passcode & Open Studio'
+                ? 'Verify Email & Lock Passcode'
                 : 'Unlock Owner Studio'}
             </button>
 

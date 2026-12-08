@@ -51,7 +51,7 @@ const FALLBACK_SETTINGS: StoreSettings = {
     'Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.',
   heroCtaLabel: 'SHOP NOW',
   accentColor: '#104934',
-  ownerEmail: 'izhanali3335@gmail.com',
+  ownerEmail: '',
   supportEmail: 'support@avor.store',
   orderAlertsEnabled: true,
   newsletterWelcomeEnabled: true,
