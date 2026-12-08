@@ -649,22 +649,24 @@ export default function App() {
           </div>
         </div>
       )}
-      <Navbar
-        settings={storeData.settings}
-        activeView={view}
-        activeCategory={activeCategory}
-        activeSubCategory={activeSubCategory}
-        searchQuery={searchQuery}
-        cartCount={cartCount}
-        wishlistCount={wishlistProducts.length}
-        countryCode={countryCode}
-        onCountryChange={setCountryCode}
-        onNavigateHome={handleNavigateHome}
-        onSearchChange={setSearchQuery}
-        onOpenWishlist={() => setWishlistOpen(true)}
-        onOpenAccount={() => setAccountOpen(true)}
-        onOpenCart={() => setCartOpen(true)}
-      />
+      {view === 'store' && (
+        <Navbar
+          settings={storeData.settings}
+          activeView={view}
+          activeCategory={activeCategory}
+          activeSubCategory={activeSubCategory}
+          searchQuery={searchQuery}
+          cartCount={cartCount}
+          wishlistCount={wishlistProducts.length}
+          countryCode={countryCode}
+          onCountryChange={setCountryCode}
+          onNavigateHome={handleNavigateHome}
+          onSearchChange={setSearchQuery}
+          onOpenWishlist={() => setWishlistOpen(true)}
+          onOpenAccount={() => setAccountOpen(true)}
+          onOpenCart={() => setCartOpen(true)}
+        />
+      )}
 
       {view === 'store' && (
         <StorefrontHome
@@ -701,8 +703,12 @@ export default function App() {
           )}
           settings={storeData.settings}
           countryCode={countryCode}
+          cartCount={cartCount}
+          promoCode={promoCode}
           wishlisted={wishlistIds.includes(selectedProduct.id)}
           onToggleWishlist={handleToggleWishlist}
+          onApplyPromoCode={setPromoCode}
+          onOpenCart={() => setCartOpen(true)}
           onBack={() => handleNavigateHome()}
           onSelectProduct={handleSelectProduct}
           onAddToCart={handleAddToCart}
@@ -733,6 +739,7 @@ export default function App() {
           countryCode={countryCode}
           promoCode={promoCode}
           onPromoCodeChange={setPromoCode}
+          onUpdateQty={handleUpdateQty}
           onBackToStore={() => handleNavigateHome('All', 'All')}
           onPlaceOrder={handlePlaceOrder}
         />

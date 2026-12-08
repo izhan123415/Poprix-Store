@@ -136,7 +136,7 @@ test('validateCheckoutForm rejects invalid inputs and accepts complete form', ()
   assert.ok(invalid.phone);
   assert.ok(invalid.address);
   assert.ok(invalid.city);
-  assert.ok(invalid.postalCode);
+  assert.equal(invalid.postalCode, undefined);
 
   const valid = validateCheckoutForm({
     fullName: 'Izhan Ali',
@@ -144,7 +144,7 @@ test('validateCheckoutForm rejects invalid inputs and accepts complete form', ()
     phone: '+92 300 1234567',
     address: 'House 42, Gulberg III',
     city: 'Lahore',
-    postalCode: '54660',
+    postalCode: '',
     country: 'Pakistan',
   });
   assert.deepEqual(valid, {});

@@ -162,9 +162,6 @@ export function validateCheckoutForm(customer: CustomerInfo): CheckoutValidation
   if (!customer.city.trim()) {
     errors.city = 'City is required for dispatch.';
   }
-  if (!customer.postalCode.trim()) {
-    errors.postalCode = 'Postal code is required.';
-  }
 
   return errors;
 }

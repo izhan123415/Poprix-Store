@@ -8,9 +8,16 @@ import {
   ChevronRight,
   CreditCard,
   Maximize2,
+  Minus,
   Pause,
   Play,
+  Plus,
+  RefreshCw,
   Ruler,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Truck,
   X,
 } from 'lucide-react';
 import gsap from 'gsap';
@@ -31,8 +38,12 @@ interface ProductDetailPageProps {
   relatedProducts: Product[];
   settings: StoreSettings;
   countryCode: CountryCode;
+  cartCount?: number;
+  promoCode?: string;
   wishlisted: boolean;
   onToggleWishlist: (product: Product) => void;
+  onApplyPromoCode?: (code: string) => void;
+  onOpenCart?: () => void;
   onBack: () => void;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (
@@ -74,8 +85,12 @@ export function ProductDetailPage({
   relatedProducts,
   settings,
   countryCode,
+  cartCount = 0,
+  promoCode = '',
   wishlisted,
   onToggleWishlist,
+  onApplyPromoCode,
+  onOpenCart,
   onBack,
   onSelectProduct,
   onAddToCart,
@@ -88,12 +103,14 @@ export function ProductDetailPage({
   const [selectedColor, setSelectedColor] = useState<ProductColor>(
     product.colors[0] || { name: 'Jet Black', hex: '#000000', stock: 15 }
   );
+  const [quantity, setQuantity] = useState(1);
   const [activeStripIndex, setActiveStripIndex] = useState(0);
   const [marqueeRunning, setMarqueeRunning] = useState(true);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [sizeChartInlineOpen, setSizeChartInlineOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DossierTab>('craft');
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [showStickyDock, setShowStickyDock] = useState(false);
 
   const pageRef = useRef<HTMLDivElement | null>(null);
   const heroCardBodyRef = useRef<HTMLDivElement | null>(null);
@@ -110,8 +127,18 @@ export function ProductDetailPage({
       product.sizes.find((s) => (product.stockBySize[s] ?? 0) > 0) || product.sizes[0] || 'M';
     setSelectedSize(nextSize);
     setSelectedColor(product.colors[0] || { name: 'Jet Black', hex: '#000000', stock: 15 });
+    setQuantity(1);
     setSizeChartInlineOpen(false);
   }, [product]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowStickyDock(window.scrollY > 560);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // GSAP page entrance + scroll choreography
   useEffect(() => {
@@ -293,14 +320,14 @@ export function ProductDetailPage({
 
   const handleAdd = () => {
     if (sizeStock <= 0) return;
-    onAddToCart(product, selectedSize, selectedColor, 1);
+    onAddToCart(product, selectedSize, selectedColor, quantity);
     setAddedFeedback(true);
     setTimeout(() => setAddedFeedback(false), 1600);
   };
 
   const handleBuy = () => {
     if (sizeStock <= 0) return;
-    onBuyNow(product, selectedSize, selectedColor, 1);
+    onBuyNow(product, selectedSize, selectedColor, quantity);
   };
 
   const handleSelectSizeFromChart = (rawSize: string) => {
@@ -315,11 +342,22 @@ export function ProductDetailPage({
     setActiveStripIndex((prev) => (prev + delta + lookbookFrames.length) % lookbookFrames.length);
   };
 
+  const isPromoApplied =
+    Boolean(settings.promoCode) &&
+    promoCode.trim().toUpperCase() === settings.promoCode.trim().toUpperCase();
+
+  const effectiveUnitPrice = isPromoApplied
+    ? Math.round(product.price * (1 - settings.promoDiscountPercent / 100))
+    : product.price;
+
   const installmentAmount = formatDisplayPrice(
-    Math.round(product.price / 3),
+    Math.round(effectiveUnitPrice / 3),
     settings.currencyCode,
     countryCode
   );
+
+  const qualifiesFreeDelivery =
+    effectiveUnitPrice * quantity >= settings.freeShippingThreshold;
 
   const secondaryFeatureImage = galleryPool[1 % galleryPool.length] || product.image;
   const thirdFeatureImage = galleryPool[2 % galleryPool.length] || secondaryFeatureImage;
@@ -329,21 +367,41 @@ export function ProductDetailPage({
     <div ref={pageRef} className="bg-white text-black overflow-x-clip">
       {/* FULL-BLEED AUTO-SLIDING MARQUEE LOOKBOOK + INLINE SIZE CHART LIQUID GLASS CARD */}
       <section className="relative bg-white overflow-hidden">
-        {/* Top-Left Floating Frosted Breadcrumb & Back */}
-        <div className="absolute top-4 left-4 sm:left-6 z-20 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/75 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.08)] text-[11px] font-medium uppercase tracking-wider text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back</span>
-          </button>
-          <div className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 bg-white/72 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.08)] text-[11px] text-black/65">
-            <span>{product.category}</span>
-            <ChevronRight className="w-3 h-3" />
-            <span className="font-medium text-black truncate max-w-[200px]">{product.title}</span>
+        {/* Distraction-Free Conversion Top Bar (No Header Nav Links) */}
+        <div className="absolute top-4 left-4 right-4 sm:left-6 sm:right-6 z-20 flex items-center justify-between gap-3 pointer-events-none">
+          <div className="flex items-center gap-2 pointer-events-auto">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-2 px-3.5 py-2 bg-white/80 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.08)] text-[11px] font-medium uppercase tracking-wider text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Store</span>
+            </button>
+            <div className="hidden sm:flex items-center gap-2 px-3.5 py-2 bg-white/75 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.08)] text-[11px] text-black/65">
+              <img
+                src="/assets/aistudio/Avore_f9baab46.png"
+                alt="AVOR"
+                style={{ filter: 'url(#avor-alpha-knockout)' }}
+                className="h-2.5 w-auto object-contain"
+                referrerPolicy="no-referrer"
+              />
+              <ChevronRight className="w-3 h-3" />
+              <span className="font-medium text-black truncate max-w-[210px]">{product.title}</span>
+            </div>
           </div>
+
+          {onOpenCart && (
+            <button
+              type="button"
+              onClick={onOpenCart}
+              aria-label={`Open shopping bag with ${cartCount} items`}
+              className="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 bg-white/80 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.1)] text-[11px] font-semibold uppercase tracking-wider text-black hover:bg-[#104934] hover:text-white transition-colors cursor-pointer"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span className="tabular-nums">Bag ({cartCount})</span>
+            </button>
+          )}
         </div>
 
         {/* Continuous Seamless Horizontal Marquee Slider */}
@@ -587,38 +645,64 @@ export function ProductDetailPage({
                     {product.title}
                   </h1>
 
-                  <div className="flex items-center gap-2.5 mb-4 tabular-nums">
+                  <div className="flex items-center gap-2.5 mb-3.5 tabular-nums">
                     <span className="text-base font-semibold text-black">
-                      {formatDisplayPrice(product.price, settings.currencyCode, countryCode)}
+                      {formatDisplayPrice(effectiveUnitPrice, settings.currencyCode, countryCode)}
                     </span>
-                    {hasDiscount && (
+                    {(hasDiscount || isPromoApplied) && (
                       <>
                         <span className="text-sm text-black/45 line-through">
                           {formatDisplayPrice(
-                            product.compareAtPrice!,
+                            isPromoApplied && !hasDiscount
+                              ? product.price
+                              : product.compareAtPrice || product.price,
                             settings.currencyCode,
                             countryCode
                           )}
                         </span>
                         <span className="px-2 py-0.5 text-[10px] font-semibold bg-[#104934] text-white">
-                          -{savingsPercent}%
+                          -{isPromoApplied ? settings.promoDiscountPercent : savingsPercent}%
                         </span>
                       </>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2.5 py-2.5 px-3 mb-4 bg-[#104934]/[0.06] text-[11px] text-black">
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-black text-white text-[9px] font-semibold tracking-wider uppercase shrink-0">
-                      <CreditCard className="w-2.5 h-2.5" />
-                      <span>3X PAY</span>
-                    </span>
-                    <span>
-                      Pay in 3 installments of <strong className="tabular-nums">{installmentAmount}</strong>
-                    </span>
+                  {/* Interactive Marketing Strip: Instant Promo Claim + Installment Breakdown */}
+                  <div className="flex items-center justify-between gap-2 py-2.5 px-3 mb-4 bg-[#104934]/[0.07] text-[11px] text-black">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Sparkles className="w-3.5 h-3.5 text-[#104934] shrink-0" />
+                      <span className="truncate">
+                        {isPromoApplied ? (
+                          <strong className="text-[#104934]">
+                            Code {settings.promoCode} applied ({settings.promoDiscountPercent}% off)
+                          </strong>
+                        ) : (
+                          <>
+                            Pay in 3x of <strong className="tabular-nums">{installmentAmount}</strong> ·{' '}
+                            <strong className="text-[#104934]">{settings.promoCode}</strong>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                    {onApplyPromoCode && settings.promoCode && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onApplyPromoCode(isPromoApplied ? '' : settings.promoCode)
+                        }
+                        className={`px-2 py-1 text-[10px] font-semibold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
+                          isPromoApplied
+                            ? 'bg-black text-white'
+                            : 'bg-[#104934] text-white hover:bg-black'
+                        }`}
+                      >
+                        {isPromoApplied ? 'Active' : `Save ${settings.promoDiscountPercent}%`}
+                      </button>
+                    )}
                   </div>
 
                   {/* SKU + Circular Color Dots */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-3.5 text-[11px]">
                     <span className="font-mono text-black/55 tracking-wider uppercase">
                       {product.sku}
                     </span>
@@ -645,15 +729,10 @@ export function ProductDetailPage({
                   </div>
 
                   {/* SIZE Header + INLINE SIZE GUIDE Trigger */}
-                  <div className="mb-4">
+                  <div className="mb-3.5">
                     <div className="flex items-center justify-between text-[11px] mb-2.5">
                       <span className="font-semibold uppercase tracking-wider text-black">
                         SIZE: <span className="text-[#104934]">{selectedSize}</span>
-                        {sizeStock > 0 && sizeStock <= 5 && (
-                          <span className="ml-2 font-medium text-[#104934] tabular-nums">
-                            ({sizeStock} left)
-                          </span>
-                        )}
                       </span>
                       <button
                         type="button"
@@ -691,27 +770,64 @@ export function ProductDetailPage({
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-center text-black/60 mb-4">{product.modelInfo}</p>
+                  {/* Live Scarcity & Dispatch Marketing Line */}
+                  <div className="flex items-center justify-between gap-2 text-[11px] mb-4">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#104934]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#104934] shrink-0" />
+                      {sizeStock <= 0
+                        ? `Size ${selectedSize} sold out`
+                        : sizeStock <= 6
+                        ? `Only ${sizeStock} left in ${selectedSize} · Ready to ship`
+                        : 'In Stock · Same-day dispatch before 4 PM'}
+                    </span>
+                    <span className="text-black/55 shrink-0">
+                      {qualifiesFreeDelivery ? 'Free Express' : product.modelInfo.split('·')[0].trim()}
+                    </span>
+                  </div>
 
-                  {/* Primary Dual CTAs: ADD TO BAG + BUY IT NOW */}
+                  {/* Quantity + Primary Dual Conversion CTAs */}
                   <div className="space-y-2.5">
-                    <button
-                      type="button"
-                      disabled={sizeStock <= 0}
-                      onClick={handleAdd}
-                      className="w-full py-3.5 px-6 bg-black text-white text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#104934] disabled:bg-black/30 transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      {addedFeedback ? (
-                        <>
-                          <Check className="w-4 h-4" />
-                          <span>ADDED TO BAG</span>
-                        </>
-                      ) : sizeStock <= 0 ? (
-                        <span>OUT OF STOCK</span>
-                      ) : (
-                        <span>ADD TO BAG</span>
-                      )}
-                    </button>
+                    <div className="flex items-stretch gap-2">
+                      <div className="inline-flex items-center bg-black/[0.05] shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                          aria-label="Decrease quantity"
+                          className="px-3 py-3 text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-8 text-center text-xs font-semibold text-black tabular-nums">
+                          {quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setQuantity((q) => Math.min(Math.max(1, sizeStock), q + 1))}
+                          aria-label="Increase quantity"
+                          className="px-3 py-3 text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={sizeStock <= 0}
+                        onClick={handleAdd}
+                        className="flex-1 py-3.5 px-4 bg-black text-white text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#104934] disabled:bg-black/30 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        {addedFeedback ? (
+                          <>
+                            <Check className="w-4 h-4" />
+                            <span>ADDED TO BAG</span>
+                          </>
+                        ) : sizeStock <= 0 ? (
+                          <span>OUT OF STOCK</span>
+                        ) : (
+                          <span>ADD TO BAG</span>
+                        )}
+                      </button>
+                    </div>
 
                     <button
                       type="button"
@@ -719,8 +835,24 @@ export function ProductDetailPage({
                       onClick={handleBuy}
                       className="w-full py-3.5 px-6 bg-[#104934] text-white text-xs font-semibold uppercase tracking-[0.18em] hover:bg-black disabled:opacity-50 transition-colors cursor-pointer"
                     >
-                      BUY IT NOW
+                      ORDER NOW · FAST CHECKOUT
                     </button>
+                  </div>
+
+                  {/* Minimal 3-Signal Conversion Trust Footer */}
+                  <div className="grid grid-cols-3 gap-2 pt-4 mt-4 shadow-[inset_0_1px_0_rgba(0,0,0,0.06)] text-[10px] text-black/65 text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      <Truck className="w-3.5 h-3.5 text-[#104934]" />
+                      <span>2–4 Day Delivery</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <CreditCard className="w-3.5 h-3.5 text-[#104934]" />
+                      <span>COD &amp; Card</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <RefreshCw className="w-3.5 h-3.5 text-[#104934]" />
+                      <span>7-Day Exchange</span>
+                    </div>
                   </div>
                 </div>
               )}
@@ -1053,20 +1185,20 @@ export function ProductDetailPage({
         <section ref={relatedRef} className="bg-white py-12 lg:py-16">
           <div className="w-full">
             <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4 mb-5">
-              <h2
-                className="text-xl sm:text-2xl lg:text-3xl font-medium text-black"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                Style It With
-              </h2>
-              <button
-                type="button"
-                onClick={onBack}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-black hover:text-[#104934] underline underline-offset-4 cursor-pointer"
-              >
-                <span>Back to Collection</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </button>
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#104934] mb-1">
+                  Complete The Look
+                </p>
+                <h2
+                  className="text-xl sm:text-2xl lg:text-3xl font-medium text-black"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Style It With
+                </h2>
+              </div>
+              <p className="text-xs text-black/65">
+                Pair with tailored pieces · Use <strong className="text-[#104934]">{settings.promoCode}</strong> for {settings.promoDiscountPercent}% off
+              </p>
             </div>
 
             <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-1 gap-y-8">
@@ -1134,6 +1266,78 @@ export function ProductDetailPage({
           >
             <ChevronRight className="w-5 h-5" />
           </button>
+        </div>
+      )}
+
+      {/* STICKY FROSTED LIQUID GLASS CONVERSION BAR (ALWAYS WITHIN 1 TAP OF ORDERING) */}
+      {showStickyDock && !lightboxOpen && !sizeChartInlineOpen && (
+        <div
+          aria-label="Quick order sticky bar"
+          className="fixed bottom-0 inset-x-0 z-40 bg-white/86 backdrop-blur-2xl supports-[backdrop-filter]:bg-white/78 shadow-[0_-14px_42px_rgba(0,0,0,0.14)]"
+        >
+          <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="hidden sm:block w-10 h-12 bg-white overflow-hidden shrink-0">
+                <StudioProductMedia
+                  src={product.image}
+                  alt={product.title}
+                  tintHex={selectedColor.hex}
+                  variant="thumb"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-black truncate">{product.title}</p>
+                <p className="text-[11px] text-black/60 truncate tabular-nums">
+                  {selectedColor.name} ·{' '}
+                  <strong className="text-black">
+                    {formatDisplayPrice(effectiveUnitPrice, settings.currencyCode, countryCode)}
+                  </strong>
+                  {isPromoApplied && (
+                    <span className="ml-1.5 text-[#104934] font-semibold">
+                      ({settings.promoCode})
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <select
+                aria-label="Sticky quick size selector"
+                value={selectedSize}
+                onChange={(e) => setSelectedSize(e.target.value)}
+                className="px-2.5 py-2.5 text-xs font-semibold bg-black/[0.06] text-black focus:outline-none cursor-pointer"
+              >
+                {product.sizes.map((size) => {
+                  const qtyLeft = product.stockBySize[size] ?? 0;
+                  return (
+                    <option key={size} value={size} disabled={qtyLeft <= 0}>
+                      {size}
+                    </option>
+                  );
+                })}
+              </select>
+
+              <button
+                type="button"
+                disabled={sizeStock <= 0}
+                onClick={handleAdd}
+                className="hidden sm:inline-flex items-center justify-center px-4 py-2.5 bg-black text-white text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-[#104934] disabled:bg-black/30 transition-colors cursor-pointer"
+              >
+                {addedFeedback ? 'Added' : 'Add to Bag'}
+              </button>
+
+              <button
+                type="button"
+                disabled={sizeStock <= 0}
+                onClick={handleBuy}
+                className="inline-flex items-center gap-1.5 px-4 sm:px-6 py-2.5 bg-[#104934] text-white text-[11px] font-semibold uppercase tracking-[0.16em] hover:bg-black disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>Order Now</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
