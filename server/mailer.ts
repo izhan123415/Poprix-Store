@@ -63,31 +63,121 @@ export function resolveStoreSupportEmail(settings?: Partial<StoreSettings>): str
   return resolveStoreOwnerEmail(settings);
 }
 
+export function sanitizeColorHex(hex?: string): string {
+  const cleaned = String(hex || '').trim();
+  return /^#[0-9a-fA-F]{3,8}$/.test(cleaned) ? cleaned : '#000000';
+}
+
+function getConfiguredSmtpUser(): string {
+  return (
+    process.env.SMTP_USER ||
+    process.env.GMAIL_USER ||
+    process.env.EMAIL_USER ||
+    process.env.MAIL_USER ||
+    ''
+  ).trim();
+}
+
+function getConfiguredSmtpPass(): string {
+  return (
+    process.env.SMTP_PASS ||
+    process.env.GMAIL_APP_PASSWORD ||
+    process.env.GMAIL_PASS ||
+    process.env.EMAIL_PASS ||
+    process.env.MAIL_PASS ||
+    process.env.SMTP_PASSWORD ||
+    ''
+  ).trim();
+}
+
+function getConfiguredResendKey(): string {
+  return (process.env.RESEND_API_KEY || process.env.RESEND_KEY || '').trim();
+}
+
+export function normalizeSmtpPass(raw: string, provider: 'gmail_smtp' | 'custom_smtp'): string {
+  const trimmed = raw.trim();
+  const host = (process.env.SMTP_HOST || '').trim().toLowerCase();
+  // Google displays 16-character Gmail App Passwords in four 4-char groups separated by spaces
+  return provider === 'gmail_smtp' || host.includes('gmail')
+    ? trimmed.replace(/\s+/g, '')
+    : trimmed;
+}
+
+export function resolveResendFromAddress(supportEmail: string): string {
+  const customFrom = (process.env.SMTP_FROM || '').trim();
+  if (customFrom && !/@gmail\.com\b/i.test(customFrom)) {
+    return customFrom;
+  }
+  return `AVOR Atelier <onboarding@resend.dev>`;
+}
+
 export function getEmailTransportStatus(): {
   configured: boolean;
   provider: 'gmail_smtp' | 'custom_smtp' | 'resend' | 'none';
   senderAddress: string;
+  diagnostic: string;
+  envChecks: {
+    hasOwnerEmail: boolean;
+    hasSmtpUser: boolean;
+    hasSmtpPass: boolean;
+    hasSmtpHost: boolean;
+    hasResendKey: boolean;
+  };
 } {
-  const resendKey = (process.env.RESEND_API_KEY || '').trim();
+  const resendKey = getConfiguredResendKey();
   const smtpHost = (process.env.SMTP_HOST || '').trim();
-  const smtpUser = (process.env.SMTP_USER || '').trim() || STORE_DEFAULT_EMAIL;
-  const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
-  const smtpFrom = (process.env.SMTP_FROM || '').trim() || smtpUser;
+  const explicitSmtpUser = getConfiguredSmtpUser();
+  const smtpUser = explicitSmtpUser || STORE_DEFAULT_EMAIL;
+  const smtpPass = getConfiguredSmtpPass();
+  const smtpFrom = (process.env.SMTP_FROM || '').trim() || `AVOR Atelier <${smtpUser}>`;
+
+  const envChecks = {
+    hasOwnerEmail: isValidEmailAddress((process.env.OWNER_EMAIL || '').trim()),
+    hasSmtpUser: Boolean(explicitSmtpUser),
+    hasSmtpPass: Boolean(smtpPass),
+    hasSmtpHost: Boolean(smtpHost),
+    hasResendKey: Boolean(resendKey),
+  };
 
   if (smtpHost && smtpPass) {
-    return { configured: true, provider: 'custom_smtp', senderAddress: smtpFrom };
+    return {
+      configured: true,
+      provider: 'custom_smtp',
+      senderAddress: smtpFrom,
+      diagnostic: `Custom SMTP ready (${smtpHost}) for ${smtpUser}`,
+      envChecks,
+    };
   }
   if (smtpPass) {
-    return { configured: true, provider: 'gmail_smtp', senderAddress: smtpFrom };
+    const normalized = normalizeSmtpPass(smtpPass, 'gmail_smtp');
+    const looksLikeAppPass = normalized.length >= 16;
+    return {
+      configured: true,
+      provider: 'gmail_smtp',
+      senderAddress: smtpFrom,
+      diagnostic: looksLikeAppPass
+        ? `Gmail SMTP configured for ${smtpUser}`
+        : `Gmail SMTP configured for ${smtpUser} (note: standard Google App Passwords are 16 characters)`,
+      envChecks,
+    };
   }
   if (resendKey) {
     return {
       configured: true,
       provider: 'resend',
-      senderAddress: (process.env.SMTP_FROM || '').trim() || `AVOR Atelier <${STORE_DEFAULT_EMAIL}>`,
+      senderAddress: resolveResendFromAddress(STORE_DEFAULT_EMAIL),
+      diagnostic: 'Resend API configured for live transactional delivery',
+      envChecks,
     };
   }
-  return { configured: false, provider: 'none', senderAddress: smtpFrom };
+  return {
+    configured: false,
+    provider: 'none',
+    senderAddress: smtpFrom,
+    diagnostic:
+      'Add SMTP_USER (avorclo252@gmail.com) and SMTP_PASS (16-char Google App Password) — or RESEND_API_KEY — in Server Environment Variables.',
+    envChecks,
+  };
 }
 
 function wrapAtelierLayout(opts: {
@@ -195,12 +285,14 @@ export function buildCustomerOrderEmail(
   const itemsRowsHtml = order.items
     .map((item) => {
       const lineTotal = formatMoney(item.price * item.quantity, symbol, code);
+      const swatch = sanitizeColorHex(item.colorHex);
       return `
       <tr>
         <td style="padding:14px 0;border-bottom:1px solid #ececec;">
-          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(item.title)}</p>
+          <p style="margin:0 0 5px 0;font-size:13px;font-weight:600;color:#000000;letter-spacing:0.01em;">${escapeHtml(item.title)}</p>
           <p style="margin:0;font-size:12px;color:#555555;">
-            Finish: ${escapeHtml(item.colorName)} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}
+            <span style="display:inline-block;width:9px;height:9px;border-radius:999px;background-color:${swatch};vertical-align:middle;margin-right:6px;"></span>
+            ${escapeHtml(item.colorName)} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)} &middot; <span style="font-family:monospace;font-size:11px;color:#777777;">${escapeHtml(item.sku)}</span>
           </p>
         </td>
         <td align="right" style="padding:14px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
@@ -232,18 +324,37 @@ export function buildCustomerOrderEmail(
     .join(', ');
 
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:24px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:20px 22px;margin-bottom:20px;">
       <tr>
         <td>
           <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
             Order Reference
           </p>
-          <p style="margin:0;font-size:18px;font-weight:700;color:#000000;font-family:monospace;">
+          <p style="margin:0;font-size:20px;font-weight:700;color:#000000;font-family:monospace;">
             #${escapeHtml(order.orderNumber)}
           </p>
           <p style="margin:6px 0 0 0;font-size:12px;color:#444444;">
             Payment: ${escapeHtml(formatPaymentLabel(order.paymentMethod))} &middot; Estimated Delivery: 2&ndash;4 Working Days
           </p>
+        </td>
+      </tr>
+    </table>
+
+    <!-- Atelier Fulfillment Progress -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;background-color:#fafafa;padding:14px 16px;">
+      <tr>
+        <td width="33%" style="font-size:11px;font-weight:700;color:#104934;">&#10003; Order Placed</td>
+        <td width="34%" align="center" style="font-size:11px;font-weight:600;color:#000000;">Atelier Inspection</td>
+        <td width="33%" align="right" style="font-size:11px;color:#777777;">Express Dispatch</td>
+      </tr>
+      <tr>
+        <td colspan="3" style="padding-top:8px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#e5e5e5;height:3px;">
+            <tr>
+              <td width="40%" style="background-color:#104934;height:3px;"></td>
+              <td width="60%" style="height:3px;"></td>
+            </tr>
+          </table>
         </td>
       </tr>
     </table>
@@ -611,89 +722,169 @@ export function buildTestEmail(recipient: string, settings: StoreSettings): Emai
   };
 }
 
-export async function deliverEmail(params: {
+function formatFriendlyMailerError(rawMsg: string): string {
+  const lower = rawMsg.toLowerCase();
+  if (lower.includes('invalid login') || lower.includes('username and password not accepted') || lower.includes('535')) {
+    return 'Gmail authentication failed. Enable 2-Step Verification on avorclo252@gmail.com and use a 16-character Google App Password as SMTP_PASS (not your regular Gmail login password).';
+  }
+  if (lower.includes('econnrefused') || lower.includes('etimedout') || lower.includes('timeout')) {
+    return 'Could not reach SMTP mail server (timeout/connection refused). Verify SMTP_HOST/SMTP_PORT or try RESEND_API_KEY.';
+  }
+  return rawMsg;
+}
+
+interface OutboundEmailItem {
   to: string;
   subject: string;
   html: string;
   text: string;
   replyTo?: string;
-}): Promise<EmailDeliveryResult> {
+}
+
+function createSmtpTransporter(
+  provider: 'gmail_smtp' | 'custom_smtp',
+  portOverride?: number
+) {
+  const smtpUser = getConfiguredSmtpUser() || STORE_DEFAULT_EMAIL;
+  const rawPass = getConfiguredSmtpPass();
+  const smtpPass = normalizeSmtpPass(rawPass, provider);
+
+  if (provider === 'custom_smtp') {
+    const smtpHost = (process.env.SMTP_HOST || '').trim();
+    const smtpPort = portOverride ?? Number(process.env.SMTP_PORT || 465);
+    return nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      requireTLS: smtpPort === 587,
+      auth: { user: smtpUser, pass: smtpPass },
+      connectionTimeout: 7000,
+      greetingTimeout: 7000,
+      socketTimeout: 10000,
+    });
+  }
+
+  const gmailPort = portOverride ?? Number(process.env.SMTP_PORT || 465);
+  return nodemailer.createTransport({
+    host: 'smtp.gmail.com',
+    port: gmailPort,
+    secure: gmailPort === 465,
+    requireTLS: gmailPort !== 465,
+    auth: { user: smtpUser, pass: smtpPass },
+    connectionTimeout: 7000,
+    greetingTimeout: 7000,
+    socketTimeout: 10000,
+  });
+}
+
+async function sendViaResend(item: OutboundEmailItem, fromAddress: string): Promise<EmailDeliveryResult> {
+  const resendKey = getConfiguredResendKey();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 7000);
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [item.to],
+        reply_to: item.replyTo || STORE_DEFAULT_EMAIL,
+        subject: item.subject,
+        html: item.html,
+        text: item.text,
+      }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      const msg = await res.text().catch(() => `HTTP ${res.status}`);
+      return { sent: false, provider: 'resend', error: msg };
+    }
+    return { sent: true, provider: 'resend' };
+  } catch (err) {
+    return {
+      sent: false,
+      provider: 'resend',
+      error: err instanceof Error ? err.message : 'Resend delivery error',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendSmtpBatch(items: OutboundEmailItem[]): Promise<EmailDeliveryResult[]> {
   const status = getEmailTransportStatus();
   if (!status.configured) {
-    return { sent: false, provider: 'none', error: 'SMTP credentials not configured on server.' };
+    return items.map(() => ({
+      sent: false,
+      provider: 'none',
+      error: status.diagnostic,
+    }));
   }
 
-  try {
-    if (status.provider === 'resend') {
-      const resendKey = (process.env.RESEND_API_KEY || '').trim();
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5000);
-      try {
-        const res = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${resendKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: status.senderAddress,
-            to: [params.to],
-            reply_to: params.replyTo,
-            subject: params.subject,
-            html: params.html,
-            text: params.text,
-          }),
-          signal: ctrl.signal,
-        });
-        if (!res.ok) {
-          const msg = await res.text().catch(() => `HTTP ${res.status}`);
-          return { sent: false, provider: 'resend', error: msg };
-        }
-        return { sent: true, provider: 'resend' };
-      } finally {
-        clearTimeout(timer);
-      }
+  if (status.provider === 'resend') {
+    const results: EmailDeliveryResult[] = [];
+    for (const item of items) {
+      results.push(await sendViaResend(item, status.senderAddress));
     }
-
-    const smtpUser = (process.env.SMTP_USER || '').trim() || STORE_DEFAULT_EMAIL;
-    const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
-    const smtpHost = (process.env.SMTP_HOST || '').trim();
-    const smtpPort = Number(process.env.SMTP_PORT || 465);
-
-    const transporter =
-      status.provider === 'custom_smtp'
-        ? nodemailer.createTransport({
-            host: smtpHost,
-            port: smtpPort,
-            secure: smtpPort === 465,
-            auth: { user: smtpUser, pass: smtpPass },
-            connectionTimeout: 5000,
-            greetingTimeout: 5000,
-            socketTimeout: 6000,
-          })
-        : nodemailer.createTransport({
-            service: 'gmail',
-            auth: { user: smtpUser, pass: smtpPass },
-            connectionTimeout: 5000,
-            greetingTimeout: 5000,
-            socketTimeout: 6000,
-          });
-
-    await transporter.sendMail({
-      from: (process.env.SMTP_FROM || '').trim() || `AVOR Atelier <${smtpUser}>`,
-      to: params.to,
-      replyTo: params.replyTo,
-      subject: params.subject,
-      html: params.html,
-      text: params.text,
-    });
-
-    return { sent: true, provider: status.provider };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Email delivery error';
-    console.error('[AVOR Mailer]', message);
-    return { sent: false, provider: status.provider, error: message };
+    return results;
   }
+
+  const smtpUser = getConfiguredSmtpUser() || STORE_DEFAULT_EMAIL;
+  const fromHeader = (process.env.SMTP_FROM || '').trim() || `AVOR Atelier <${smtpUser}>`;
+
+  const trySendWithPort = async (portOverride?: number): Promise<EmailDeliveryResult[]> => {
+    const transporter = createSmtpTransporter(status.provider as 'gmail_smtp' | 'custom_smtp', portOverride);
+    const out: EmailDeliveryResult[] = [];
+    try {
+      for (const item of items) {
+        try {
+          await transporter.sendMail({
+            from: fromHeader,
+            to: item.to,
+            replyTo: item.replyTo,
+            subject: item.subject,
+            html: item.html,
+            text: item.text,
+          });
+          out.push({ sent: true, provider: status.provider });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'SMTP delivery error';
+          out.push({ sent: false, provider: status.provider, error: formatFriendlyMailerError(msg) });
+        }
+      }
+    } finally {
+      transporter.close();
+    }
+    return out;
+  };
+
+  const firstAttempt = await trySendWithPort();
+  const isGmailHost =
+    status.provider === 'gmail_smtp' ||
+    (process.env.SMTP_HOST || '').trim().toLowerCase().includes('gmail');
+  const hitNetworkPortIssue =
+    isGmailHost &&
+    !process.env.SMTP_PORT &&
+    firstAttempt.every((r) => !r.sent && /timeout|econnrefused|ehostunreach|enetunreach/i.test(r.error || ''));
+
+  if (hitNetworkPortIssue) {
+    // Automatic fallback from port 465 SSL to port 587 STARTTLS
+    return trySendWithPort(587);
+  }
+
+  return firstAttempt;
+}
+
+export async function deliverEmail(params: OutboundEmailItem): Promise<EmailDeliveryResult> {
+  const [res] = await sendSmtpBatch([params]);
+  return res;
+}
+
+export async function deliverEmailBatch(items: OutboundEmailItem[]): Promise<EmailDeliveryResult[]> {
+  return sendSmtpBatch(items);
 }
 
 export async function sendOrderEmails(
@@ -714,27 +905,36 @@ export async function sendOrderEmails(
       ownerEmail,
       customerEmailSent: false,
       ownerEmailSent: false,
+      error: transport.diagnostic,
     };
   }
 
-  const [customerRes, ownerRes] = await Promise.all([
-    deliverEmail({
+  const queue: OutboundEmailItem[] = [
+    {
       to: order.customer.email,
       replyTo: supportEmail,
       subject: customerPayload.subject,
       html: customerPayload.html,
       text: customerPayload.text,
-    }),
-    settings.orderAlertsEnabled !== false
-      ? deliverEmail({
-          to: ownerEmail,
-          replyTo: order.customer.email,
-          subject: ownerPayload.subject,
-          html: ownerPayload.html,
-          text: ownerPayload.text,
-        })
-      : Promise.resolve<EmailDeliveryResult>({ sent: false, provider: transport.provider }),
-  ]);
+    },
+  ];
+
+  const shouldAlertOwner = settings.orderAlertsEnabled !== false;
+  if (shouldAlertOwner) {
+    queue.push({
+      to: ownerEmail,
+      replyTo: order.customer.email,
+      subject: ownerPayload.subject,
+      html: ownerPayload.html,
+      text: ownerPayload.text,
+    });
+  }
+
+  const results = await sendSmtpBatch(queue);
+  const customerRes = results[0];
+  const ownerRes = shouldAlertOwner
+    ? results[1]
+    : { sent: false, provider: transport.provider };
 
   return {
     configured: true,
@@ -745,3 +945,4 @@ export async function sendOrderEmails(
     error: customerRes.error || ownerRes.error,
   };
 }
+

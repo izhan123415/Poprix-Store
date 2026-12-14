@@ -6,6 +6,10 @@ import {
   buildCustomerOrderEmail,
   buildNewsletterWelcomeEmail,
   buildOwnerOrderEmail,
+  deliverEmailBatch,
+  getEmailTransportStatus,
+  normalizeSmtpPass,
+  resolveResendFromAddress,
   resolveStoreOwnerEmail,
   resolveStoreSupportEmail,
   STORE_DEFAULT_EMAIL,
@@ -22,7 +26,7 @@ const sampleOrder: Order = {
     email: 'zainab@example.com',
     phone: '',
     address: '14-C Studio Lane',
-    city: 'Lahore',
+    city: 'Islamabad',
     postalCode: '',
     country: 'Pakistan',
   },
@@ -70,13 +74,72 @@ test('resolveStoreOwnerEmail and resolveStoreSupportEmail route to avorclo252@gm
   }
 });
 
-test('buildCustomerOrderEmail renders branded Thank-You HTML, escapes XSS, and avoids phone numbers', () => {
+test('normalizeSmtpPass strips spaces for Gmail App Passwords (including smtp.gmail.com) and getEmailTransportStatus exposes safe envChecks', async () => {
+  assert.equal(normalizeSmtpPass(' abcd efgh ijkl mnop ', 'gmail_smtp'), 'abcdefghijklmnop');
+
+  const prevPass = process.env.SMTP_PASS;
+  const prevHost = process.env.SMTP_HOST;
+  const prevUser = process.env.SMTP_USER;
+  const prevResend = process.env.RESEND_API_KEY;
+  const prevFrom = process.env.SMTP_FROM;
+
+  try {
+    process.env.SMTP_HOST = 'smtp.gmail.com';
+    assert.equal(normalizeSmtpPass(' abcd efgh ijkl mnop ', 'custom_smtp'), 'abcdefghijklmnop');
+    process.env.SMTP_HOST = 'smtp.sendgrid.net';
+    assert.equal(normalizeSmtpPass(' custom pass ', 'custom_smtp'), 'custom pass');
+
+    delete process.env.SMTP_HOST;
+    delete process.env.RESEND_API_KEY;
+    delete process.env.SMTP_FROM;
+    process.env.SMTP_USER = 'avorclo252@gmail.com';
+    process.env.SMTP_PASS = 'abcd efgh ijkl mnop';
+
+    const gmailStatus = getEmailTransportStatus();
+    assert.equal(gmailStatus.configured, true);
+    assert.equal(gmailStatus.provider, 'gmail_smtp');
+    assert.equal(gmailStatus.envChecks.hasSmtpUser, true);
+    assert.equal(gmailStatus.envChecks.hasSmtpPass, true);
+    assert.match(gmailStatus.diagnostic, /Gmail SMTP configured for avorclo252@gmail\.com/);
+
+    delete process.env.SMTP_PASS;
+    delete process.env.SMTP_USER;
+    const unconfiguredBatch = await deliverEmailBatch([
+      { to: 'a@example.com', subject: 'Test', html: '<p>Hi</p>', text: 'Hi' },
+    ]);
+    assert.equal(unconfiguredBatch.length, 1);
+    assert.equal(unconfiguredBatch[0].sent, false);
+    assert.ok(unconfiguredBatch[0].error);
+
+    process.env.RESEND_API_KEY = 're_test_123';
+    assert.equal(resolveResendFromAddress(STORE_DEFAULT_EMAIL), 'AVOR Atelier <onboarding@resend.dev>');
+
+    process.env.SMTP_FROM = 'AVOR <orders@avorclo.store>';
+    assert.equal(resolveResendFromAddress(STORE_DEFAULT_EMAIL), 'AVOR <orders@avorclo.store>');
+  } finally {
+    if (prevPass === undefined) delete process.env.SMTP_PASS;
+    else process.env.SMTP_PASS = prevPass;
+    if (prevHost === undefined) delete process.env.SMTP_HOST;
+    else process.env.SMTP_HOST = prevHost;
+    if (prevUser === undefined) delete process.env.SMTP_USER;
+    else process.env.SMTP_USER = prevUser;
+    if (prevResend === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = prevResend;
+    if (prevFrom === undefined) delete process.env.SMTP_FROM;
+    else process.env.SMTP_FROM = prevFrom;
+  }
+});
+
+test('buildCustomerOrderEmail renders branded Thank-You HTML, swatch, SKU, timeline, escapes XSS, and avoids phone numbers', () => {
   const email = buildCustomerOrderEmail(sampleOrder, DEFAULT_SETTINGS);
   assert.match(email.subject, /Thank you for your AVOR order — #AVR-2099/);
   assert.ok(email.html.includes('AVOR'));
   assert.ok(email.html.includes('#AVR-2099'));
   assert.ok(email.html.includes('avorclo252@gmail.com'));
   assert.ok(email.html.includes('HERITAGE PIQUÉ KNIT POLO'));
+  assert.ok(email.html.includes('AVR-PL-104'));
+  assert.ok(email.html.includes('#104934'));
+  assert.ok(email.html.includes('Order Placed'));
   assert.ok(email.html.includes('Zainab &lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.equal(email.html.includes('<script>alert(1)</script>'), false);
 });
@@ -107,3 +170,4 @@ test('Contact inquiry and newsletter welcome emails include branded thanks and s
   assert.ok(welcome.html.includes('AVOR10'));
   assert.ok(welcome.html.includes('Thank you for joining AVOR'));
 });
+

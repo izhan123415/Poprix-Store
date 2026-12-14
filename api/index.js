@@ -55,7 +55,7 @@ function getStoragePaths() {
 var DEFAULT_SETTINGS = {
   storeName: "AVOR",
   announcementEnabled: true,
-  announcementText: "Complimentary Express Shipping on Prepaid Orders \xB7 Code AVOR10 for 10% Off",
+  announcementText: "All-Pakistan Express & COD (150+ Cities) \xB7 Complimentary Shipping Above Rs. 10,000 \xB7 Code AVOR10",
   currencyCode: "PKR",
   currencySymbol: "Rs. ",
   freeShippingThreshold: 1e4,
@@ -544,7 +544,7 @@ var SEED_PRODUCTS = [
     ],
     featured: true,
     active: true,
-    supplierName: "Lahore Export Knitwear Hub",
+    supplierName: "Pakistan National Express Hub",
     createdAt: "2026-11-28T10:00:00.000Z"
   },
   {
@@ -843,7 +843,7 @@ var SEED_PRODUCTS = [
     badgeText: "Essential",
     featured: true,
     active: true,
-    supplierName: "Lahore Export Knitwear Hub",
+    supplierName: "Pakistan National Express Hub",
     createdAt: "2026-11-30T08:00:00.000Z"
   },
   {
@@ -1083,20 +1083,125 @@ var SEED_DROPSHIPPERS = [
     ]
   },
   {
-    id: "ds_local_lahore",
-    name: "Lahore Export Knitwear Hub",
-    region: "Pakistan Domestic Express",
-    specialty: "Same-Day COD Dispatch \xB7 Export Surplus Denim & Polos",
+    id: "ds_daraz",
+    name: "Daraz.pk Seller Center & Mall Sync",
+    region: "All-Pakistan Marketplace & DEX (150+ Cities)",
+    specialty: "Sync AVOR Catalog with Daraz.pk Seller Center & Nationwide Daraz Express COD",
     status: "connected",
-    apiEndpoint: "https://hub.exportknit.pk/v1/inventory",
-    apiKeyMasked: "lhr_exp_\u2022\u2022\u2022\u2022\u2022\u2022310b",
+    apiEndpoint: "https://api.sellercenter.daraz.pk/rest",
+    apiKeyMasked: "drz_pk_\u2022\u2022\u2022\u2022\u2022\u2022882c",
+    markupPercent: 125,
+    autoSyncInventory: true,
+    shippingDays: "1\u20133 Working Days (All Pakistan COD)",
+    lastSyncedAt: "2026-12-10T09:15:00.000Z",
+    catalogFeed: [
+      {
+        supplierSku: "DRZ-KN-401",
+        title: "MERINO BLEND FINE KNIT CREWNECK",
+        category: "Men",
+        subCategory: "Sweaters",
+        gender: "MEN",
+        collection: "Winter Tailoring",
+        supplierCost: 2650,
+        suggestedRetail: 5990,
+        fabric: "60% Combed Cotton, 40% Fine Merino Wool",
+        fit: "Tailored Regular Fit",
+        sizes: ["S", "M", "L", "XL"],
+        colors: [
+          { name: "Jet Black", hex: "#000000", stock: 38 },
+          { name: "Forest Emerald", hex: "#104934", stock: 26 }
+        ],
+        image: "/src/assets/images/product_knit_sweater_1796288219661.jpg",
+        stockAvailable: 64
+      },
+      {
+        supplierSku: "DRZ-DN-408",
+        title: "SELVEDGE TAPERED WORK DENIM",
+        category: "Men",
+        subCategory: "Denim",
+        gender: "MEN",
+        collection: "New Denim Drop",
+        supplierCost: 2850,
+        suggestedRetail: 6490,
+        fabric: "13.5oz Rope-Dyed Indigo Selvedge Denim",
+        fit: "Relaxed Tapered Fit",
+        sizes: ["S", "M", "L", "XL"],
+        colors: [
+          { name: "Raw Indigo", hex: "#233142", stock: 32 },
+          { name: "Jet Black", hex: "#000000", stock: 28 }
+        ],
+        image: "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
+        stockAvailable: 60
+      }
+    ]
+  },
+  {
+    id: "ds_alibaba",
+    name: "Alibaba.com Wholesale & Dropship",
+    region: "Global Factory Direct (Alibaba Trade Assurance)",
+    specialty: "Verified Apparel Factories \xB7 Bulk & Dropship Sourcing with Auto PKR Margin",
+    status: "connected",
+    apiEndpoint: "https://open-api.alibaba.com/router/rest",
+    apiKeyMasked: "alb_trd_\u2022\u2022\u2022\u2022\u2022\u2022419f",
     markupPercent: 145,
     autoSyncInventory: true,
-    shippingDays: "1\u20133 Working Days (COD Ready)",
+    shippingDays: "5\u20139 Business Days (Air Express)",
+    lastSyncedAt: "2026-12-10T11:30:00.000Z",
+    catalogFeed: [
+      {
+        supplierSku: "ALB-OW-902",
+        title: "TECHNICAL CROPPED FIELD JACKET",
+        category: "New Arrivals",
+        subCategory: "Outerwear",
+        gender: "UNISEX",
+        collection: "Artisanal Outerwear",
+        supplierCost: 4900,
+        suggestedRetail: 11990,
+        fabric: "3-Layer Matte Nylon Cotton Canvas",
+        fit: "Boxy Architectural Cut",
+        sizes: ["XS", "S", "M", "L", "XL"],
+        colors: [
+          { name: "Jet Black", hex: "#000000", stock: 45 },
+          { name: "Forest Emerald", hex: "#104934", stock: 30 }
+        ],
+        image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
+        stockAvailable: 75
+      },
+      {
+        supplierSku: "ALB-FW-915",
+        title: "MINIMALIST WELTED LEATHER DERBY",
+        category: "Accessories",
+        subCategory: "Footwear",
+        gender: "MEN",
+        collection: "Footwear Capsule",
+        supplierCost: 3600,
+        suggestedRetail: 8990,
+        fabric: "Full-Grain Matte Leather \xB7 Stacked Crepe Sole",
+        fit: "True to EU/UK Sizing",
+        sizes: ["40", "41", "42", "43", "44"],
+        colors: [
+          { name: "Jet Black", hex: "#000000", stock: 32 }
+        ],
+        image: "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
+        stockAvailable: 32
+      }
+    ]
+  },
+  {
+    id: "ds_local_pakistan",
+    name: "Pakistan National Express Hub",
+    region: "All-Pakistan Nationwide Express (150+ Cities)",
+    specialty: "Nationwide COD Dispatch \xB7 Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities",
+    status: "connected",
+    apiEndpoint: "https://hub.pakexpress-knit.pk/v1/inventory",
+    apiKeyMasked: "pak_exp_\u2022\u2022\u2022\u2022\u2022\u2022310b",
+    markupPercent: 145,
+    autoSyncInventory: true,
+    shippingDays: "1\u20133 Working Days (All Pakistan COD)",
     lastSyncedAt: "2026-12-03T06:15:00.000Z",
     catalogFeed: [
       {
-        supplierSku: "LHR-PL-330",
+        supplierSku: "PAK-PL-330",
         title: "RIBBED COLLAR COURT POLO",
         category: "Men",
         subCategory: "Polos",
@@ -1126,9 +1231,9 @@ var SEED_ORDERS = [
       fullName: "Hamza Tariq",
       email: "hamza.tariq@example.com",
       phone: "",
-      address: "24-B Main Boulevard, DHA Phase 5",
-      city: "Lahore",
-      postalCode: "54792",
+      address: "House 14, Street 6, Sector F-7/2",
+      city: "Islamabad",
+      postalCode: "44000",
       country: "Pakistan"
     },
     items: [
@@ -1251,9 +1356,29 @@ function readStoreData() {
     const raw = fs.readFileSync(dbFile, "utf8");
     const parsed = JSON.parse(raw);
     const rawProducts = Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS;
+    const rawDropshippers = Array.isArray(parsed.dropshippers) ? parsed.dropshippers : SEED_DROPSHIPPERS;
+    const upgradedDropshippers = rawDropshippers.map(
+      (d) => d.id === "ds_local_lahore" || d.name === "Lahore Export Knitwear Hub" ? {
+        ...d,
+        id: "ds_local_pakistan",
+        name: "Pakistan National Express Hub",
+        region: "All-Pakistan Nationwide Express (150+ Cities)",
+        specialty: "Nationwide COD Dispatch \xB7 Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities",
+        shippingDays: "1\u20133 Working Days (All Pakistan COD)"
+      } : d
+    );
+    for (const requiredProvider of SEED_DROPSHIPPERS) {
+      if (!upgradedDropshippers.some((d) => d.id === requiredProvider.id)) {
+        upgradedDropshippers.push(requiredProvider);
+      }
+    }
     const record = {
-      products: rawProducts.map(normalizePersistedProduct),
-      dropshippers: Array.isArray(parsed.dropshippers) ? parsed.dropshippers : SEED_DROPSHIPPERS,
+      products: rawProducts.map(
+        (prod) => normalizePersistedProduct(
+          prod.supplierName === "Lahore Export Knitwear Hub" ? { ...prod, supplierName: "Pakistan National Express Hub" } : prod
+        )
+      ),
+      dropshippers: upgradedDropshippers,
       orders: Array.isArray(parsed.orders) ? parsed.orders : SEED_ORDERS,
       settings: parsed.settings ? {
         ...DEFAULT_SETTINGS,
@@ -1417,26 +1542,81 @@ function resolveStoreSupportEmail(settings) {
   }
   return resolveStoreOwnerEmail(settings);
 }
+function sanitizeColorHex(hex) {
+  const cleaned = String(hex || "").trim();
+  return /^#[0-9a-fA-F]{3,8}$/.test(cleaned) ? cleaned : "#000000";
+}
+function getConfiguredSmtpUser() {
+  return (process.env.SMTP_USER || process.env.GMAIL_USER || process.env.EMAIL_USER || process.env.MAIL_USER || "").trim();
+}
+function getConfiguredSmtpPass() {
+  return (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_PASS || process.env.EMAIL_PASS || process.env.MAIL_PASS || process.env.SMTP_PASSWORD || "").trim();
+}
+function getConfiguredResendKey() {
+  return (process.env.RESEND_API_KEY || process.env.RESEND_KEY || "").trim();
+}
+function normalizeSmtpPass(raw, provider) {
+  const trimmed = raw.trim();
+  const host = (process.env.SMTP_HOST || "").trim().toLowerCase();
+  return provider === "gmail_smtp" || host.includes("gmail") ? trimmed.replace(/\s+/g, "") : trimmed;
+}
+function resolveResendFromAddress(supportEmail) {
+  const customFrom = (process.env.SMTP_FROM || "").trim();
+  if (customFrom && !/@gmail\.com\b/i.test(customFrom)) {
+    return customFrom;
+  }
+  return `AVOR Atelier <onboarding@resend.dev>`;
+}
 function getEmailTransportStatus() {
-  const resendKey = (process.env.RESEND_API_KEY || "").trim();
+  const resendKey = getConfiguredResendKey();
   const smtpHost = (process.env.SMTP_HOST || "").trim();
-  const smtpUser = (process.env.SMTP_USER || "").trim() || STORE_DEFAULT_EMAIL;
-  const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "").trim();
-  const smtpFrom = (process.env.SMTP_FROM || "").trim() || smtpUser;
+  const explicitSmtpUser = getConfiguredSmtpUser();
+  const smtpUser = explicitSmtpUser || STORE_DEFAULT_EMAIL;
+  const smtpPass = getConfiguredSmtpPass();
+  const smtpFrom = (process.env.SMTP_FROM || "").trim() || `AVOR Atelier <${smtpUser}>`;
+  const envChecks = {
+    hasOwnerEmail: isValidEmailAddress((process.env.OWNER_EMAIL || "").trim()),
+    hasSmtpUser: Boolean(explicitSmtpUser),
+    hasSmtpPass: Boolean(smtpPass),
+    hasSmtpHost: Boolean(smtpHost),
+    hasResendKey: Boolean(resendKey)
+  };
   if (smtpHost && smtpPass) {
-    return { configured: true, provider: "custom_smtp", senderAddress: smtpFrom };
+    return {
+      configured: true,
+      provider: "custom_smtp",
+      senderAddress: smtpFrom,
+      diagnostic: `Custom SMTP ready (${smtpHost}) for ${smtpUser}`,
+      envChecks
+    };
   }
   if (smtpPass) {
-    return { configured: true, provider: "gmail_smtp", senderAddress: smtpFrom };
+    const normalized = normalizeSmtpPass(smtpPass, "gmail_smtp");
+    const looksLikeAppPass = normalized.length >= 16;
+    return {
+      configured: true,
+      provider: "gmail_smtp",
+      senderAddress: smtpFrom,
+      diagnostic: looksLikeAppPass ? `Gmail SMTP configured for ${smtpUser}` : `Gmail SMTP configured for ${smtpUser} (note: standard Google App Passwords are 16 characters)`,
+      envChecks
+    };
   }
   if (resendKey) {
     return {
       configured: true,
       provider: "resend",
-      senderAddress: (process.env.SMTP_FROM || "").trim() || `AVOR Atelier <${STORE_DEFAULT_EMAIL}>`
+      senderAddress: resolveResendFromAddress(STORE_DEFAULT_EMAIL),
+      diagnostic: "Resend API configured for live transactional delivery",
+      envChecks
     };
   }
-  return { configured: false, provider: "none", senderAddress: smtpFrom };
+  return {
+    configured: false,
+    provider: "none",
+    senderAddress: smtpFrom,
+    diagnostic: "Add SMTP_USER (avorclo252@gmail.com) and SMTP_PASS (16-char Google App Password) \u2014 or RESEND_API_KEY \u2014 in Server Environment Variables.",
+    envChecks
+  };
 }
 function wrapAtelierLayout(opts) {
   const safeEyebrow = escapeHtml(opts.eyebrow);
@@ -1527,12 +1707,14 @@ function buildCustomerOrderEmail(order, settings) {
   const code = settings.currencyCode || "PKR";
   const itemsRowsHtml = order.items.map((item) => {
     const lineTotal = formatMoney(item.price * item.quantity, symbol, code);
+    const swatch = sanitizeColorHex(item.colorHex);
     return `
       <tr>
         <td style="padding:14px 0;border-bottom:1px solid #ececec;">
-          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(item.title)}</p>
+          <p style="margin:0 0 5px 0;font-size:13px;font-weight:600;color:#000000;letter-spacing:0.01em;">${escapeHtml(item.title)}</p>
           <p style="margin:0;font-size:12px;color:#555555;">
-            Finish: ${escapeHtml(item.colorName)} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}
+            <span style="display:inline-block;width:9px;height:9px;border-radius:999px;background-color:${swatch};vertical-align:middle;margin-right:6px;"></span>
+            ${escapeHtml(item.colorName)} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)} &middot; <span style="font-family:monospace;font-size:11px;color:#777777;">${escapeHtml(item.sku)}</span>
           </p>
         </td>
         <td align="right" style="padding:14px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
@@ -1553,18 +1735,37 @@ function buildCustomerOrderEmail(order, settings) {
     order.customer.country
   ].filter((v) => Boolean(v && v.trim())).map(escapeHtml).join(", ");
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:24px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:20px 22px;margin-bottom:20px;">
       <tr>
         <td>
           <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
             Order Reference
           </p>
-          <p style="margin:0;font-size:18px;font-weight:700;color:#000000;font-family:monospace;">
+          <p style="margin:0;font-size:20px;font-weight:700;color:#000000;font-family:monospace;">
             #${escapeHtml(order.orderNumber)}
           </p>
           <p style="margin:6px 0 0 0;font-size:12px;color:#444444;">
             Payment: ${escapeHtml(formatPaymentLabel(order.paymentMethod))} &middot; Estimated Delivery: 2&ndash;4 Working Days
           </p>
+        </td>
+      </tr>
+    </table>
+
+    <!-- Atelier Fulfillment Progress -->
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;background-color:#fafafa;padding:14px 16px;">
+      <tr>
+        <td width="33%" style="font-size:11px;font-weight:700;color:#104934;">&#10003; Order Placed</td>
+        <td width="34%" align="center" style="font-size:11px;font-weight:600;color:#000000;">Atelier Inspection</td>
+        <td width="33%" align="right" style="font-size:11px;color:#777777;">Express Dispatch</td>
+      </tr>
+      <tr>
+        <td colspan="3" style="padding-top:8px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#e5e5e5;height:3px;">
+            <tr>
+              <td width="40%" style="background-color:#104934;height:3px;"></td>
+              <td width="60%" style="height:3px;"></td>
+            </tr>
+          </table>
         </td>
       </tr>
     </table>
@@ -1887,75 +2088,139 @@ function buildTestEmail(recipient, settings) {
     text: `AVOR Email Integration Active for ${recipient}.`
   };
 }
-async function deliverEmail(params) {
-  const status = getEmailTransportStatus();
-  if (!status.configured) {
-    return { sent: false, provider: "none", error: "SMTP credentials not configured on server." };
+function formatFriendlyMailerError(rawMsg) {
+  const lower = rawMsg.toLowerCase();
+  if (lower.includes("invalid login") || lower.includes("username and password not accepted") || lower.includes("535")) {
+    return "Gmail authentication failed. Enable 2-Step Verification on avorclo252@gmail.com and use a 16-character Google App Password as SMTP_PASS (not your regular Gmail login password).";
   }
-  try {
-    if (status.provider === "resend") {
-      const resendKey = (process.env.RESEND_API_KEY || "").trim();
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5e3);
-      try {
-        const res = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${resendKey}`,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            from: status.senderAddress,
-            to: [params.to],
-            reply_to: params.replyTo,
-            subject: params.subject,
-            html: params.html,
-            text: params.text
-          }),
-          signal: ctrl.signal
-        });
-        if (!res.ok) {
-          const msg = await res.text().catch(() => `HTTP ${res.status}`);
-          return { sent: false, provider: "resend", error: msg };
-        }
-        return { sent: true, provider: "resend" };
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-    const smtpUser = (process.env.SMTP_USER || "").trim() || STORE_DEFAULT_EMAIL;
-    const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || "").trim();
+  if (lower.includes("econnrefused") || lower.includes("etimedout") || lower.includes("timeout")) {
+    return "Could not reach SMTP mail server (timeout/connection refused). Verify SMTP_HOST/SMTP_PORT or try RESEND_API_KEY.";
+  }
+  return rawMsg;
+}
+function createSmtpTransporter(provider, portOverride) {
+  const smtpUser = getConfiguredSmtpUser() || STORE_DEFAULT_EMAIL;
+  const rawPass = getConfiguredSmtpPass();
+  const smtpPass = normalizeSmtpPass(rawPass, provider);
+  if (provider === "custom_smtp") {
     const smtpHost = (process.env.SMTP_HOST || "").trim();
-    const smtpPort = Number(process.env.SMTP_PORT || 465);
-    const transporter = status.provider === "custom_smtp" ? nodemailer.createTransport({
+    const smtpPort = portOverride ?? Number(process.env.SMTP_PORT || 465);
+    return nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,
       secure: smtpPort === 465,
+      requireTLS: smtpPort === 587,
       auth: { user: smtpUser, pass: smtpPass },
-      connectionTimeout: 5e3,
-      greetingTimeout: 5e3,
-      socketTimeout: 6e3
-    }) : nodemailer.createTransport({
-      service: "gmail",
-      auth: { user: smtpUser, pass: smtpPass },
-      connectionTimeout: 5e3,
-      greetingTimeout: 5e3,
-      socketTimeout: 6e3
+      connectionTimeout: 7e3,
+      greetingTimeout: 7e3,
+      socketTimeout: 1e4
     });
-    await transporter.sendMail({
-      from: (process.env.SMTP_FROM || "").trim() || `AVOR Atelier <${smtpUser}>`,
-      to: params.to,
-      replyTo: params.replyTo,
-      subject: params.subject,
-      html: params.html,
-      text: params.text
-    });
-    return { sent: true, provider: status.provider };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Email delivery error";
-    console.error("[AVOR Mailer]", message);
-    return { sent: false, provider: status.provider, error: message };
   }
+  const gmailPort = portOverride ?? Number(process.env.SMTP_PORT || 465);
+  return nodemailer.createTransport({
+    host: "smtp.gmail.com",
+    port: gmailPort,
+    secure: gmailPort === 465,
+    requireTLS: gmailPort !== 465,
+    auth: { user: smtpUser, pass: smtpPass },
+    connectionTimeout: 7e3,
+    greetingTimeout: 7e3,
+    socketTimeout: 1e4
+  });
+}
+async function sendViaResend(item, fromAddress) {
+  const resendKey = getConfiguredResendKey();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 7e3);
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [item.to],
+        reply_to: item.replyTo || STORE_DEFAULT_EMAIL,
+        subject: item.subject,
+        html: item.html,
+        text: item.text
+      }),
+      signal: ctrl.signal
+    });
+    if (!res.ok) {
+      const msg = await res.text().catch(() => `HTTP ${res.status}`);
+      return { sent: false, provider: "resend", error: msg };
+    }
+    return { sent: true, provider: "resend" };
+  } catch (err) {
+    return {
+      sent: false,
+      provider: "resend",
+      error: err instanceof Error ? err.message : "Resend delivery error"
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function sendSmtpBatch(items) {
+  const status = getEmailTransportStatus();
+  if (!status.configured) {
+    return items.map(() => ({
+      sent: false,
+      provider: "none",
+      error: status.diagnostic
+    }));
+  }
+  if (status.provider === "resend") {
+    const results = [];
+    for (const item of items) {
+      results.push(await sendViaResend(item, status.senderAddress));
+    }
+    return results;
+  }
+  const smtpUser = getConfiguredSmtpUser() || STORE_DEFAULT_EMAIL;
+  const fromHeader = (process.env.SMTP_FROM || "").trim() || `AVOR Atelier <${smtpUser}>`;
+  const trySendWithPort = async (portOverride) => {
+    const transporter = createSmtpTransporter(status.provider, portOverride);
+    const out = [];
+    try {
+      for (const item of items) {
+        try {
+          await transporter.sendMail({
+            from: fromHeader,
+            to: item.to,
+            replyTo: item.replyTo,
+            subject: item.subject,
+            html: item.html,
+            text: item.text
+          });
+          out.push({ sent: true, provider: status.provider });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "SMTP delivery error";
+          out.push({ sent: false, provider: status.provider, error: formatFriendlyMailerError(msg) });
+        }
+      }
+    } finally {
+      transporter.close();
+    }
+    return out;
+  };
+  const firstAttempt = await trySendWithPort();
+  const isGmailHost = status.provider === "gmail_smtp" || (process.env.SMTP_HOST || "").trim().toLowerCase().includes("gmail");
+  const hitNetworkPortIssue = isGmailHost && !process.env.SMTP_PORT && firstAttempt.every((r) => !r.sent && /timeout|econnrefused|ehostunreach|enetunreach/i.test(r.error || ""));
+  if (hitNetworkPortIssue) {
+    return trySendWithPort(587);
+  }
+  return firstAttempt;
+}
+async function deliverEmail(params) {
+  const [res] = await sendSmtpBatch([params]);
+  return res;
+}
+async function deliverEmailBatch(items) {
+  return sendSmtpBatch(items);
 }
 async function sendOrderEmails(order, settings) {
   const transport = getEmailTransportStatus();
@@ -1969,25 +2234,32 @@ async function sendOrderEmails(order, settings) {
       provider: "none",
       ownerEmail,
       customerEmailSent: false,
-      ownerEmailSent: false
+      ownerEmailSent: false,
+      error: transport.diagnostic
     };
   }
-  const [customerRes, ownerRes] = await Promise.all([
-    deliverEmail({
+  const queue = [
+    {
       to: order.customer.email,
       replyTo: supportEmail,
       subject: customerPayload.subject,
       html: customerPayload.html,
       text: customerPayload.text
-    }),
-    settings.orderAlertsEnabled !== false ? deliverEmail({
+    }
+  ];
+  const shouldAlertOwner = settings.orderAlertsEnabled !== false;
+  if (shouldAlertOwner) {
+    queue.push({
       to: ownerEmail,
       replyTo: order.customer.email,
       subject: ownerPayload.subject,
       html: ownerPayload.html,
       text: ownerPayload.text
-    }) : Promise.resolve({ sent: false, provider: transport.provider })
-  ]);
+    });
+  }
+  const results = await sendSmtpBatch(queue);
+  const customerRes = results[0];
+  const ownerRes = shouldAlertOwner ? results[1] : { sent: false, provider: transport.provider };
   return {
     configured: true,
     provider: transport.provider,
@@ -2571,9 +2843,9 @@ function createApiApp() {
         fullName: "Aarav Khan",
         email: "client@example.com",
         phone: "",
-        address: "42 Studio Avenue, Gulberg III",
-        city: "Lahore",
-        postalCode: "54660",
+        address: "House 14, Street 6, Sector F-7/2",
+        city: "Islamabad",
+        postalCode: "44000",
         country: "Pakistan"
       },
       items: [
@@ -2615,8 +2887,59 @@ function createApiApp() {
   });
   app.post("/api/owner/test-email", requireOwnerAuth, async (req, res) => {
     const data = readStoreData();
-    const { recipient } = readBodyObject(req);
-    const target = recipient && validateNewsletterEmail(recipient) ? recipient.trim().toLowerCase() : resolveStoreOwnerEmail(data.settings);
+    const { recipient, mode } = readBodyObject(req);
+    const ownerEmail = resolveStoreOwnerEmail(data.settings);
+    const target = recipient && validateNewsletterEmail(recipient) ? recipient.trim().toLowerCase() : ownerEmail;
+    if (mode === "sample_order") {
+      const firstProd = data.products[0];
+      const sampleOrder = {
+        id: `ord_test_${Date.now()}`,
+        orderNumber: "AVR-TEST-1045",
+        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        customer: {
+          fullName: "Aarav Khan (Test)",
+          email: target,
+          phone: "",
+          address: "House 14, Street 6, Sector F-7/2",
+          city: "Islamabad",
+          postalCode: "44000",
+          country: "Pakistan"
+        },
+        items: [
+          {
+            productId: firstProd?.id || "prod_polo_01",
+            sku: firstProd?.sku || "AVR-PL-104",
+            title: firstProd?.title || "HERITAGE PIQU\xC9 KNIT POLO",
+            price: firstProd?.price || 5490,
+            costPrice: firstProd?.costPrice || 2150,
+            image: firstProd?.image || "",
+            size: "M",
+            colorName: "Forest Emerald",
+            colorHex: "#104934",
+            quantity: 1
+          }
+        ],
+        subtotal: firstProd?.price || 5490,
+        shippingFee: 0,
+        discountAmount: 0,
+        total: firstProd?.price || 5490,
+        totalCost: firstProd?.costPrice || 2150,
+        grossProfit: (firstProd?.price || 5490) - (firstProd?.costPrice || 2150),
+        paymentMethod: "cod",
+        paymentStatus: "pending_cod",
+        fulfillmentStatus: "processing"
+      };
+      const summary = await sendOrderEmails(sampleOrder, data.settings);
+      res.json({
+        ok: summary.customerEmailSent || summary.ownerEmailSent,
+        recipient: target,
+        ownerEmail: summary.ownerEmail,
+        provider: summary.provider,
+        error: summary.error,
+        summary
+      });
+      return;
+    }
     const payload = buildTestEmail(target, data.settings);
     const result = await deliverEmail({
       to: target,
@@ -2672,21 +2995,21 @@ function createApiApp() {
     const payload = { name, email, subject, orderNumber, message };
     const ownerMail = buildContactInquiryOwnerEmail(payload, data.settings);
     const customerMail = buildContactInquiryCustomerEmail(payload, data.settings);
-    const [ownerRes, customerRes] = await Promise.all([
-      deliverEmail({
+    const [ownerRes, customerRes] = await deliverEmailBatch([
+      {
         to: inboxTarget,
         replyTo: email,
         subject: ownerMail.subject,
         html: ownerMail.html,
         text: ownerMail.text
-      }),
-      deliverEmail({
+      },
+      {
         to: email,
         replyTo: inboxTarget,
         subject: customerMail.subject,
         html: customerMail.html,
         text: customerMail.text
-      })
+      }
     ]);
     res.status(201).json({
       received: true,
@@ -2993,6 +3316,46 @@ function createApiApp() {
     writeStoreData(data);
     res.status(201).json(importedProduct);
   });
+  app.post("/api/dropshippers/:id/feed", requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const provider = data.dropshippers.find((d) => d.id === req.params.id);
+    if (!provider) {
+      res.status(404).json({ error: "Marketplace or dropshipper provider not found." });
+      return;
+    }
+    const body = readBodyObject(req);
+    const title = (body.title || "").trim().toUpperCase();
+    const supplierCost = Number(body.supplierCost);
+    if (!title || !Number.isFinite(supplierCost) || supplierCost <= 0) {
+      res.status(400).json({ error: "Product title and valid wholesale/supplier cost are required." });
+      return;
+    }
+    const skuBase = (body.supplierSku || `${provider.id.replace("ds_", "").toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`).trim().toUpperCase();
+    const cleanImage = sanitizeImageUrl(body.image) || "/src/assets/images/hero_poprix_campaign_1796288216808.jpg";
+    const feedItem = {
+      supplierSku: skuBase,
+      title,
+      category: body.category || "New Arrivals",
+      subCategory: body.subCategory || "Outerwear",
+      gender: body.gender || "UNISEX",
+      collection: provider.name.split(" ")[0] + " Sync",
+      supplierCost,
+      suggestedRetail: applyMarkupRule(supplierCost, provider.markupPercent, data.settings.currencyCode),
+      fabric: (body.fabric || "100% Combed Heavyweight Cotton").trim(),
+      fit: (body.fit || "Relaxed Contemporary Fit").trim(),
+      sizes: ["S", "M", "L", "XL"],
+      colors: [
+        { name: "Jet Black", hex: "#000000", stock: 30 },
+        { name: "Forest Emerald", hex: "#104934", stock: 25 }
+      ],
+      image: cleanImage,
+      stockAvailable: 55
+    };
+    provider.catalogFeed.unshift(feedItem);
+    provider.lastSyncedAt = (/* @__PURE__ */ new Date()).toISOString();
+    writeStoreData(data);
+    res.status(201).json({ provider, item: feedItem });
+  });
   app.post("/api/orders", async (req, res) => {
     const data = readStoreData();
     const { customer, items, promoCode, paymentMethod } = readBodyObject(req);
@@ -3076,10 +3439,21 @@ function createApiApp() {
     data.orders.unshift(newOrder);
     writeStoreData(data);
     const emailDelivery = await sendOrderEmails(newOrder, data.settings);
-    res.status(201).json({
-      ...newOrder,
-      emailDelivery
-    });
+    newOrder.emailDelivery = emailDelivery;
+    writeStoreData(data);
+    res.status(201).json(newOrder);
+  });
+  app.post("/api/owner/orders/:id/resend-email", requireOwnerAuth, async (req, res) => {
+    const data = readStoreData();
+    const order = data.orders.find((o) => o.id === req.params.id);
+    if (!order) {
+      res.status(404).json({ error: "Order not found." });
+      return;
+    }
+    const emailDelivery = await sendOrderEmails(order, data.settings);
+    order.emailDelivery = emailDelivery;
+    writeStoreData(data);
+    res.json({ order, emailDelivery });
   });
   app.patch("/api/orders/:id", requireOwnerAuth, (req, res) => {
     const data = readStoreData();

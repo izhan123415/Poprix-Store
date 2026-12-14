@@ -25,6 +25,7 @@ import {
   buildOwnerOrderEmail,
   buildTestEmail,
   deliverEmail,
+  deliverEmailBatch,
   getEmailTransportStatus,
   resolveStoreOwnerEmail,
   resolveStoreSupportEmail,
@@ -737,9 +738,9 @@ export function createApiApp(): Express {
         fullName: 'Aarav Khan',
         email: 'client@example.com',
         phone: '',
-        address: '42 Studio Avenue, Gulberg III',
-        city: 'Lahore',
-        postalCode: '54660',
+        address: 'House 14, Street 6, Sector F-7/2',
+        city: 'Islamabad',
+        postalCode: '44000',
         country: 'Pakistan',
       },
       items: [
@@ -784,11 +785,64 @@ export function createApiApp(): Express {
 
   app.post('/api/owner/test-email', requireOwnerAuth, async (req, res) => {
     const data = readStoreData();
-    const { recipient } = readBodyObject<{ recipient?: string }>(req);
+    const { recipient, mode } = readBodyObject<{ recipient?: string; mode?: 'test' | 'sample_order' }>(req);
+    const ownerEmail = resolveStoreOwnerEmail(data.settings);
     const target =
       recipient && validateNewsletterEmail(recipient)
         ? recipient.trim().toLowerCase()
-        : resolveStoreOwnerEmail(data.settings);
+        : ownerEmail;
+
+    if (mode === 'sample_order') {
+      const firstProd = data.products[0];
+      const sampleOrder: Order = {
+        id: `ord_test_${Date.now()}`,
+        orderNumber: 'AVR-TEST-1045',
+        createdAt: new Date().toISOString(),
+        customer: {
+          fullName: 'Aarav Khan (Test)',
+          email: target,
+          phone: '',
+          address: 'House 14, Street 6, Sector F-7/2',
+          city: 'Islamabad',
+          postalCode: '44000',
+          country: 'Pakistan',
+        },
+        items: [
+          {
+            productId: firstProd?.id || 'prod_polo_01',
+            sku: firstProd?.sku || 'AVR-PL-104',
+            title: firstProd?.title || 'HERITAGE PIQUÉ KNIT POLO',
+            price: firstProd?.price || 5490,
+            costPrice: firstProd?.costPrice || 2150,
+            image: firstProd?.image || '',
+            size: 'M',
+            colorName: 'Forest Emerald',
+            colorHex: '#104934',
+            quantity: 1,
+          },
+        ],
+        subtotal: firstProd?.price || 5490,
+        shippingFee: 0,
+        discountAmount: 0,
+        total: firstProd?.price || 5490,
+        totalCost: firstProd?.costPrice || 2150,
+        grossProfit: (firstProd?.price || 5490) - (firstProd?.costPrice || 2150),
+        paymentMethod: 'cod',
+        paymentStatus: 'pending_cod',
+        fulfillmentStatus: 'processing',
+      };
+      const summary = await sendOrderEmails(sampleOrder, data.settings);
+      res.json({
+        ok: summary.customerEmailSent || summary.ownerEmailSent,
+        recipient: target,
+        ownerEmail: summary.ownerEmail,
+        provider: summary.provider,
+        error: summary.error,
+        summary,
+      });
+      return;
+    }
+
     const payload = buildTestEmail(target, data.settings);
     const result = await deliverEmail({
       to: target,
@@ -859,21 +913,21 @@ export function createApiApp(): Express {
     const ownerMail = buildContactInquiryOwnerEmail(payload, data.settings);
     const customerMail = buildContactInquiryCustomerEmail(payload, data.settings);
 
-    const [ownerRes, customerRes] = await Promise.all([
-      deliverEmail({
+    const [ownerRes, customerRes] = await deliverEmailBatch([
+      {
         to: inboxTarget,
         replyTo: email,
         subject: ownerMail.subject,
         html: ownerMail.html,
         text: ownerMail.text,
-      }),
-      deliverEmail({
+      },
+      {
         to: email,
         replyTo: inboxTarget,
         subject: customerMail.subject,
         html: customerMail.html,
         text: customerMail.text,
-      }),
+      },
     ]);
 
     res.status(201).json({
@@ -1287,6 +1341,66 @@ export function createApiApp(): Express {
     res.status(201).json(importedProduct);
   });
 
+  // Add a custom supplier/marketplace SKU (Alibaba / Daraz / custom) to a provider feed (owner only)
+  app.post('/api/dropshippers/:id/feed', requireOwnerAuth, (req, res) => {
+    const data = readStoreData();
+    const provider = data.dropshippers.find((d) => d.id === req.params.id);
+    if (!provider) {
+      res.status(404).json({ error: 'Marketplace or dropshipper provider not found.' });
+      return;
+    }
+
+    const body = readBodyObject<{
+      supplierSku?: string;
+      title?: string;
+      category?: Product['category'];
+      subCategory?: Product['subCategory'];
+      gender?: Product['gender'];
+      supplierCost?: number;
+      fabric?: string;
+      fit?: string;
+      image?: string;
+    }>(req);
+
+    const title = (body.title || '').trim().toUpperCase();
+    const supplierCost = Number(body.supplierCost);
+    if (!title || !Number.isFinite(supplierCost) || supplierCost <= 0) {
+      res.status(400).json({ error: 'Product title and valid wholesale/supplier cost are required.' });
+      return;
+    }
+
+    const skuBase = (body.supplierSku || `${provider.id.replace('ds_', '').toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`)
+      .trim()
+      .toUpperCase();
+    const cleanImage =
+      sanitizeImageUrl(body.image) || '/src/assets/images/hero_poprix_campaign_1796288216808.jpg';
+
+    const feedItem: DropshipperCatalogItem = {
+      supplierSku: skuBase,
+      title,
+      category: body.category || 'New Arrivals',
+      subCategory: body.subCategory || 'Outerwear',
+      gender: body.gender || 'UNISEX',
+      collection: provider.name.split(' ')[0] + ' Sync',
+      supplierCost,
+      suggestedRetail: applyMarkupRule(supplierCost, provider.markupPercent, data.settings.currencyCode),
+      fabric: (body.fabric || '100% Combed Heavyweight Cotton').trim(),
+      fit: (body.fit || 'Relaxed Contemporary Fit').trim(),
+      sizes: ['S', 'M', 'L', 'XL'],
+      colors: [
+        { name: 'Jet Black', hex: '#000000', stock: 30 },
+        { name: 'Forest Emerald', hex: '#104934', stock: 25 },
+      ],
+      image: cleanImage,
+      stockAvailable: 55,
+    };
+
+    provider.catalogFeed.unshift(feedItem);
+    provider.lastSyncedAt = new Date().toISOString();
+    writeStoreData(data);
+    res.status(201).json({ provider, item: feedItem });
+  });
+
   // Public Shopify-style Checkout Order placement (uses authoritative server product pricing, sends designed customer + owner emails)
   app.post('/api/orders', async (req, res) => {
     const data = readStoreData();
@@ -1386,10 +1500,24 @@ export function createApiApp(): Express {
     writeStoreData(data);
 
     const emailDelivery = await sendOrderEmails(newOrder, data.settings);
-    res.status(201).json({
-      ...newOrder,
-      emailDelivery,
-    });
+    newOrder.emailDelivery = emailDelivery;
+    writeStoreData(data);
+
+    res.status(201).json(newOrder);
+  });
+
+  // Resend Customer Thank-You & Owner Alert Emails for an existing order (owner only)
+  app.post('/api/owner/orders/:id/resend-email', requireOwnerAuth, async (req, res) => {
+    const data = readStoreData();
+    const order = data.orders.find((o) => o.id === req.params.id);
+    if (!order) {
+      res.status(404).json({ error: 'Order not found.' });
+      return;
+    }
+    const emailDelivery = await sendOrderEmails(order, data.settings);
+    order.emailDelivery = emailDelivery;
+    writeStoreData(data);
+    res.json({ order, emailDelivery });
   });
 
   // Update Order Fulfillment Status (owner only)

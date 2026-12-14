@@ -67,81 +67,71 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
   y = 138;
 
   addParagraph(
-    'Welcome to your AVOR Storefront & Owner Operations Studio. Customer browsers never see any Owner controls. This guide explains how to sign in to your private Owner Studio, upload banners and product photos, manage pricing and stock, connect dropshippers, and configure multi-country pricing.'
+    'Welcome to your AVOR Storefront & Owner Operations Studio. Customer browsers never see any Owner controls. This handover playbook covers accessing your private /owner backend, editing banners and products, syncing Alibaba.com & Daraz.pk feeds, managing All-Pakistan orders, and activating live Gmail/Resend email delivery.'
   );
 
-  addSectionTitle('01', 'Private Owner Access (Hidden From Customers)');
+  addSectionTitle('01', 'Private Owner Backend Handover & Login');
   addBullet(
-    'Private URL',
-    'Public visitors see only the customer storefront. Open /#owner or /owner at the end of your store URL whenever you want to manage your store.'
+    'Private Backend URL',
+    'Public visitors see only the storefront. Open /owner or /#owner at the end of your website URL (for example https://your-domain.com/owner) to enter the Owner Gate.'
   );
   addBullet(
-    'Two-Factor Owner Gate & Vercel Setup',
-    'Public self-registration is permanently disabled in production. Configure OWNER_PASSCODE, OWNER_SESSION_SECRET, and optional OWNER_EMAIL in Vercel Environment Variables and redeploy, then sign in with both your registered Owner Email and Passcode.'
+    'Two-Factor Owner Gate & Vercel Env Vars',
+    'Public self-registration is locked in production. Set OWNER_EMAIL (avorclo252@gmail.com), OWNER_PASSCODE (min 10 chars, mixed case + number + symbol), and OWNER_SESSION_SECRET in Vercel Environment Variables and redeploy.'
   );
   addBullet(
     'Sign Out Anytime',
-    'Use the "Lock Studio" button in the Owner sidebar before leaving a shared computer.'
+    'Always click "Lock Studio" in the Owner sidebar when finished on any shared browser or device.'
   );
 
-  addSectionTitle('02', 'Website Customizer (Banners, Category Photos & Theme)');
+  addSectionTitle('02', 'Website Customizer (Banners, Photos & Theme)');
   addBullet(
-    'Upload or Paste Image URLs',
-    'Open Website Customizer -> click "Upload" next to any Hero Slide, Top Category card, Editorial Banner, or Split Card, OR paste a permanent hosted image URL (https://...) directly into the URL field and click "Publish Customizations Live".'
+    'Edit Banners & Homepage Photos',
+    'Open Website Customizer -> click "Upload" next to Hero Campaign Slides, Top 6-Card Category Strip, Section Banners, or Gender Split cards, OR paste any hosted https:// image URL and click "Publish Customizations Live".'
   );
   addBullet(
-    'Switch Accent Theme',
-    'Pick between Forest Emerald (#104934) or Jet Black (#000000) and click "Publish Customizations Live".'
-  );
-  addBullet(
-    'Show / Hide Sections',
-    'Use the section checkboxes to toggle Category Strip or Newsletter without touching any code.'
+    'Switch Accent Theme & Sections',
+    'Choose Forest Emerald (#104934) or Jet Black (#000000), edit announcement copy or markdown banner text, and toggle homepage sections on/off without touching code.'
   );
 
-  addSectionTitle('03', 'Adding Products, Size Charts, Colors & Stock');
+  addSectionTitle('03', 'Products, Size Charts, Inventory & Pricing');
   addBullet(
     'Complete A-to-Z Product Editor',
-    'Go to Products & Pricing -> "+ Add Product". Configure Title, SKU, Department, Sub-Category, Gender, Pricing, Colorways with stock, Custom Sizes & Per-Size Stock, Fabric, Fit Profile, Care Rules, and a Custom Size Chart table.'
+    'Go to Products & Pricing -> "+ Add Product". Configure Title, SKU, Department, Sub-Category, Gender, Pricing, Colorways, Sizes & Per-Size Stock, Fabric, Fit, Care Protocol, and Custom Size Charts.'
   );
   addBullet(
-    'Per-Size Inventory & Size Chart',
-    'Use one-click Size Chart templates (Apparel, Denim, Footwear) or add custom rows for Chest, Length, Shoulder, Waist, Sleeve, and Foot CM. Stock automatically deducts when customers place orders.'
-  );
-  addBullet(
-    'Profit & Margin Calculator',
-    'Enter Supplier Cost and Retail Price (or click +120% / +150% Markup) to preview net profit per piece in real time.'
+    'Per-Size Inventory & Size Guide',
+    'Apply 1-click Apparel, Denim, or Footwear size chart templates or add custom columns. Inventory deducts automatically on checkout across all Pakistan & international orders.'
   );
 
-  addSectionTitle('04', 'Dropshipper Sync & Order Fulfillment');
+  addSectionTitle('04', 'Alibaba.com, Daraz.pk & Nationwide Pakistan Fulfillment');
   addBullet(
-    'Connect Suppliers',
-    'Open Dropshippers -> connect Spocket, CJ Dropshipping, Lahore Export Knitwear Hub, or add a custom supplier API endpoint with an automatic markup rule.'
+    'Connect Marketplaces & Suppliers',
+    'Open Alibaba · Daraz · Sync to connect Alibaba.com Wholesale & Dropship, Daraz.pk Seller Center & Mall Sync, CJ Dropshipping, Spocket, or Pakistan National Express Hub (150+ cities).'
   );
   addBullet(
-    'One-Click Catalog Import',
-    'Click "Import to Store" on any supplier item to publish it straight into your AVOR storefront with automatic profit calculations.'
+    'Link SKUs, Import & Export CSV',
+    'Use "+ Link Product / SKU" to map custom Alibaba or Daraz items with automatic retail markup, click "Import to Store" to publish live, or click "Export Catalog CSV" for bulk Daraz/Shopify uploads.'
   );
   addBullet(
-    'Order Routing',
-    'Inspect customer COD, Card, and Wallet orders in the Orders tab and update fulfillment status (Pending -> Processing -> Sent to Dropshipper -> In Transit -> Delivered).'
+    'All-Pakistan COD & Express Orders',
+    'Orders from Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, Quetta & 150+ cities flow into the Orders tab with instant profit tracking and status updates.'
   );
 
-  addSectionTitle('05', 'Multi-Country Pricing & Email Integration');
+  addSectionTitle('05', 'Live Email Alerts & Customer Receipts (' + (settings.ownerEmail || 'avorclo252@gmail.com') + ')');
   addBullet(
-    'Header & Footer Country Switcher',
-    'Shoppers can switch between Pakistan (PKR), UAE (AED), Saudi Arabia (SAR), UK (GBP), USA (USD), and Canada (CAD) from both the top navigation bar and footer. All prices convert automatically.'
+    'Activation Checklist (Vercel & Secrets)',
+    'Set SMTP_USER=avorclo252@gmail.com, SMTP_PASS=<16-char Google App Password>, and OWNER_EMAIL=avorclo252@gmail.com (or RESEND_API_KEY) in Server Environment Variables and redeploy.'
   );
   addBullet(
-    'Email & Newsletter Ready',
-    'Open Store Settings to update your Owner Notification Email (currently set to ' +
-      (settings.ownerEmail || 'Configured Owner Email') +
-      ') and Support Email, toggle order alert preferences, and export collected customer newsletter emails as CSV.'
+    'Test & Resend Any Order',
+    'Open Store & Email to inspect environment readiness, preview the HTML Customer Receipt and Owner Alert, click "Send Sample Order Email", or click "Send / Resend" next to any order in the Orders tab.'
   );
 
   // Footer
   doc.setFontSize(8.5);
   doc.setTextColor(130, 130, 125);
-  doc.text('AVOR Atelier Operations Guide  ·  Generated directly from AVOR Studio', margin, pageHeight - 28);
+  doc.text('AVOR Atelier Handover Playbook  ·  Nationwide Pakistan & Global Operations', margin, pageHeight - 28);
 
   return doc;
 }

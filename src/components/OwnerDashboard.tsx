@@ -4,11 +4,13 @@ import {
   ArrowRight,
   BarChart3,
   Check,
+  Copy,
   Download,
   Edit3,
   Eye,
   FileText,
   Globe,
+  KeyRound,
   Link2,
   Lock,
   Mail,
@@ -113,7 +115,22 @@ interface OwnerDashboardProps {
     supplierSku: string,
     customRetailPrice?: number
   ) => Promise<void>;
+  onAddFeedItemToDropshipper?: (
+    dropshipperId: string,
+    payload: {
+      supplierSku?: string;
+      title: string;
+      category: ProductCategory;
+      subCategory: ProductSubCategory;
+      gender: ProductGender;
+      supplierCost: number;
+      fabric?: string;
+      fit?: string;
+      image?: string;
+    }
+  ) => Promise<void>;
   onUpdateOrderStatus: (orderId: string, fulfillmentStatus: FulfillmentStatus) => Promise<void>;
+  onResendOrderEmails?: (orderId: string) => Promise<Order['emailDelivery']>;
   onUpdateSettings: (patch: Partial<StoreSettings>) => Promise<void>;
 }
 
@@ -235,12 +252,16 @@ export function OwnerDashboard({
   onUpdateDropshipper,
   onAddDropshipper,
   onImportFromDropshipper,
+  onAddFeedItemToDropshipper,
   onUpdateOrderStatus,
+  onResendOrderEmails,
   onUpdateSettings,
 }: OwnerDashboardProps) {
   const [activeTab, setActiveTab] = useState<OwnerTab>(initialTab);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [resendingOrderId, setResendingOrderId] = useState<string | null>(null);
+  const [copiedBackendUrl, setCopiedBackendUrl] = useState(false);
 
   // Product Form Modal state
   const [productModalOpen, setProductModalOpen] = useState(false);
@@ -294,6 +315,19 @@ export function OwnerDashboard({
     shippingDays: '3–6 Business Days',
   });
 
+  const [feedModalProvider, setFeedModalProvider] = useState<DropshipperProvider | null>(null);
+  const [feedForm, setFeedForm] = useState({
+    supplierSku: '',
+    title: '',
+    category: 'New Arrivals' as ProductCategory,
+    subCategory: 'Outerwear' as ProductSubCategory,
+    gender: 'UNISEX' as ProductGender,
+    supplierCost: 2400,
+    fabric: '100% Combed Heavyweight Cotton',
+    fit: 'Relaxed Contemporary Fit',
+    image: STUDIO_IMAGE_PRESETS[0].url,
+  });
+
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(settings);
   const [emailStatus, setEmailStatus] = useState<{
     configured: boolean;
@@ -301,6 +335,14 @@ export function OwnerDashboard({
     senderAddress: string;
     ownerEmail: string;
     supportEmail: string;
+    diagnostic?: string;
+    envChecks?: {
+      hasOwnerEmail: boolean;
+      hasSmtpUser: boolean;
+      hasSmtpPass: boolean;
+      hasSmtpHost: boolean;
+      hasResendKey: boolean;
+    };
   } | null>(null);
   const [emailPreview, setEmailPreview] = useState<{
     orderNumber: string;
@@ -312,56 +354,71 @@ export function OwnerDashboard({
     newsletterHtml: string;
   } | null>(null);
   const [previewMode, setPreviewMode] = useState<'customer' | 'owner' | 'newsletter'>('customer');
+  const [testRecipientDraft, setTestRecipientDraft] = useState(
+    settings.ownerEmail || 'avorclo252@gmail.com'
+  );
   const [testEmailSending, setTestEmailSending] = useState(false);
 
   const notify = (msg: string) => {
     setErrorMessage('');
     setStatusMessage(msg);
-    setTimeout(() => setStatusMessage(''), 3500);
+    setTimeout(() => setStatusMessage(''), 4000);
+  };
+
+  const loadEmailDiagnostics = async () => {
+    if (!ownerToken) return;
+    try {
+      const [st, prev] = await Promise.all([
+        fetch('/api/owner/email-status', { headers: { Authorization: `Bearer ${ownerToken}` } }).then((r) =>
+          r.ok ? r.json() : null
+        ),
+        fetch('/api/owner/email-preview', { headers: { Authorization: `Bearer ${ownerToken}` } }).then((r) =>
+          r.ok ? r.json() : null
+        ),
+      ]);
+      if (st) setEmailStatus(st);
+      if (prev) setEmailPreview(prev);
+    } catch {
+      // Ignore transient preview errors
+    }
   };
 
   useEffect(() => {
-    if (activeTab !== 'settings' || !ownerToken) return;
-    let cancelled = false;
-    Promise.all([
-      fetch('/api/owner/email-status', { headers: { Authorization: `Bearer ${ownerToken}` } }).then((r) =>
-        r.ok ? r.json() : null
-      ),
-      fetch('/api/owner/email-preview', { headers: { Authorization: `Bearer ${ownerToken}` } }).then((r) =>
-        r.ok ? r.json() : null
-      ),
-    ])
-      .then(([st, prev]) => {
-        if (cancelled) return;
-        if (st) setEmailStatus(st);
-        if (prev) setEmailPreview(prev);
-      })
-      .catch(() => {
-        // Ignore transient preview errors
-      });
-    return () => {
-      cancelled = true;
-    };
+    if ((activeTab !== 'settings' && activeTab !== 'overview') || !ownerToken) return;
+    void loadEmailDiagnostics();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, ownerToken]);
 
-  const handleSendTestEmail = async () => {
+  const handleSendTestEmail = async (mode: 'test' | 'sample_order' = 'test') => {
     try {
       setTestEmailSending(true);
+      const target =
+        testRecipientDraft.trim() || settingsDraft.ownerEmail || 'avorclo252@gmail.com';
       const res = await fetch('/api/owner/test-email', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${ownerToken}`,
         },
-        body: JSON.stringify({ recipient: settingsDraft.ownerEmail || 'avorclo252@gmail.com' }),
+        body: JSON.stringify({ recipient: target, mode }),
       });
-      const data = (await res.json()) as { ok?: boolean; recipient?: string; error?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        recipient?: string;
+        ownerEmail?: string;
+        error?: string;
+      };
       if (data.ok) {
-        notify(`Test email delivered to ${data.recipient}.`);
+        notify(
+          mode === 'sample_order'
+            ? `Sample Customer Receipt & Owner Order Alert sent to ${data.recipient} and ${data.ownerEmail || 'avorclo252@gmail.com'}.`
+            : `Live test email delivered to ${data.recipient}.`
+        );
+        void loadEmailDiagnostics();
       } else {
         setErrorMessage(
           data.error ||
-            'Add SMTP_USER (avorclo252@gmail.com) and SMTP_PASS (Gmail App Password) in Secrets/Vercel Env to activate live SMTP sending.'
+            'Add SMTP_USER (avorclo252@gmail.com) and SMTP_PASS (16-char Google App Password) or RESEND_API_KEY in Secrets / Vercel Env to send live emails.'
         );
       }
     } catch {
@@ -633,13 +690,59 @@ export function OwnerDashboard({
     URL.revokeObjectURL(url);
   };
 
+  const handleExportCatalogCsv = () => {
+    const esc = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = [
+      'SKU',
+      'Title',
+      'Department',
+      'SubCategory',
+      'Gender',
+      'CostPrice_PKR',
+      'RetailPrice_PKR',
+      'TotalStock',
+      'Sizes',
+      'Colors',
+      'Supplier',
+      'ImageURL',
+    ];
+    const rows = products.map((p) => {
+      const stock = Object.values(p.stockBySize || {}).reduce((a, b) => a + b, 0);
+      return [
+        p.sku,
+        p.title,
+        p.category,
+        p.subCategory || '',
+        p.gender || 'UNISEX',
+        p.costPrice,
+        p.price,
+        stock,
+        p.sizes.join(' | '),
+        p.colors.map((c) => c.name).join(' | '),
+        p.supplierName || 'AVOR Atelier Direct',
+        p.image,
+      ]
+        .map(esc)
+        .join(',');
+    });
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'avor-catalog-daraz-shopify.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    notify('Exported AVOR catalog CSV (Daraz / Shopify compatible).');
+  };
+
   const formMargin = calculateMargin(prodForm.price, prodForm.costPrice);
 
   const navItems: { id: OwnerTab; label: string; icon: typeof BarChart3 }[] = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
     { id: 'customizer', label: 'Website Customizer', icon: Paintbrush },
     { id: 'products', label: 'Products & Pricing', icon: Package },
-    { id: 'dropshippers', label: 'Dropshippers', icon: Link2 },
+    { id: 'dropshippers', label: 'Alibaba · Daraz · Sync', icon: Link2 },
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
     { id: 'settings', label: 'Store & Email', icon: Settings },
   ];
@@ -726,11 +829,11 @@ export function OwnerDashboard({
               AVOR Studio / <span className="text-black font-medium capitalize">{activeTab}</span>
             </p>
             <h1 className="text-lg font-semibold text-black">
-              {activeTab === 'overview' && 'Executive Store Overview'}
+              {activeTab === 'overview' && 'Executive Store Overview & Backend Handover'}
               {activeTab === 'customizer' && 'Website Banners, Images & Theme Customizer'}
               {activeTab === 'products' && 'Catalog, Size Charts, Inventory & Pricing'}
-              {activeTab === 'dropshippers' && 'Dropshipper Supplier Integrations'}
-              {activeTab === 'orders' && 'Customer Orders & Fulfillment Queue'}
+              {activeTab === 'dropshippers' && 'Alibaba.com, Daraz.pk & Dropshipper Network'}
+              {activeTab === 'orders' && 'All-Pakistan & Global Orders Fulfillment'}
               {activeTab === 'settings' && 'Currency, Shipping & Email Integration'}
             </h1>
           </div>
@@ -825,27 +928,129 @@ export function OwnerDashboard({
                 </div>
               </div>
 
-              {/* Owner Quick Start & PDF Guide Banner */}
-              <div className="bg-black text-white p-6 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-[10px] tracking-[0.22em] uppercase text-white/65 mb-1">
-                    OWNER PLAYBOOK
-                  </p>
-                  <h2 className="text-base font-semibold">
-                    Need the complete AVOR Store Operations Guide?
-                  </h2>
-                  <p className="text-xs text-white/75 mt-1 max-w-xl">
-                    Download the step-by-step PDF covering how to update banners, add products, custom size charts, inventory, dropshippers, and multi-country pricing.
-                  </p>
+              {/* Executive Backend Handover & Quick Access Card */}
+              <div className="bg-black text-white p-6 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[10px] tracking-[0.22em] uppercase text-[#4ade80] font-semibold mb-1">
+                      AVOR OWNER HANDOVER CENTER
+                    </p>
+                    <h2 className="text-base sm:text-lg font-semibold">
+                      Your Private Backend Access &amp; Store Control Hub
+                    </h2>
+                    <p className="text-xs text-white/75 mt-1 max-w-2xl leading-relaxed">
+                      Customers never see these controls. Bookmark your private backend URL below to edit banners, manage products &amp; size charts, sync Alibaba.com / Daraz.pk, and verify live inbox alerts ({settings.ownerEmail || 'avorclo252@gmail.com'}).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadGuide}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#104934] text-white text-xs font-semibold uppercase tracking-wider hover:bg-white hover:text-black transition-colors cursor-pointer shrink-0"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download Handover PDF</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleDownloadGuide}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-black text-xs font-semibold uppercase tracking-wider hover:bg-[#104934] hover:text-white transition-colors cursor-pointer shrink-0"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Owner Guide PDF</span>
-                </button>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                  <div className="bg-white/[0.08] p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] uppercase tracking-wider text-white/55 mb-1">
+                        Private Backend URL
+                      </p>
+                      <p className="font-mono text-white truncate">
+                        {typeof window !== 'undefined' ? `${window.location.origin}/owner` : '/owner'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url =
+                          typeof window !== 'undefined'
+                            ? `${window.location.origin}/owner`
+                            : '/owner';
+                        void navigator.clipboard?.writeText(url);
+                        setCopiedBackendUrl(true);
+                        setTimeout(() => setCopiedBackendUrl(false), 2000);
+                      }}
+                      className="px-2.5 py-1.5 bg-white text-black text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[#104934] hover:text-white transition-colors shrink-0 cursor-pointer"
+                    >
+                      {copiedBackendUrl ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedBackendUrl ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+
+                  <div className="bg-white/[0.08] p-4">
+                    <p className="text-[10px] uppercase tracking-wider text-white/55 mb-1">
+                      Registered Owner Email
+                    </p>
+                    <p className="font-mono text-white truncate">
+                      {settings.ownerEmail || 'avorclo252@gmail.com'}
+                    </p>
+                    <p className="text-[11px] text-white/60 mt-0.5">
+                      Order &amp; concierge alerts route here
+                    </p>
+                  </div>
+
+                  <div className="bg-white/[0.08] p-4 flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-white/55 mb-1">
+                        Email Inbox Delivery
+                      </p>
+                      <p
+                        className={`font-semibold ${
+                          emailStatus?.configured ? 'text-[#4ade80]' : 'text-amber-300'
+                        }`}
+                      >
+                        {emailStatus?.configured
+                          ? `Live Active (${emailStatus.provider.replace('_', ' ')})`
+                          : 'Needs SMTP / Resend Key'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('settings')}
+                      className="px-3 py-1.5 bg-white text-black text-[11px] font-semibold hover:bg-[#104934] hover:text-white transition-colors shrink-0 cursor-pointer"
+                    >
+                      Setup Email
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('customizer')}
+                    className="p-3 bg-white/[0.06] hover:bg-[#104934] text-left transition-colors cursor-pointer"
+                  >
+                    <p className="font-semibold text-white">Banners &amp; Hero</p>
+                    <p className="text-[11px] text-white/65 mt-0.5">Change slides &amp; photos</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('products')}
+                    className="p-3 bg-white/[0.06] hover:bg-[#104934] text-left transition-colors cursor-pointer"
+                  >
+                    <p className="font-semibold text-white">Products &amp; Sizes</p>
+                    <p className="text-[11px] text-white/65 mt-0.5">Add items &amp; size charts</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('dropshippers')}
+                    className="p-3 bg-white/[0.06] hover:bg-[#104934] text-left transition-colors cursor-pointer"
+                  >
+                    <p className="font-semibold text-white">Alibaba &amp; Daraz</p>
+                    <p className="text-[11px] text-white/65 mt-0.5">Sync &amp; import SKUs</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('orders')}
+                    className="p-3 bg-white/[0.06] hover:bg-[#104934] text-left transition-colors cursor-pointer"
+                  >
+                    <p className="font-semibold text-white">Orders &amp; COD</p>
+                    <p className="text-[11px] text-white/65 mt-0.5">All-Pakistan dispatch</p>
+                  </button>
+                </div>
               </div>
 
               {/* Recent Orders Summary */}
@@ -1443,25 +1648,35 @@ export function OwnerDashboard({
             </div>
           )}
 
-          {/* TAB 4: DROPSHIPPERS */}
+          {/* TAB 4: ALIBABA · DARAZ · MARKETPLACE & DROPSHIPPER SYNC */}
           {activeTab === 'dropshippers' && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4 bg-white border border-black/15 p-5">
                 <div>
                   <h2 className="text-sm font-semibold text-black">
-                    Connected Fulfillment &amp; Dropshipping Network
+                    Alibaba.com, Daraz.pk &amp; Dropshipping Integrations
                   </h2>
                   <p className="text-xs text-black/60">
-                    Connect suppliers, configure automatic retail markup rules, and import products directly to AVOR.
+                    Connect Alibaba Wholesale, Daraz.pk Seller Center, CJ Dropshipping, Spocket, or Pakistan National Express Hub. Link custom SKUs, apply automatic markup, and export Daraz/Shopify CSVs.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setNewSupplierOpen(true)}
-                  className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
-                >
-                  + Connect Custom Supplier
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportCatalogCsv}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-black text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Export Catalog CSV (Daraz / Shopify)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewSupplierOpen(true)}
+                    className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                  >
+                    + Connect Custom Supplier
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-6">
@@ -1495,6 +1710,29 @@ export function OwnerDashboard({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
+                          {onAddFeedItemToDropshipper && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFeedModalProvider(provider);
+                                setFeedForm({
+                                  supplierSku: `${provider.id.replace('ds_', '').toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`,
+                                  title: '',
+                                  category: 'New Arrivals',
+                                  subCategory: 'Outerwear',
+                                  gender: 'UNISEX',
+                                  supplierCost: 2400,
+                                  fabric: '100% Combed Heavyweight Cotton',
+                                  fit: 'Relaxed Contemporary Fit',
+                                  image: STUDIO_IMAGE_PRESETS[0].url,
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-3.5 py-2 bg-[#104934] text-white text-xs font-semibold hover:bg-black transition-colors cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>Link SKU</span>
+                            </button>
+                          )}
                           {isConnected ? (
                             <>
                               <button
@@ -1517,7 +1755,7 @@ export function OwnerDashboard({
                                 }}
                                 className="px-3.5 py-2 border border-black/25 text-xs font-semibold text-black hover:border-black cursor-pointer"
                               >
-                                Pricing Rule
+                                API &amp; Markup
                               </button>
                               <button
                                 type="button"
@@ -1666,62 +1904,130 @@ export function OwnerDashboard({
                       <th className="py-3 px-4 font-medium">Payment</th>
                       <th className="py-3 px-4 font-medium text-right">Revenue</th>
                       <th className="py-3 px-4 font-medium text-right">Profit</th>
+                      <th className="py-3 px-4 font-medium">Email Alert</th>
                       <th className="py-3 px-5 font-medium">Fulfillment</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-black/10">
-                    {orders.map((order) => (
-                      <tr key={order.id} className="hover:bg-white/60">
-                        <td className="py-3.5 px-5 font-mono font-semibold text-black">
-                          {order.orderNumber}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <p className="font-semibold text-black">{order.customer.fullName}</p>
-                          <p className="text-black/60">
-                            {order.customer.city} · {order.customer.email}
-                          </p>
-                        </td>
-                        <td className="py-3.5 px-4 text-black/75">
-                          {order.items.map((i) => `${i.quantity}× ${i.title} (${i.size})`).join(', ')}
-                        </td>
-                        <td className="py-3.5 px-4">
-                          <span className="uppercase font-medium">{order.paymentMethod}</span>
-                          <span className="block text-[11px] text-black/60">
-                            {order.paymentStatus === 'paid' ? 'Paid' : 'COD Due'}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 text-right font-semibold">
-                          {formatMoney(order.total, settings.currencySymbol, settings.currencyCode)}
-                        </td>
-                        <td className="py-3.5 px-4 text-right font-semibold text-[#104934]">
-                          {formatMoney(
-                            order.grossProfit,
-                            settings.currencySymbol,
-                            settings.currencyCode
-                          )}
-                        </td>
-                        <td className="py-3.5 px-5">
-                          <select
-                            aria-label={`Fulfillment status for ${order.orderNumber}`}
-                            value={order.fulfillmentStatus}
-                            onChange={async (e) => {
-                              await onUpdateOrderStatus(
-                                order.id,
-                                e.target.value as FulfillmentStatus
-                              );
-                              notify(`Updated ${order.orderNumber} status.`);
-                            }}
-                            className="px-2.5 py-1.5 border border-black/25 bg-white text-xs font-medium text-black"
-                          >
-                            <option value="pending">Pending</option>
-                            <option value="processing">Processing</option>
-                            <option value="sent_to_dropshipper">Sent to Dropshipper</option>
-                            <option value="in_transit">In Transit</option>
-                            <option value="delivered">Delivered</option>
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
+                    {orders.map((order) => {
+                      const mailInfo = order.emailDelivery;
+                      const bothSent = Boolean(mailInfo?.customerEmailSent && mailInfo?.ownerEmailSent);
+                      const customerOnly = Boolean(mailInfo?.customerEmailSent && !mailInfo?.ownerEmailSent);
+                      const isSendingThis = resendingOrderId === order.id;
+
+                      return (
+                        <tr key={order.id} className="hover:bg-white/60">
+                          <td className="py-3.5 px-5 font-mono font-semibold text-black">
+                            {order.orderNumber}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <p className="font-semibold text-black">{order.customer.fullName}</p>
+                            <p className="text-black/60">
+                              {order.customer.city} · {order.customer.email}
+                            </p>
+                          </td>
+                          <td className="py-3.5 px-4 text-black/75">
+                            {order.items.map((i) => `${i.quantity}× ${i.title} (${i.size})`).join(', ')}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <span className="uppercase font-medium">{order.paymentMethod}</span>
+                            <span className="block text-[11px] text-black/60">
+                              {order.paymentStatus === 'paid' ? 'Paid' : 'COD Due'}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-semibold">
+                            {formatMoney(order.total, settings.currencySymbol, settings.currencyCode)}
+                          </td>
+                          <td className="py-3.5 px-4 text-right font-semibold text-[#104934]">
+                            {formatMoney(
+                              order.grossProfit,
+                              settings.currencySymbol,
+                              settings.currencyCode
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4">
+                            <div className="space-y-1">
+                              <span
+                                className={`inline-block text-[11px] font-semibold ${
+                                  bothSent || customerOnly
+                                    ? 'text-[#104934]'
+                                    : mailInfo?.error
+                                    ? 'text-red-700'
+                                    : 'text-amber-700'
+                                }`}
+                              >
+                                {bothSent
+                                  ? 'Customer + Owner Sent'
+                                  : customerOnly
+                                  ? 'Customer Sent'
+                                  : mailInfo?.configured
+                                  ? 'Delivery Failed'
+                                  : 'Pending SMTP Setup'}
+                              </span>
+                              {mailInfo?.error && (
+                                <p className="text-[11px] text-red-700 leading-snug max-w-[230px]">
+                                  {mailInfo.error}
+                                </p>
+                              )}
+                              {onResendOrderEmails && (
+                                <div>
+                                  <button
+                                    type="button"
+                                    disabled={isSendingThis}
+                                    onClick={async () => {
+                                      try {
+                                        setResendingOrderId(order.id);
+                                        const res = await onResendOrderEmails(order.id);
+                                        if (res?.customerEmailSent || res?.ownerEmailSent) {
+                                          notify(
+                                            `Dispatched order #${order.orderNumber} emails to ${order.customer.email} and ${res.ownerEmail}.`
+                                          );
+                                        } else {
+                                          setErrorMessage(
+                                            res?.error ||
+                                              'Configure SMTP_USER & SMTP_PASS in Secrets/Vercel to send order emails live.'
+                                          );
+                                        }
+                                      } catch (err) {
+                                        setErrorMessage(
+                                          err instanceof Error ? err.message : 'Unable to send emails.'
+                                        );
+                                      } finally {
+                                        setResendingOrderId(null);
+                                      }
+                                    }}
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-black underline hover:text-[#104934] disabled:opacity-50 cursor-pointer"
+                                  >
+                                    <Mail className="w-3 h-3" />
+                                    <span>{isSendingThis ? 'Sending...' : 'Send / Resend'}</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-5">
+                            <select
+                              aria-label={`Fulfillment status for ${order.orderNumber}`}
+                              value={order.fulfillmentStatus}
+                              onChange={async (e) => {
+                                await onUpdateOrderStatus(
+                                  order.id,
+                                  e.target.value as FulfillmentStatus
+                                );
+                                notify(`Updated ${order.orderNumber} status.`);
+                              }}
+                              className="px-2.5 py-1.5 border border-black/25 bg-white text-xs font-medium text-black"
+                            >
+                              <option value="pending">Pending</option>
+                              <option value="processing">Processing</option>
+                              <option value="sent_to_dropshipper">Sent to Dropshipper</option>
+                              <option value="in_transit">In Transit</option>
+                              <option value="delivered">Delivered</option>
+                            </select>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1955,7 +2261,7 @@ export function OwnerDashboard({
                       </h3>
                     </div>
                     <p className="text-xs text-black/60 mt-1">
-                      Customer Thank-You receipts, Owner Order Alerts ({emailStatus?.ownerEmail || settingsDraft.ownerEmail || 'avorclo252@gmail.com'}), and Newsletter Welcome emails are styled in the AVOR luxury layout.
+                      Customer Thank-You receipts, Owner Order Alerts ({emailStatus?.ownerEmail || settingsDraft.ownerEmail || 'avorclo252@gmail.com'}), and Newsletter Welcome emails are styled in the AVOR editorial layout.
                     </p>
                   </div>
 
@@ -1964,24 +2270,135 @@ export function OwnerDashboard({
                       className={`px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider ${
                         emailStatus?.configured
                           ? 'bg-[#104934]/10 text-[#104934]'
-                          : 'bg-amber-50 text-amber-800'
+                          : 'bg-amber-50 text-amber-900'
                       }`}
                     >
                       {emailStatus?.configured
-                        ? `SMTP Active (${emailStatus.provider.replace('_', ' ')})`
-                        : 'Add SMTP_USER & SMTP_PASS to send live'}
+                        ? `Live Active (${emailStatus.provider.replace('_', ' ')})`
+                        : 'SMTP Setup Required for Live Inbox'}
                     </span>
                     <button
                       type="button"
-                      onClick={handleSendTestEmail}
+                      onClick={() => void loadEmailDiagnostics()}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 border border-black/20 text-xs font-semibold text-black hover:border-black transition-colors cursor-pointer"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Refresh</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Server Env Variable Readiness + Custom Test Recipient Controls */}
+                <div className="bg-black/[0.03] p-4 space-y-3">
+                  {emailStatus?.envChecks && (
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className="font-semibold text-black/65 uppercase tracking-wider mr-1 inline-flex items-center gap-1">
+                        <KeyRound className="w-3.5 h-3.5 text-[#104934]" />
+                        Server Env Readiness:
+                      </span>
+                      {(
+                        [
+                          ['OWNER_EMAIL', emailStatus.envChecks.hasOwnerEmail],
+                          ['SMTP_USER', emailStatus.envChecks.hasSmtpUser],
+                          ['SMTP_PASS', emailStatus.envChecks.hasSmtpPass],
+                          ['RESEND_API_KEY', emailStatus.envChecks.hasResendKey],
+                        ] as const
+                      ).map(([envName, isSet]) => (
+                        <span
+                          key={envName}
+                          className={`px-2.5 py-1 font-mono font-semibold ${
+                            isSet
+                              ? 'bg-[#104934] text-white'
+                              : 'bg-white border border-black/15 text-black/55'
+                          }`}
+                        >
+                          {envName}: {isSet ? 'SET' : 'MISSING'}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="email"
+                      value={testRecipientDraft}
+                      onChange={(e) => setTestRecipientDraft(e.target.value)}
+                      placeholder="Test inbox email (e.g. avorclo252@gmail.com)"
+                      aria-label="Test email recipient"
+                      className="flex-1 min-w-[220px] px-3 py-2 text-xs bg-white border border-black/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleSendTestEmail('test')}
                       disabled={testEmailSending}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#104934] text-white text-xs font-semibold hover:bg-black disabled:opacity-60 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] disabled:opacity-60 transition-colors cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{testEmailSending ? 'Sending...' : 'Send Test Email'}</span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleSendTestEmail('sample_order')}
+                      disabled={testEmailSending}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#104934] text-white text-xs font-semibold hover:bg-black disabled:opacity-60 transition-colors cursor-pointer"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      <span>Send Sample Order Email</span>
+                    </button>
                   </div>
                 </div>
+
+                {emailStatus && !emailStatus.configured && (
+                  <div className="bg-[#f6f9f7] border border-[#104934]/25 p-5 space-y-3 text-xs text-black">
+                    <p className="font-semibold text-[#104934] uppercase tracking-wider text-[11px]">
+                      Activate Live Email Delivery to {emailStatus.ownerEmail || 'avorclo252@gmail.com'} &amp; Customers
+                    </p>
+                    <p className="text-black/75 leading-relaxed">
+                      Orders are saved in Owner Studio immediately, and designed HTML emails go out live as soon as your mail credentials are saved in{' '}
+                      <strong>AI Studio Secrets</strong> (preview) and{' '}
+                      <strong>Vercel → Settings → Environment Variables</strong> (live site):
+                    </p>
+                    <ol className="list-decimal pl-5 space-y-1.5 text-black/80 leading-relaxed">
+                      <li>
+                        <strong>Option A (Gmail SMTP):</strong> Sign into Google Account security for{' '}
+                        <strong>avorclo252@gmail.com</strong>, enable <strong>2-Step Verification</strong>,
+                        and create a 16-character <strong>App Password</strong> (Mail → AVOR Store).
+                      </li>
+                      <li>
+                        Add these Environment Variables on Vercel / AI Studio Secrets:
+                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-4 gap-2 font-mono text-[11px]">
+                          <div className="bg-white border border-black/15 px-3 py-2">
+                            <span className="text-black/55 block">SMTP_USER</span>
+                            <span className="font-semibold text-black">avorclo252@gmail.com</span>
+                          </div>
+                          <div className="bg-white border border-black/15 px-3 py-2">
+                            <span className="text-black/55 block">SMTP_PASS</span>
+                            <span className="font-semibold text-black">16-char App Password</span>
+                          </div>
+                          <div className="bg-white border border-black/15 px-3 py-2">
+                            <span className="text-black/55 block">OWNER_EMAIL</span>
+                            <span className="font-semibold text-black">avorclo252@gmail.com</span>
+                          </div>
+                          <div className="bg-white border border-black/15 px-3 py-2">
+                            <span className="text-black/55 block">Option B: RESEND_API_KEY</span>
+                            <span className="font-semibold text-black">re_... (HTTPS Mail)</span>
+                          </div>
+                        </div>
+                      </li>
+                      <li>
+                        Redeploy (or restart preview), click <strong>Refresh</strong>, then click{' '}
+                        <strong>Send Sample Order Email</strong> above or <strong>Send / Resend</strong>{' '}
+                        beside any order in the Orders tab.
+                      </li>
+                    </ol>
+                  </div>
+                )}
+
+                {emailStatus?.configured && emailStatus.diagnostic && (
+                  <div className="bg-[#104934]/[0.06] px-4 py-3 text-xs text-[#104934] font-medium">
+                    {emailStatus.diagnostic} · Sender: {emailStatus.senderAddress}
+                  </div>
+                )}
 
                 {emailPreview && (
                   <div className="space-y-3">
@@ -3041,6 +3458,164 @@ export function OwnerDashboard({
                 className="px-5 py-2 text-xs font-semibold bg-black text-white hover:bg-[#104934] cursor-pointer"
               >
                 Connect &amp; Sync
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Link Custom Alibaba / Daraz / Supplier SKU Modal */}
+      {feedModalProvider && onAddFeedItemToDropshipper && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Link SKU to ${feedModalProvider.name}`}
+          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!feedForm.title.trim()) return;
+              await onAddFeedItemToDropshipper(feedModalProvider.id, feedForm);
+              notify(`Linked SKU "${feedForm.title.toUpperCase()}" to ${feedModalProvider.name}.`);
+              setFeedModalProvider(null);
+            }}
+            className="bg-white border border-black/15 w-full max-w-lg p-6 space-y-4 my-6"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-black/10">
+              <div>
+                <h3 className="text-base font-semibold text-black">
+                  Link Product SKU · {feedModalProvider.name}
+                </h3>
+                <p className="text-[11px] text-black/60">
+                  Add an Alibaba.com, Daraz.pk, or wholesale item directly to this supplier feed.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedModalProvider(null)}
+                aria-label="Close SKU link modal"
+                className="p-1 text-black/60 hover:text-black cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold mb-1">Product Title</label>
+                <input
+                  type="text"
+                  required
+                  value={feedForm.title}
+                  onChange={(e) => setFeedForm((f) => ({ ...f, title: e.target.value }))}
+                  placeholder="e.g. ALIBABA HEAVYWEIGHT BOX TEE"
+                  className="w-full px-3 py-2 text-xs border border-black/25"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Marketplace SKU</label>
+                <input
+                  type="text"
+                  value={feedForm.supplierSku}
+                  onChange={(e) => setFeedForm((f) => ({ ...f, supplierSku: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs font-mono border border-black/25"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-xs font-semibold mb-1">Wholesale Cost</label>
+                <input
+                  type="number"
+                  min={100}
+                  required
+                  value={feedForm.supplierCost}
+                  onChange={(e) =>
+                    setFeedForm((f) => ({ ...f, supplierCost: Number(e.target.value) }))
+                  }
+                  className="w-full px-2.5 py-2 text-xs border border-black/25 tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Department</label>
+                <select
+                  value={feedForm.category}
+                  onChange={(e) =>
+                    setFeedForm((f) => ({ ...f, category: e.target.value as ProductCategory }))
+                  }
+                  className="w-full px-2 py-2 text-xs border border-black/25 bg-white"
+                >
+                  <option value="New Arrivals">New Arrivals</option>
+                  <option value="Men">Men</option>
+                  <option value="Women">Women</option>
+                  <option value="Juniors">Juniors</option>
+                  <option value="Accessories">Accessories</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Sub-Category</label>
+                <select
+                  value={feedForm.subCategory}
+                  onChange={(e) =>
+                    setFeedForm((f) => ({
+                      ...f,
+                      subCategory: e.target.value as ProductSubCategory,
+                    }))
+                  }
+                  className="w-full px-2 py-2 text-xs border border-black/25 bg-white"
+                >
+                  <option value="Outerwear">Outerwear</option>
+                  <option value="T-Shirts">T-Shirts</option>
+                  <option value="Polos">Polos</option>
+                  <option value="Shirts">Shirts</option>
+                  <option value="Sweatshirts & Hoodies">Sweatshirts &amp; Hoodies</option>
+                  <option value="Sweaters">Sweaters</option>
+                  <option value="Denim">Denim</option>
+                  <option value="Trousers">Trousers</option>
+                  <option value="Footwear">Footwear</option>
+                  <option value="Accessories">Accessories</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold mb-1">Gender</label>
+                <select
+                  value={feedForm.gender}
+                  onChange={(e) =>
+                    setFeedForm((f) => ({ ...f, gender: e.target.value as ProductGender }))
+                  }
+                  className="w-full px-2 py-2 text-xs border border-black/25 bg-white"
+                >
+                  <option value="UNISEX">UNISEX</option>
+                  <option value="MEN">MEN</option>
+                  <option value="WOMEN">WOMEN</option>
+                  <option value="JUNIORS">JUNIORS</option>
+                </select>
+              </div>
+            </div>
+
+            <ImageAssetField
+              label="Supplier Product Photo"
+              allowSvg
+              value={feedForm.image}
+              onUploadFile={uploadAsset}
+              onChange={(url) => setFeedForm((f) => ({ ...f, image: url }))}
+            />
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-black/10">
+              <button
+                type="button"
+                onClick={() => setFeedModalProvider(null)}
+                className="px-4 py-2 text-xs font-semibold border border-black/25 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 text-xs font-semibold bg-[#104934] text-white hover:bg-black cursor-pointer"
+              >
+                Save SKU to Feed
               </button>
             </div>
           </form>

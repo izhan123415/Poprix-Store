@@ -16,6 +16,31 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: 'CA', name: 'Canada', currencyCode: 'CAD', currencySymbol: 'CA$', rateFromPKR: 0.0049 },
 ];
 
+export const PAKISTAN_MAJOR_CITIES: string[] = [
+  'Karachi',
+  'Lahore',
+  'Islamabad',
+  'Rawalpindi',
+  'Faisalabad',
+  'Multan',
+  'Peshawar',
+  'Quetta',
+  'Sialkot',
+  'Gujranwala',
+  'Hyderabad',
+  'Bahawalpur',
+  'Abbottabad',
+  'Sukkur',
+  'Sargodha',
+  'Mardan',
+  'Swat (Mingora)',
+  'Larkana',
+  'Mirpur (AJK)',
+  'Muzaffarabad',
+  'Gilgit',
+  'Gwadar',
+];
+
 export function getCountryByCode(code?: string): CountryOption {
   return COUNTRY_OPTIONS.find((c) => c.code === code) || COUNTRY_OPTIONS[0];
 }

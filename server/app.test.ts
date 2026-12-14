@@ -481,9 +481,9 @@ test('Email-first checkout, contact concierge routing, and owner email preview e
           fullName: 'Amina Malik',
           email: 'amina@example.com',
           phone: '',
-          address: '42 Studio Road, Gulberg',
-          city: 'Lahore',
-          postalCode: '',
+          address: 'House 14, Street 6, Sector F-7/2',
+          city: 'Islamabad',
+          postalCode: '44000',
           country: 'Pakistan',
         },
         items: [
@@ -505,6 +505,7 @@ test('Email-first checkout, contact concierge routing, and owner email preview e
     });
     assert.equal(orderRes.status, 201);
     const orderJson = (await orderRes.json()) as {
+      id: string;
       orderNumber: string;
       customer: { email: string; phone?: string };
       emailDelivery: { ownerEmail: string };
@@ -530,6 +531,12 @@ test('Email-first checkout, contact concierge routing, and owner email preview e
     assert.equal(contactJson.received, true);
     assert.equal(contactJson.routedTo, 'avorclo252@gmail.com');
 
+    // Resend-email endpoint rejects unauthenticated requests
+    const unauthResend = await fetch(`${baseUrl}/api/owner/orders/${orderJson.id}/resend-email`, {
+      method: 'POST',
+    });
+    assert.equal(unauthResend.status, 401);
+
     // Owner email diagnostics and HTML preview endpoints require auth and return AVOR templates
     const loginRes = await fetch(`${baseUrl}/api/owner/login`, {
       method: 'POST',
@@ -538,12 +545,58 @@ test('Email-first checkout, contact concierge routing, and owner email preview e
     });
     const { token } = (await loginRes.json()) as { token: string };
 
+    // Verify order emailDelivery persisted in owner store and resend-email works authenticated
+    const ownerStoreRes = await fetch(`${baseUrl}/api/owner/store`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(ownerStoreRes.status, 200);
+    const ownerStoreJson = (await ownerStoreRes.json()) as {
+      orders: Array<{ id: string; emailDelivery?: { ownerEmail: string } }>;
+    };
+    const savedOrder = ownerStoreJson.orders.find((o) => o.id === orderJson.id);
+    assert.equal(savedOrder?.emailDelivery?.ownerEmail, 'avorclo252@gmail.com');
+
+    const authResend = await fetch(`${baseUrl}/api/owner/orders/${orderJson.id}/resend-email`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(authResend.status, 200);
+    const resendJson = (await authResend.json()) as {
+      order: { id: string };
+      emailDelivery: { ownerEmail: string };
+    };
+    assert.equal(resendJson.order.id, orderJson.id);
+    assert.equal(resendJson.emailDelivery.ownerEmail, 'avorclo252@gmail.com');
+
     const emailStatusRes = await fetch(`${baseUrl}/api/owner/email-status`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     assert.equal(emailStatusRes.status, 200);
-    const emailStatusJson = (await emailStatusRes.json()) as { ownerEmail: string };
+    const emailStatusJson = (await emailStatusRes.json()) as {
+      ownerEmail: string;
+      diagnostic: string;
+      envChecks: { hasOwnerEmail: boolean; hasSmtpUser: boolean; hasSmtpPass: boolean; hasResendKey: boolean };
+    };
     assert.equal(emailStatusJson.ownerEmail, 'avorclo252@gmail.com');
+    assert.ok(typeof emailStatusJson.diagnostic === 'string' && emailStatusJson.diagnostic.length > 0);
+    assert.equal(typeof emailStatusJson.envChecks.hasSmtpUser, 'boolean');
+
+    // Test sample_order email dispatch mode returns structured summary
+    const sampleOrderTestRes = await fetch(`${baseUrl}/api/owner/test-email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ recipient: 'avorclo252@gmail.com', mode: 'sample_order' }),
+    });
+    assert.equal(sampleOrderTestRes.status, 200);
+    const sampleOrderTestJson = (await sampleOrderTestRes.json()) as {
+      ownerEmail: string;
+      summary: { ownerEmail: string };
+    };
+    assert.equal(sampleOrderTestJson.ownerEmail, 'avorclo252@gmail.com');
+    assert.equal(sampleOrderTestJson.summary.ownerEmail, 'avorclo252@gmail.com');
 
     const previewRes = await fetch(`${baseUrl}/api/owner/email-preview`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -557,6 +610,12 @@ test('Email-first checkout, contact concierge routing, and owner email preview e
     assert.match(previewJson.customerSubject, /Thank you for your AVOR order/);
     assert.ok(previewJson.customerHtml.includes('avorclo252@gmail.com'));
     assert.ok(previewJson.ownerHtml.includes('avorclo252@gmail.com'));
+
+    // Clean up test order from local DB file
+    const { readStoreData, writeStoreData } = await import('./storeData');
+    const storeState = readStoreData();
+    storeState.orders = storeState.orders.filter((o) => o.id !== orderJson.id);
+    writeStoreData(storeState);
   } finally {
     await new Promise<void>((resolve) => srv.close(() => resolve()));
     if (prevPass === undefined) delete process.env.OWNER_PASSCODE;
@@ -565,5 +624,86 @@ test('Email-first checkout, contact concierge routing, and owner email preview e
     else process.env.OWNER_EMAIL = prevEmail;
   }
 });
+
+test('Alibaba.com, Daraz.pk & Pakistan National Express Hub connectors and POST /api/dropshippers/:id/feed work cleanly', async () => {
+  const prevPass = process.env.OWNER_PASSCODE;
+  const prevEmail = process.env.OWNER_EMAIL;
+  process.env.OWNER_PASSCODE = 'marketplace-test-2026';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
+
+  const app = createApiApp();
+  const srv = http.createServer(app);
+  await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const port = (srv.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    // Unauthenticated feed linking must return 401
+    const unauthFeed = await fetch(`${baseUrl}/api/dropshippers/ds_alibaba/feed`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'UNAUTH TEE', supplierCost: 2000 }),
+    });
+    assert.equal(unauthFeed.status, 401);
+
+    const loginRes = await fetch(`${baseUrl}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'marketplace-test-2026' }),
+    });
+    const { token } = (await loginRes.json()) as { token: string };
+
+    const ownerStoreRes = await fetch(`${baseUrl}/api/owner/store`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const ownerStoreJson = (await ownerStoreRes.json()) as {
+      dropshippers: Array<{ id: string; name: string }>;
+    };
+    const ids = ownerStoreJson.dropshippers.map((d) => d.id);
+    assert.ok(ids.includes('ds_alibaba'));
+    assert.ok(ids.includes('ds_daraz'));
+    assert.ok(ids.includes('ds_local_pakistan'));
+    assert.equal(ids.includes('ds_local_lahore'), false);
+
+    // Link custom SKU to Alibaba feed and verify persistence
+    const testSku = `ALB-TEST-${Date.now()}`;
+    const linkRes = await fetch(`${baseUrl}/api/dropshippers/ds_alibaba/feed`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        supplierSku: testSku,
+        title: 'ALIBABA TEST HEAVY FLEECE',
+        category: 'Men',
+        subCategory: 'Outerwear',
+        gender: 'MEN',
+        supplierCost: 3000,
+      }),
+    });
+    assert.equal(linkRes.status, 201);
+    const linked = (await linkRes.json()) as { item: { supplierSku: string; title: string } };
+    assert.equal(linked.item.supplierSku, testSku);
+    assert.equal(linked.item.title, 'ALIBABA TEST HEAVY FLEECE');
+
+    // Clean up test feed item from local DB file
+    const { readStoreData, writeStoreData } = await import('./storeData');
+    const storeState = readStoreData();
+    const alibaba = storeState.dropshippers.find((d) => d.id === 'ds_alibaba');
+    if (alibaba) {
+      alibaba.catalogFeed = alibaba.catalogFeed.filter((item) => item.supplierSku !== testSku);
+      writeStoreData(storeState);
+    }
+  } finally {
+    await new Promise<void>((resolve) => srv.close(() => resolve()));
+    if (prevPass === undefined) delete process.env.OWNER_PASSCODE;
+    else process.env.OWNER_PASSCODE = prevPass;
+    if (prevEmail === undefined) delete process.env.OWNER_EMAIL;
+    else process.env.OWNER_EMAIL = prevEmail;
+  }
+});
+
 
 

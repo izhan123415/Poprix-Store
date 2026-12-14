@@ -1110,12 +1110,13 @@ export function ProductDetailPage({
               {activeTab === 'shipping' && (
                 <div className="space-y-5 tabular-nums">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#104934]">
-                    04 · Atelier Dispatch &amp; 7-Day Exchanges
+                    04 · All-Pakistan Express Dispatch &amp; 7-Day Exchanges
                   </p>
                   <p className="text-sm text-white/85 leading-relaxed max-w-2xl">
-                    Orders confirmed before 4:00 PM PKT dispatch the same business day via tracked
-                    express courier. Unworn garments with tags intact qualify for 7-day complimentary
-                    size exchange.
+                    Nationwide COD &amp; Prepaid delivery across 150+ cities in Pakistan (Karachi,
+                    Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, Quetta &amp; more)
+                    plus international express. Orders confirmed before 4:00 PM PKT dispatch the same
+                    business day, with 7-day complimentary size exchange on unworn pieces.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-xs">
                     <div className="p-4 bg-white/[0.05]">

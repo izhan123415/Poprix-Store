@@ -95,10 +95,10 @@ export function BrandFooter({
     },
     shipping: {
       title: 'Shipping Information',
-      subtitle: 'Domestic Express & International Dispatch',
+      subtitle: 'All-Pakistan Express COD & International Dispatch',
       body: [
-        'Prepaid and Cash on Delivery orders confirmed before 4:00 PM dispatch the same business day via tracked express courier.',
-        'Estimated transit is 2–4 working days domestically and 4–7 business days for international destinations.',
+        'We deliver across all of Pakistan (150+ cities across Sindh, Punjab, KPK, Balochistan, Islamabad, AJK & Gilgit-Baltistan) including Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, Quetta, Sialkot & Hyderabad.',
+        'Prepaid and Cash on Delivery orders confirmed before 4:00 PM PKT dispatch the same business day via tracked courier. Estimated transit is 2–4 working days nationwide and 4–7 business days internationally.',
       ],
     },
     returns: {

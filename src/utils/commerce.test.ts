@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  PAKISTAN_MAJOR_CITIES,
   applyMarkupRule,
   calculateCartTotals,
   calculateMargin,
@@ -142,12 +143,16 @@ test('validateCheckoutForm rejects invalid inputs and accepts complete form', ()
     fullName: 'Aarav Khan',
     email: 'client@avor.pk',
     phone: '',
-    address: 'House 42, Gulberg III',
-    city: 'Lahore',
+    address: 'House 14, Street 6, Sector F-7/2',
+    city: 'Islamabad',
     postalCode: '',
     country: 'Pakistan',
   });
   assert.deepEqual(validEmailOnly, {});
+  assert.ok(PAKISTAN_MAJOR_CITIES.includes('Karachi'));
+  assert.ok(PAKISTAN_MAJOR_CITIES.includes('Islamabad'));
+  assert.ok(PAKISTAN_MAJOR_CITIES.includes('Peshawar'));
+  assert.ok(PAKISTAN_MAJOR_CITIES.includes('Quetta'));
 });
 
 test('formatMoney renders PKR and USD cleanly', () => {

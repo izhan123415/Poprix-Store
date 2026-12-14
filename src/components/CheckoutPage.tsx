@@ -8,8 +8,10 @@ import {
   ChevronUp,
   CreditCard,
   Lock,
+  Mail,
   Minus,
   Plus,
+  Printer,
   ShieldCheck,
   ShoppingBag,
   Smartphone,
@@ -28,6 +30,7 @@ import type {
 } from '../types/store';
 import {
   COUNTRY_OPTIONS,
+  PAKISTAN_MAJOR_CITIES,
   calculateCartTotals,
   formatDisplayPrice,
   getCountryByCode,
@@ -221,11 +224,14 @@ export function CheckoutPage({
   };
 
   if (confirmedOrder) {
+    const conciergeEmail = settings.supportEmail || settings.ownerEmail || 'avorclo252@gmail.com';
+    const emailDispatched = Boolean(confirmedOrder.emailDelivery?.customerEmailSent);
+
     return (
       <div className="bg-white min-h-screen py-14">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white/85 backdrop-blur-2xl p-8 sm:p-12 shadow-[0_28px_72px_rgba(0,0,0,0.09)]">
-            <div className="flex items-start gap-4 pb-6 mb-6">
+          <div className="bg-white/88 backdrop-blur-2xl p-8 sm:p-12 shadow-[0_28px_72px_rgba(0,0,0,0.09)]">
+            <div className="flex items-start gap-4 pb-6 mb-5">
               <CheckCircle2 className="w-8 h-8 text-[#104934] shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-mono text-[#104934] font-semibold mb-1">
@@ -237,12 +243,26 @@ export function CheckoutPage({
                 >
                   Thank you, {confirmedOrder.customer.fullName}
                 </h1>
-                <p className="text-sm text-black/60 mt-1">
-                  {confirmedOrder.emailDelivery?.customerEmailSent
-                    ? `Thank you for your order — a designed confirmation & receipt email has been sent to ${confirmedOrder.customer.email} and routed to ${settings.supportEmail || 'avorclo252@gmail.com'}.`
-                    : `Your order is confirmed for ${confirmedOrder.customer.email}. All order updates and client care are handled by email at ${settings.supportEmail || 'avorclo252@gmail.com'}.`}
+                <p className="text-sm text-black/65 mt-1.5 leading-relaxed">
+                  {emailDispatched
+                    ? `Your order confirmation & styled AVOR receipt have been delivered to ${confirmedOrder.customer.email} and routed to ${conciergeEmail}.`
+                    : `Your order is confirmed for ${confirmedOrder.customer.email}. All order updates and client care are handled by email at ${conciergeEmail}.`}
                 </p>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 mb-6 bg-black text-white text-xs">
+              <span className="inline-flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-[#4ade80]" />
+                <span>
+                  {emailDispatched
+                    ? `Receipt Sent · ${confirmedOrder.customer.email}`
+                    : `Client Updates · ${confirmedOrder.customer.email}`}
+                </span>
+              </span>
+              <span className="text-white/70 font-mono text-[11px]">
+                Atelier Desk: {conciergeEmail}
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 mb-6 bg-[#104934]/[0.05] text-xs">
@@ -364,11 +384,19 @@ export function CheckoutPage({
               >
                 Continue Shopping
               </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 px-6 py-3.5 bg-black/[0.06] text-black text-xs font-semibold uppercase tracking-wider hover:bg-black hover:text-white transition-colors cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Receipt</span>
+              </button>
               <a
-                href={`mailto:${settings.supportEmail || settings.ownerEmail || 'avorclo252@gmail.com'}?subject=Order%20%23${confirmedOrder.orderNumber}`}
+                href={`mailto:${conciergeEmail}?subject=Order%20%23${confirmedOrder.orderNumber}`}
                 className="px-7 py-3.5 bg-[#104934] text-white text-xs font-semibold uppercase tracking-wider hover:bg-black transition-colors"
               >
-                Email Concierge · {settings.supportEmail || 'avorclo252@gmail.com'}
+                Email Concierge · {conciergeEmail}
               </a>
             </div>
           </div>
@@ -602,7 +630,7 @@ export function CheckoutPage({
                   Express Method
                 </span>
                 <span className="text-[#104934] font-semibold">
-                  2–4 Day Insured Courier
+                  All-Pakistan 2–4 Day Insured Courier
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -707,7 +735,7 @@ export function CheckoutPage({
                   type="text"
                   value={customer.address}
                   onChange={(e) => handleFieldChange('address', e.target.value)}
-                  placeholder="House 42, Street 7, Gulberg III"
+                  placeholder="House / Plot / Street / Sector / Area"
                   className="w-full px-4 py-3 text-sm bg-[#104934]/[0.045] text-black focus:outline-none focus:bg-white focus:shadow-[0_0_0_2px_#104934] transition-all"
                 />
                 {errors.address && <p className="text-xs text-red-600 mt-1">{errors.address}</p>}
@@ -721,11 +749,17 @@ export function CheckoutPage({
                   <input
                     id="checkout-city"
                     type="text"
+                    list="avor-pk-cities"
                     value={customer.city}
                     onChange={(e) => handleFieldChange('city', e.target.value)}
-                    placeholder="Lahore"
+                    placeholder="Karachi, Lahore, Islamabad..."
                     className="w-full px-4 py-3 text-sm bg-[#104934]/[0.045] text-black focus:outline-none focus:bg-white focus:shadow-[0_0_0_2px_#104934] transition-all"
                   />
+                  <datalist id="avor-pk-cities">
+                    {PAKISTAN_MAJOR_CITIES.map((city) => (
+                      <option key={city} value={city} />
+                    ))}
+                  </datalist>
                   {errors.city && <p className="text-xs text-red-600 mt-1">{errors.city}</p>}
                 </div>
 

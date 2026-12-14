@@ -68,7 +68,7 @@ export interface PersistedStoreRecord extends StoreDataPayload {
 export const DEFAULT_SETTINGS: StoreSettings = {
   storeName: 'AVOR',
   announcementEnabled: true,
-  announcementText: 'Complimentary Express Shipping on Prepaid Orders · Code AVOR10 for 10% Off',
+  announcementText: 'All-Pakistan Express & COD (150+ Cities) · Complimentary Shipping Above Rs. 10,000 · Code AVOR10',
   currencyCode: 'PKR',
   currencySymbol: 'Rs. ',
   freeShippingThreshold: 10000,
@@ -567,7 +567,7 @@ export const SEED_PRODUCTS: Product[] = [
     ],
     featured: true,
     active: true,
-    supplierName: 'Lahore Export Knitwear Hub',
+    supplierName: 'Pakistan National Express Hub',
     createdAt: '2026-11-28T10:00:00.000Z',
   },
   {
@@ -873,7 +873,7 @@ export const SEED_PRODUCTS: Product[] = [
     badgeText: 'Essential',
     featured: true,
     active: true,
-    supplierName: 'Lahore Export Knitwear Hub',
+    supplierName: 'Pakistan National Express Hub',
     createdAt: '2026-11-30T08:00:00.000Z',
   },
   {
@@ -1117,20 +1117,125 @@ export const SEED_DROPSHIPPERS: DropshipperProvider[] = [
     ],
   },
   {
-    id: 'ds_local_lahore',
-    name: 'Lahore Export Knitwear Hub',
-    region: 'Pakistan Domestic Express',
-    specialty: 'Same-Day COD Dispatch · Export Surplus Denim & Polos',
+    id: 'ds_daraz',
+    name: 'Daraz.pk Seller Center & Mall Sync',
+    region: 'All-Pakistan Marketplace & DEX (150+ Cities)',
+    specialty: 'Sync AVOR Catalog with Daraz.pk Seller Center & Nationwide Daraz Express COD',
     status: 'connected',
-    apiEndpoint: 'https://hub.exportknit.pk/v1/inventory',
-    apiKeyMasked: 'lhr_exp_••••••310b',
+    apiEndpoint: 'https://api.sellercenter.daraz.pk/rest',
+    apiKeyMasked: 'drz_pk_••••••882c',
+    markupPercent: 125,
+    autoSyncInventory: true,
+    shippingDays: '1–3 Working Days (All Pakistan COD)',
+    lastSyncedAt: '2026-12-10T09:15:00.000Z',
+    catalogFeed: [
+      {
+        supplierSku: 'DRZ-KN-401',
+        title: 'MERINO BLEND FINE KNIT CREWNECK',
+        category: 'Men',
+        subCategory: 'Sweaters',
+        gender: 'MEN',
+        collection: 'Winter Tailoring',
+        supplierCost: 2650,
+        suggestedRetail: 5990,
+        fabric: '60% Combed Cotton, 40% Fine Merino Wool',
+        fit: 'Tailored Regular Fit',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'Jet Black', hex: '#000000', stock: 38 },
+          { name: 'Forest Emerald', hex: '#104934', stock: 26 },
+        ],
+        image: '/src/assets/images/product_knit_sweater_1796288219661.jpg',
+        stockAvailable: 64,
+      },
+      {
+        supplierSku: 'DRZ-DN-408',
+        title: 'SELVEDGE TAPERED WORK DENIM',
+        category: 'Men',
+        subCategory: 'Denim',
+        gender: 'MEN',
+        collection: 'New Denim Drop',
+        supplierCost: 2850,
+        suggestedRetail: 6490,
+        fabric: '13.5oz Rope-Dyed Indigo Selvedge Denim',
+        fit: 'Relaxed Tapered Fit',
+        sizes: ['S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'Raw Indigo', hex: '#233142', stock: 32 },
+          { name: 'Jet Black', hex: '#000000', stock: 28 },
+        ],
+        image: '/src/assets/images/denim_straight_indigo_1796292610560.jpg',
+        stockAvailable: 60,
+      },
+    ],
+  },
+  {
+    id: 'ds_alibaba',
+    name: 'Alibaba.com Wholesale & Dropship',
+    region: 'Global Factory Direct (Alibaba Trade Assurance)',
+    specialty: 'Verified Apparel Factories · Bulk & Dropship Sourcing with Auto PKR Margin',
+    status: 'connected',
+    apiEndpoint: 'https://open-api.alibaba.com/router/rest',
+    apiKeyMasked: 'alb_trd_••••••419f',
     markupPercent: 145,
     autoSyncInventory: true,
-    shippingDays: '1–3 Working Days (COD Ready)',
+    shippingDays: '5–9 Business Days (Air Express)',
+    lastSyncedAt: '2026-12-10T11:30:00.000Z',
+    catalogFeed: [
+      {
+        supplierSku: 'ALB-OW-902',
+        title: 'TECHNICAL CROPPED FIELD JACKET',
+        category: 'New Arrivals',
+        subCategory: 'Outerwear',
+        gender: 'UNISEX',
+        collection: 'Artisanal Outerwear',
+        supplierCost: 4900,
+        suggestedRetail: 11990,
+        fabric: '3-Layer Matte Nylon Cotton Canvas',
+        fit: 'Boxy Architectural Cut',
+        sizes: ['XS', 'S', 'M', 'L', 'XL'],
+        colors: [
+          { name: 'Jet Black', hex: '#000000', stock: 45 },
+          { name: 'Forest Emerald', hex: '#104934', stock: 30 },
+        ],
+        image: '/src/assets/images/product_jacket_obsidian_1796288217206.jpg',
+        stockAvailable: 75,
+      },
+      {
+        supplierSku: 'ALB-FW-915',
+        title: 'MINIMALIST WELTED LEATHER DERBY',
+        category: 'Accessories',
+        subCategory: 'Footwear',
+        gender: 'MEN',
+        collection: 'Footwear Capsule',
+        supplierCost: 3600,
+        suggestedRetail: 8990,
+        fabric: 'Full-Grain Matte Leather · Stacked Crepe Sole',
+        fit: 'True to EU/UK Sizing',
+        sizes: ['40', '41', '42', '43', '44'],
+        colors: [
+          { name: 'Jet Black', hex: '#000000', stock: 32 },
+        ],
+        image: '/src/assets/images/footwear_penny_loafers_1796292610944.jpg',
+        stockAvailable: 32,
+      },
+    ],
+  },
+  {
+    id: 'ds_local_pakistan',
+    name: 'Pakistan National Express Hub',
+    region: 'All-Pakistan Nationwide Express (150+ Cities)',
+    specialty: 'Nationwide COD Dispatch · Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities',
+    status: 'connected',
+    apiEndpoint: 'https://hub.pakexpress-knit.pk/v1/inventory',
+    apiKeyMasked: 'pak_exp_••••••310b',
+    markupPercent: 145,
+    autoSyncInventory: true,
+    shippingDays: '1–3 Working Days (All Pakistan COD)',
     lastSyncedAt: '2026-12-03T06:15:00.000Z',
     catalogFeed: [
       {
-        supplierSku: 'LHR-PL-330',
+        supplierSku: 'PAK-PL-330',
         title: 'RIBBED COLLAR COURT POLO',
         category: 'Men',
         subCategory: 'Polos',
@@ -1161,9 +1266,9 @@ export const SEED_ORDERS: Order[] = [
       fullName: 'Hamza Tariq',
       email: 'hamza.tariq@example.com',
       phone: '',
-      address: '24-B Main Boulevard, DHA Phase 5',
-      city: 'Lahore',
-      postalCode: '54792',
+      address: 'House 14, Street 6, Sector F-7/2',
+      city: 'Islamabad',
+      postalCode: '44000',
       country: 'Pakistan',
     },
     items: [
@@ -1298,9 +1403,36 @@ export function readStoreData(): PersistedStoreRecord {
     const raw = fs.readFileSync(dbFile, 'utf8');
     const parsed = JSON.parse(raw) as PersistedStoreRecord;
     const rawProducts = Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS;
+    const rawDropshippers = Array.isArray(parsed.dropshippers)
+      ? parsed.dropshippers
+      : SEED_DROPSHIPPERS;
+    const upgradedDropshippers = rawDropshippers.map((d) =>
+      d.id === 'ds_local_lahore' || d.name === 'Lahore Export Knitwear Hub'
+        ? {
+            ...d,
+            id: 'ds_local_pakistan',
+            name: 'Pakistan National Express Hub',
+            region: 'All-Pakistan Nationwide Express (150+ Cities)',
+            specialty:
+              'Nationwide COD Dispatch · Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities',
+            shippingDays: '1–3 Working Days (All Pakistan COD)',
+          }
+        : d
+    );
+    for (const requiredProvider of SEED_DROPSHIPPERS) {
+      if (!upgradedDropshippers.some((d) => d.id === requiredProvider.id)) {
+        upgradedDropshippers.push(requiredProvider);
+      }
+    }
     const record: PersistedStoreRecord = {
-      products: rawProducts.map(normalizePersistedProduct),
-      dropshippers: Array.isArray(parsed.dropshippers) ? parsed.dropshippers : SEED_DROPSHIPPERS,
+      products: rawProducts.map((prod) =>
+        normalizePersistedProduct(
+          prod.supplierName === 'Lahore Export Knitwear Hub'
+            ? { ...prod, supplierName: 'Pakistan National Express Hub' }
+            : prod
+        )
+      ),
+      dropshippers: upgradedDropshippers,
       orders: Array.isArray(parsed.orders) ? parsed.orders : SEED_ORDERS,
       settings: parsed.settings
         ? {

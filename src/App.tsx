@@ -37,7 +37,8 @@ const RECENT_ORDERS_KEY = 'avor_recent_orders_v1';
 const FALLBACK_SETTINGS: StoreSettings = {
   storeName: 'AVOR',
   announcementEnabled: true,
-  announcementText: 'Enjoy Free Shipping on All Prepaid Orders! · Use code AVOR10 for 10% off',
+  announcementText:
+    'All-Pakistan Express & COD (150+ Cities) · Complimentary Shipping Above Rs. 10,000 · Code AVOR10',
   currencyCode: 'PKR',
   currencySymbol: 'Rs. ',
   freeShippingThreshold: 10000,
@@ -578,6 +579,31 @@ export default function App() {
     if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
+  const handleAddFeedItemToDropshipper = async (
+    dropshipperId: string,
+    payload: {
+      supplierSku?: string;
+      title: string;
+      category: Product['category'];
+      subCategory: Product['subCategory'];
+      gender: Product['gender'];
+      supplierCost: number;
+      fabric?: string;
+      fit?: string;
+      image?: string;
+    }
+  ) => {
+    const res = await ownerFetch(`/api/dropshippers/${dropshipperId}/feed`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(await readErrorMessage(res, 'Failed to link SKU to marketplace feed.'));
+    }
+    if (ownerToken) await fetchOwnerStore(ownerToken);
+  };
+
   const handleUpdateOrderStatus = async (
     orderId: string,
     fulfillmentStatus: FulfillmentStatus
@@ -591,6 +617,18 @@ export default function App() {
       throw new Error(await readErrorMessage(res, 'Failed to update order status.'));
     }
     if (ownerToken) await fetchOwnerStore(ownerToken);
+  };
+
+  const handleResendOrderEmails = async (orderId: string): Promise<Order['emailDelivery']> => {
+    const res = await ownerFetch(`/api/owner/orders/${orderId}/resend-email`, {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      throw new Error(await readErrorMessage(res, 'Failed to resend order emails.'));
+    }
+    const data = (await res.json()) as { emailDelivery?: Order['emailDelivery'] };
+    if (ownerToken) await fetchOwnerStore(ownerToken);
+    return data.emailDelivery;
   };
 
   const handleUpdateSettings = async (patch: Partial<StoreSettings>) => {
@@ -789,7 +827,9 @@ export default function App() {
           onUpdateDropshipper={handleUpdateDropshipper}
           onAddDropshipper={handleAddDropshipper}
           onImportFromDropshipper={handleImportFromDropshipper}
+          onAddFeedItemToDropshipper={handleAddFeedItemToDropshipper}
           onUpdateOrderStatus={handleUpdateOrderStatus}
+          onResendOrderEmails={handleResendOrderEmails}
           onUpdateSettings={handleUpdateSettings}
         />
       )}
