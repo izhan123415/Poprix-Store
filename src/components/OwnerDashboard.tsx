@@ -86,6 +86,14 @@ interface OwnerDashboardProps {
   settings: StoreSettings;
   newsletterSubscribers: string[];
   ownerToken: string;
+  storageMode?: 'cloud_kv' | 'persistent' | 'ephemeral';
+  cloudSyncEmail?: string | null;
+  cloudSyncCount?: number;
+  cloudSyncLoading?: boolean;
+  cloudSyncError?: string;
+  onRefreshOrders?: () => Promise<void>;
+  onConnectCloudSync?: () => Promise<void>;
+  onDisconnectCloudSync?: () => Promise<void>;
   initialTab?: OwnerTab;
   onExitOwner: () => void;
   onLockOwner: () => void;
@@ -244,6 +252,14 @@ export function OwnerDashboard({
   settings,
   newsletterSubscribers,
   ownerToken,
+  storageMode = 'persistent',
+  cloudSyncEmail = null,
+  cloudSyncCount = 0,
+  cloudSyncLoading = false,
+  cloudSyncError = '',
+  onRefreshOrders,
+  onConnectCloudSync,
+  onDisconnectCloudSync,
   initialTab = 'overview',
   onExitOwner,
   onLockOwner,
@@ -261,6 +277,7 @@ export function OwnerDashboard({
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [resendingOrderId, setResendingOrderId] = useState<string | null>(null);
+  const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [copiedBackendUrl, setCopiedBackendUrl] = useState(false);
 
   // Product Form Modal state
@@ -329,6 +346,9 @@ export function OwnerDashboard({
   });
 
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(settings);
+  useEffect(() => {
+    setSettingsDraft(settings);
+  }, [settings]);
   const [emailStatus, setEmailStatus] = useState<{
     configured: boolean;
     provider: string;
@@ -1888,47 +1908,162 @@ export function OwnerDashboard({
 
           {/* TAB 5: ORDERS & FULFILLMENT */}
           {activeTab === 'orders' && (
-            <div className="bg-white border border-black/15">
-              <div className="px-5 py-4 border-b border-black/15">
-                <h2 className="text-sm font-semibold text-black">
-                  All Orders &amp; Dropshipper Routing ({orders.length})
-                </h2>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs tabular-nums">
-                  <thead>
-                    <tr className="border-b border-black/15 text-black/60 bg-white">
-                      <th className="py-3 px-5 font-medium">Order</th>
-                      <th className="py-3 px-4 font-medium">Customer &amp; City</th>
-                      <th className="py-3 px-4 font-medium">Items</th>
-                      <th className="py-3 px-4 font-medium">Payment</th>
-                      <th className="py-3 px-4 font-medium text-right">Revenue</th>
-                      <th className="py-3 px-4 font-medium text-right">Profit</th>
-                      <th className="py-3 px-4 font-medium">Email Alert</th>
-                      <th className="py-3 px-5 font-medium">Fulfillment</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-black/10">
-                    {orders.map((order) => {
-                      const mailInfo = order.emailDelivery;
-                      const bothSent = Boolean(mailInfo?.customerEmailSent && mailInfo?.ownerEmailSent);
-                      const customerOnly = Boolean(mailInfo?.customerEmailSent && !mailInfo?.ownerEmailSent);
-                      const isSendingThis = resendingOrderId === order.id;
+            <div className="space-y-4">
+              <div className="bg-white border border-black/15">
+                <div className="px-5 py-4 border-b border-black/15 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-black">
+                      All Orders &amp; Dropshipper Routing ({orders.length})
+                    </h2>
+                    <p className="text-[11px] text-black/60 mt-0.5">
+                      {storageMode === 'cloud_kv'
+                        ? 'Server Cloud KV active · All live checkout orders persist across deployments.'
+                        : cloudSyncEmail
+                        ? `Cloud Orders Sync active as ${cloudSyncEmail} (${cloudSyncCount} cloud orders merged).`
+                        : storageMode === 'ephemeral'
+                        ? 'Serverless container storage · Connect Cloud Orders or Upstash Redis KV so orders never reset.'
+                        : 'Persistent studio database active · Auto-refreshes every 20 seconds.'}
+                    </p>
+                  </div>
 
-                      return (
-                        <tr key={order.id} className="hover:bg-white/60">
-                          <td className="py-3.5 px-5 font-mono font-semibold text-black">
-                            {order.orderNumber}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onRefreshOrders && (
+                      <button
+                        type="button"
+                        disabled={refreshingOrders || cloudSyncLoading}
+                        onClick={async () => {
+                          setRefreshingOrders(true);
+                          try {
+                            await onRefreshOrders();
+                            notify('Synced latest storefront & cloud orders.');
+                          } catch (err) {
+                            setErrorMessage(
+                              err instanceof Error ? err.message : 'Unable to refresh orders.'
+                            );
+                          } finally {
+                            setRefreshingOrders(false);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-black/25 text-xs font-semibold text-black hover:border-black disabled:opacity-60 transition-colors cursor-pointer"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 ${
+                            refreshingOrders || cloudSyncLoading ? 'animate-spin' : ''
+                          }`}
+                        />
+                        <span>{refreshingOrders ? 'Refreshing...' : 'Refresh Orders'}</span>
+                      </button>
+                    )}
+
+                    {cloudSyncEmail ? (
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#104934]/10 text-[#104934] text-xs font-semibold">
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                        <span>Cloud Synced</span>
+                        {onDisconnectCloudSync && (
+                          <button
+                            type="button"
+                            onClick={() => void onDisconnectCloudSync()}
+                            className="ml-1 text-[11px] underline text-black/65 hover:text-black cursor-pointer"
+                          >
+                            Disconnect
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      onConnectCloudSync && (
+                        <button
+                          type="button"
+                          disabled={cloudSyncLoading}
+                          onClick={() => void onConnectCloudSync()}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#104934] text-white text-xs font-semibold hover:bg-black disabled:opacity-60 transition-colors cursor-pointer"
+                        >
+                          <Globe className="w-3.5 h-3.5" />
+                          <span>
+                            {cloudSyncLoading
+                              ? 'Connecting...'
+                              : 'Connect Cloud Orders (Google)'}
+                          </span>
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+
+                {cloudSyncError && (
+                  <div className="px-5 py-3 bg-red-50 border-b border-red-200 text-xs text-red-700 font-medium">
+                    {cloudSyncError}
+                  </div>
+                )}
+
+                {storageMode === 'ephemeral' && !cloudSyncEmail && (
+                  <div className="px-5 py-3.5 bg-[#f6f9f7] border-b border-[#104934]/20 text-xs text-black/80 flex flex-wrap items-center justify-between gap-3">
+                    <p className="leading-relaxed">
+                      <strong>Why older Vercel orders might not show here automatically:</strong>{' '}
+                      Without Upstash Redis / Vercel KV env vars, serverless functions clear temporary
+                      memory between cold starts. Click{' '}
+                      <strong>Connect Cloud Orders (Google)</strong> above with{' '}
+                      <span className="font-mono">avorclo252@gmail.com</span> to load live Firestore
+                      orders, or attach free <strong>Upstash Redis</strong> in Vercel Storage.
+                    </p>
+                  </div>
+                )}
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs tabular-nums">
+                    <thead>
+                      <tr className="border-b border-black/15 text-black/60 bg-white">
+                        <th className="py-3 px-5 font-medium">Order</th>
+                        <th className="py-3 px-4 font-medium">Customer &amp; City</th>
+                        <th className="py-3 px-4 font-medium">Items</th>
+                        <th className="py-3 px-4 font-medium">Payment</th>
+                        <th className="py-3 px-4 font-medium text-right">Revenue</th>
+                        <th className="py-3 px-4 font-medium text-right">Profit</th>
+                        <th className="py-3 px-4 font-medium">Email Alert</th>
+                        <th className="py-3 px-5 font-medium">Fulfillment</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-black/10">
+                      {orders.length === 0 && (
+                        <tr>
+                          <td colSpan={8} className="py-10 px-5 text-center text-xs text-black/55">
+                            No orders recorded yet. New checkout orders appear here immediately.
                           </td>
-                          <td className="py-3.5 px-4">
-                            <p className="font-semibold text-black">{order.customer.fullName}</p>
-                            <p className="text-black/60">
-                              {order.customer.city} · {order.customer.email}
-                            </p>
-                          </td>
-                          <td className="py-3.5 px-4 text-black/75">
-                            {order.items.map((i) => `${i.quantity}× ${i.title} (${i.size})`).join(', ')}
-                          </td>
+                        </tr>
+                      )}
+                      {orders.map((order) => {
+                        const mailInfo = order.emailDelivery;
+                        const bothSent = Boolean(mailInfo?.customerEmailSent && mailInfo?.ownerEmailSent);
+                        const customerOnly = Boolean(mailInfo?.customerEmailSent && !mailInfo?.ownerEmailSent);
+                        const isSendingThis = resendingOrderId === order.id;
+                        const parsedDate = Date.parse(order.createdAt || '');
+                        const formattedDate = Number.isFinite(parsedDate)
+                          ? new Date(parsedDate).toLocaleString('en-PK', {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : '';
+
+                        return (
+                          <tr key={order.id} className="hover:bg-white/60">
+                            <td className="py-3.5 px-5 font-mono font-semibold text-black whitespace-nowrap">
+                              <span className="block">{order.orderNumber}</span>
+                              {formattedDate && (
+                                <span className="block text-[10px] font-sans font-normal text-black/50 mt-0.5">
+                                  {formattedDate}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <p className="font-semibold text-black">{order.customer.fullName}</p>
+                              <p className="text-black/60">
+                                {order.customer.city} · {order.customer.email}
+                              </p>
+                            </td>
+                            <td className="py-3.5 px-4 text-black/75">
+                              {order.items.map((i) => `${i.quantity}× ${i.title} (${i.size})`).join(', ')}
+                            </td>
                           <td className="py-3.5 px-4">
                             <span className="uppercase font-medium">{order.paymentMethod}</span>
                             <span className="block text-[11px] text-black/60">
@@ -2031,6 +2166,7 @@ export function OwnerDashboard({
                   </tbody>
                 </table>
               </div>
+            </div>
             </div>
           )}
 

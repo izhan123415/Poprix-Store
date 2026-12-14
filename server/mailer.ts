@@ -727,6 +727,9 @@ function formatFriendlyMailerError(rawMsg: string): string {
   if (lower.includes('invalid login') || lower.includes('username and password not accepted') || lower.includes('535')) {
     return 'Gmail authentication failed. Enable 2-Step Verification on avorclo252@gmail.com and use a 16-character Google App Password as SMTP_PASS (not your regular Gmail login password).';
   }
+  if (lower.includes('only send testing emails to your own email address') || lower.includes('verify a domain')) {
+    return 'Resend test mode only sends to your Resend account email. Verify avorclo.store in Resend → Domains (and set SMTP_FROM) or switch to Gmail SMTP_PASS.';
+  }
   if (lower.includes('econnrefused') || lower.includes('etimedout') || lower.includes('timeout')) {
     return 'Could not reach SMTP mail server (timeout/connection refused). Verify SMTP_HOST/SMTP_PORT or try RESEND_API_KEY.';
   }
@@ -758,9 +761,9 @@ function createSmtpTransporter(
       secure: smtpPort === 465,
       requireTLS: smtpPort === 587,
       auth: { user: smtpUser, pass: smtpPass },
-      connectionTimeout: 7000,
-      greetingTimeout: 7000,
-      socketTimeout: 10000,
+      connectionTimeout: 3500,
+      greetingTimeout: 3500,
+      socketTimeout: 5000,
     });
   }
 
@@ -771,16 +774,16 @@ function createSmtpTransporter(
     secure: gmailPort === 465,
     requireTLS: gmailPort !== 465,
     auth: { user: smtpUser, pass: smtpPass },
-    connectionTimeout: 7000,
-    greetingTimeout: 7000,
-    socketTimeout: 10000,
+    connectionTimeout: 3500,
+    greetingTimeout: 3500,
+    socketTimeout: 5000,
   });
 }
 
 async function sendViaResend(item: OutboundEmailItem, fromAddress: string): Promise<EmailDeliveryResult> {
   const resendKey = getConfiguredResendKey();
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 7000);
+  const timer = setTimeout(() => ctrl.abort(), 4500);
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -800,14 +803,14 @@ async function sendViaResend(item: OutboundEmailItem, fromAddress: string): Prom
     });
     if (!res.ok) {
       const msg = await res.text().catch(() => `HTTP ${res.status}`);
-      return { sent: false, provider: 'resend', error: msg };
+      return { sent: false, provider: 'resend', error: formatFriendlyMailerError(msg) };
     }
     return { sent: true, provider: 'resend' };
   } catch (err) {
     return {
       sent: false,
       provider: 'resend',
-      error: err instanceof Error ? err.message : 'Resend delivery error',
+      error: formatFriendlyMailerError(err instanceof Error ? err.message : 'Resend delivery error'),
     };
   } finally {
     clearTimeout(timer);
@@ -825,11 +828,7 @@ async function sendSmtpBatch(items: OutboundEmailItem[]): Promise<EmailDeliveryR
   }
 
   if (status.provider === 'resend') {
-    const results: EmailDeliveryResult[] = [];
-    for (const item of items) {
-      results.push(await sendViaResend(item, status.senderAddress));
-    }
-    return results;
+    return Promise.all(items.map((item) => sendViaResend(item, status.senderAddress)));
   }
 
   const smtpUser = getConfiguredSmtpUser() || STORE_DEFAULT_EMAIL;

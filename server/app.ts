@@ -2,7 +2,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
-import { getStoragePaths, readStoreData, writeStoreData } from './storeData';
+import {
+  getStoragePaths,
+  hasCloudKvConfigured,
+  readStoreDataAsync,
+  writeStoreDataAsync,
+} from './storeData';
 import type {
   DropshipperCatalogItem,
   Order,
@@ -257,15 +262,25 @@ function getClientKey(req: Request): string {
   return req.ip || req.socket?.remoteAddress || 'unknown';
 }
 
+function asyncHandler(
+  fn: (req: Request, res: Response, next: NextFunction) => Promise<void>
+): (req: Request, res: Response, next: NextFunction) => void {
+  return (req: Request, res: Response, next: NextFunction) => {
+    void fn(req, res, next).catch(next);
+  };
+}
+
 function requireOwnerAuth(req: Request, res: Response, next: NextFunction): void {
-  const token = extractBearer(req);
-  const data = readStoreData();
-  const sessionVer = data.ownerSessionVersion ?? 1;
-  if (!verifyOwnerToken(token, sessionVer)) {
-    res.status(401).json({ error: 'Owner authentication required.' });
-    return;
-  }
-  next();
+  void (async () => {
+    const token = extractBearer(req);
+    const data = await readStoreDataAsync();
+    const sessionVer = data.ownerSessionVersion ?? 1;
+    if (!verifyOwnerToken(token, sessionVer)) {
+      res.status(401).json({ error: 'Owner authentication required.' });
+      return;
+    }
+    next();
+  })().catch(next);
 }
 
 type RequestWithBody = Request & {
@@ -320,8 +335,10 @@ export function createApiApp(): Express {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    if (req.path.startsWith('/api/owner')) {
-      res.setHeader('Cache-Control', 'no-store, private');
+    if (req.path.startsWith('/api/')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
     }
     next();
   });
@@ -410,22 +427,29 @@ export function createApiApp(): Express {
   const { uploadDir, isEphemeral } = getStoragePaths();
   app.use('/uploads', express.static(uploadDir));
 
+  const resolveStorageMode = (): 'cloud_kv' | 'persistent' | 'ephemeral' =>
+    hasCloudKvConfigured() ? 'cloud_kv' : isEphemeral ? 'ephemeral' : 'persistent';
+
   // Public Storefront payload (strips sensitive owner data, ownerEmail & supplier costs)
-  app.get('/api/store', (_req, res) => {
-    const data = readStoreData();
-    res.json({
-      products: data.products.map((p) => ({
-        ...p,
-        costPrice: 0,
-      })),
-      dropshippers: [],
-      orders: [],
-      settings: {
-        ...data.settings,
-        ownerEmail: '',
-      },
-    });
-  });
+  app.get(
+    '/api/store',
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
+      res.json({
+        products: data.products.map((p) => ({
+          ...p,
+          costPrice: 0,
+        })),
+        dropshippers: [],
+        orders: [],
+        settings: {
+          ...data.settings,
+          ownerEmail: '',
+        },
+        storageMode: resolveStorageMode(),
+      });
+    })
+  );
 
   const isHostedProduction = (): boolean =>
     isEphemeral ||
@@ -442,186 +466,207 @@ export function createApiApp(): Express {
   };
 
   // Owner Auth Status (never exposes ownerEmail unauthenticated)
-  app.get('/api/owner/status', (req, res) => {
-    const data = readStoreData();
-    const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
-    const hostedProd = isHostedProduction();
-    const setupAllowed = !hostedProd && !envPasscode && !data.ownerAuthHash;
-    const source = envPasscode
-      ? 'env'
-      : data.ownerAuthHash
-      ? 'claimed'
-      : setupAllowed
-      ? 'unclaimed'
-      : 'locked';
-    const authenticated = verifyOwnerToken(extractBearer(req), data.ownerSessionVersion ?? 1);
-    res.json({
-      source,
-      authenticated,
-      setupAllowed,
-      storageMode: isEphemeral ? 'ephemeral' : 'persistent',
-    });
-  });
+  app.get(
+    '/api/owner/status',
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
+      const hostedProd = isHostedProduction();
+      const setupAllowed = !hostedProd && !envPasscode && !data.ownerAuthHash;
+      const source = envPasscode
+        ? 'env'
+        : data.ownerAuthHash
+        ? 'claimed'
+        : setupAllowed
+        ? 'unclaimed'
+        : 'locked';
+      const authenticated = verifyOwnerToken(extractBearer(req), data.ownerSessionVersion ?? 1);
+      res.json({
+        source,
+        authenticated,
+        setupAllowed,
+        storageMode: resolveStorageMode(),
+      });
+    })
+  );
 
   // Local-Only First-Run Passcode Setup (blocked in production/ephemeral deployments; requires verified Owner Email)
-  app.post('/api/owner/setup', (req, res) => {
-    if (isHostedProduction()) {
-      res.status(403).json({
-        error:
-          'Public owner setup is disabled in production. Configure OWNER_PASSCODE and OWNER_SESSION_SECRET in your server environment variables.',
-      });
-      return;
-    }
-
-    const now = Date.now();
-    const clientKey = getClientKey(req);
-    const attemptState = loginAttempts.get(clientKey);
-    if (attemptState && attemptState.lockedUntil > now) {
-      const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1000));
-      res.setHeader('Retry-After', String(waitSeconds));
-      res.status(429).json({
-        error: `Too many failed verification attempts. Locked for ${waitSeconds}s.`,
-        retryAfterSeconds: waitSeconds,
-      });
-      return;
-    }
-
-    const data = readStoreData();
-    const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
-    if (envPasscode || data.ownerAuthHash) {
-      res.status(409).json({ error: 'Owner passcode is already configured. Please sign in.' });
-      return;
-    }
-
-    const rawBody = readBodyObject<{ email?: unknown; passcode?: unknown }>(req);
-    const candidateEmail = typeof rawBody.email === 'string' ? rawBody.email.trim().toLowerCase() : '';
-    const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
-    if (!candidateEmail || !expectedEmail || !safeEqualStrings(candidateEmail, expectedEmail)) {
-      const nextFailures =
-        attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS
-          ? attemptState.failures + 1
-          : 1;
-      const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
-      loginAttempts.set(clientKey, { failures: nextFailures, lockedUntil, lastSeen: now });
-      res.status(401).json({ error: 'Invalid registered owner email.' });
-      return;
-    }
-
-    const passcode = typeof rawBody.passcode === 'string' ? rawBody.passcode.trim() : '';
-    const strengthError = validatePasscodeStrength(passcode);
-    if (strengthError) {
-      res.status(400).json({ error: strengthError });
-      return;
-    }
-
-    loginAttempts.delete(clientKey);
-    data.ownerAuthHash = hashPasscode(passcode);
-    data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
-    writeStoreData(data);
-    const token = signOwnerToken(expectedEmail, data.ownerSessionVersion);
-    res.status(201).json({ token });
-  });
-
-  // Owner Sign-In with Dual Email + Passcode Verification & Brute-Force Lockout
-  app.post('/api/owner/login', (req, res) => {
-    const now = Date.now();
-    const clientKey = getClientKey(req);
-    if (loginAttempts.size > 500) {
-      for (const [key, entry] of loginAttempts.entries()) {
-        if (now - entry.lastSeen > LOCKOUT_WINDOW_MS) {
-          loginAttempts.delete(key);
-        }
+  app.post(
+    '/api/owner/setup',
+    asyncHandler(async (req, res) => {
+      if (isHostedProduction()) {
+        res.status(403).json({
+          error:
+            'Public owner setup is disabled in production. Configure OWNER_PASSCODE and OWNER_SESSION_SECRET in your server environment variables.',
+        });
+        return;
       }
-    }
-    const attemptState = loginAttempts.get(clientKey);
-    if (attemptState && attemptState.lockedUntil > now) {
-      const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1000));
-      const waitMinutes = Math.ceil(waitSeconds / 60);
-      res.setHeader('Retry-After', String(waitSeconds));
-      res.status(429).json({
-        error: `Too many failed sign-in attempts. Locked for ${waitMinutes} min (${waitSeconds}s) for security.`,
-        retryAfterSeconds: waitSeconds,
-      });
-      return;
-    }
 
-    const data = readStoreData();
-    const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
-    if (!envPasscode && !data.ownerAuthHash) {
-      res.status(503).json({
-        error:
-          'Owner Studio is locked until OWNER_PASSCODE is configured in server environment variables.',
-      });
-      return;
-    }
-
-    const rawBody = readBodyObject<{ email?: unknown; passcode?: unknown }>(req);
-    const candidateEmail = typeof rawBody.email === 'string' ? rawBody.email.trim().toLowerCase() : '';
-    const candidate = typeof rawBody.passcode === 'string' ? rawBody.passcode.trim() : '';
-    if (!candidateEmail || !candidate) {
-      res.status(400).json({ error: 'Registered owner email and passcode are required.' });
-      return;
-    }
-
-    const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
-    const emailValid = Boolean(expectedEmail) && safeEqualStrings(candidateEmail, expectedEmail);
-    const passValid = envPasscode
-      ? safeEqualStrings(candidate, envPasscode)
-      : data.ownerAuthHash
-      ? verifyPasscodeHash(candidate, data.ownerAuthHash)
-      : false;
-
-    if (!emailValid || !passValid) {
-      const nextFailures =
-        attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS
-          ? attemptState.failures + 1
-          : 1;
-      const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
-      loginAttempts.set(clientKey, {
-        failures: nextFailures,
-        lockedUntil,
-        lastSeen: now,
-      });
-      if (lockedUntil > now) {
-        const waitSeconds = Math.ceil(LOCKOUT_WINDOW_MS / 1000);
+      const now = Date.now();
+      const clientKey = getClientKey(req);
+      const attemptState = loginAttempts.get(clientKey);
+      if (attemptState && attemptState.lockedUntil > now) {
+        const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1000));
         res.setHeader('Retry-After', String(waitSeconds));
         res.status(429).json({
-          error: 'Maximum failed attempts reached. Owner Gate temporarily locked for 15 minutes.',
+          error: `Too many failed verification attempts. Locked for ${waitSeconds}s.`,
           retryAfterSeconds: waitSeconds,
         });
         return;
       }
-      const remaining = MAX_LOGIN_ATTEMPTS - nextFailures;
-      res.status(401).json({
-        error: `Invalid owner credentials. ${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} remaining before temporary lockout.`,
-      });
-      return;
-    }
 
-    loginAttempts.delete(clientKey);
-    const token = signOwnerToken(expectedEmail, data.ownerSessionVersion ?? 1);
-    res.json({ token });
-  });
+      const data = await readStoreDataAsync();
+      const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
+      if (envPasscode || data.ownerAuthHash) {
+        res.status(409).json({ error: 'Owner passcode is already configured. Please sign in.' });
+        return;
+      }
+
+      const rawBody = readBodyObject<{ email?: unknown; passcode?: unknown }>(req);
+      const candidateEmail = typeof rawBody.email === 'string' ? rawBody.email.trim().toLowerCase() : '';
+      const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
+      if (!candidateEmail || !expectedEmail || !safeEqualStrings(candidateEmail, expectedEmail)) {
+        const nextFailures =
+          attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS
+            ? attemptState.failures + 1
+            : 1;
+        const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
+        loginAttempts.set(clientKey, { failures: nextFailures, lockedUntil, lastSeen: now });
+        res.status(401).json({ error: 'Invalid registered owner email.' });
+        return;
+      }
+
+      const passcode = typeof rawBody.passcode === 'string' ? rawBody.passcode.trim() : '';
+      const strengthError = validatePasscodeStrength(passcode);
+      if (strengthError) {
+        res.status(400).json({ error: strengthError });
+        return;
+      }
+
+      loginAttempts.delete(clientKey);
+      data.ownerAuthHash = hashPasscode(passcode);
+      data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
+      await writeStoreDataAsync(data);
+      const token = signOwnerToken(expectedEmail, data.ownerSessionVersion);
+      res.status(201).json({ token });
+    })
+  );
+
+  // Owner Sign-In with Dual Email + Passcode Verification & Brute-Force Lockout
+  app.post(
+    '/api/owner/login',
+    asyncHandler(async (req, res) => {
+      const now = Date.now();
+      const clientKey = getClientKey(req);
+      if (loginAttempts.size > 500) {
+        for (const [key, entry] of loginAttempts.entries()) {
+          if (now - entry.lastSeen > LOCKOUT_WINDOW_MS) {
+            loginAttempts.delete(key);
+          }
+        }
+      }
+      const attemptState = loginAttempts.get(clientKey);
+      if (attemptState && attemptState.lockedUntil > now) {
+        const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1000));
+        const waitMinutes = Math.ceil(waitSeconds / 60);
+        res.setHeader('Retry-After', String(waitSeconds));
+        res.status(429).json({
+          error: `Too many failed sign-in attempts. Locked for ${waitMinutes} min (${waitSeconds}s) for security.`,
+          retryAfterSeconds: waitSeconds,
+        });
+        return;
+      }
+
+      const data = await readStoreDataAsync();
+      const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
+      if (!envPasscode && !data.ownerAuthHash) {
+        res.status(503).json({
+          error:
+            'Owner Studio is locked until OWNER_PASSCODE is configured in server environment variables.',
+        });
+        return;
+      }
+
+      const rawBody = readBodyObject<{ email?: unknown; passcode?: unknown }>(req);
+      const candidateEmail = typeof rawBody.email === 'string' ? rawBody.email.trim().toLowerCase() : '';
+      const candidate = typeof rawBody.passcode === 'string' ? rawBody.passcode.trim() : '';
+      if (!candidateEmail || !candidate) {
+        res.status(400).json({ error: 'Registered owner email and passcode are required.' });
+        return;
+      }
+
+      const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
+      const emailValid = Boolean(expectedEmail) && safeEqualStrings(candidateEmail, expectedEmail);
+      const passValid = envPasscode
+        ? safeEqualStrings(candidate, envPasscode)
+        : data.ownerAuthHash
+        ? verifyPasscodeHash(candidate, data.ownerAuthHash)
+        : false;
+
+      if (!emailValid || !passValid) {
+        const nextFailures =
+          attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS
+            ? attemptState.failures + 1
+            : 1;
+        const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
+        loginAttempts.set(clientKey, {
+          failures: nextFailures,
+          lockedUntil,
+          lastSeen: now,
+        });
+        if (lockedUntil > now) {
+          const waitSeconds = Math.ceil(LOCKOUT_WINDOW_MS / 1000);
+          res.setHeader('Retry-After', String(waitSeconds));
+          res.status(429).json({
+            error: 'Maximum failed attempts reached. Owner Gate temporarily locked for 15 minutes.',
+            retryAfterSeconds: waitSeconds,
+          });
+          return;
+        }
+        const remaining = MAX_LOGIN_ATTEMPTS - nextFailures;
+        res.status(401).json({
+          error: `Invalid owner credentials. ${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} remaining before temporary lockout.`,
+        });
+        return;
+      }
+
+      loginAttempts.delete(clientKey);
+      const token = signOwnerToken(expectedEmail, data.ownerSessionVersion ?? 1);
+      res.json({ token });
+    })
+  );
 
   // Owner Sign-Out (server-side token revocation across all open sessions)
-  app.post('/api/owner/logout', requireOwnerAuth, (_req, res) => {
-    const data = readStoreData();
-    data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
-    writeStoreData(data);
-    res.json({ loggedOut: true });
-  });
+  app.post(
+    '/api/owner/logout',
+    requireOwnerAuth,
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
+      data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
+      await writeStoreDataAsync(data);
+      res.json({ loggedOut: true });
+    })
+  );
 
   // Full Owner Studio Payload (requires valid Bearer token)
-  app.get('/api/owner/store', requireOwnerAuth, (_req, res) => {
-    const data = readStoreData();
-    res.json({
-      products: data.products,
-      dropshippers: data.dropshippers,
-      orders: data.orders,
-      settings: data.settings,
-      newsletterSubscribers: data.newsletterSubscribers || [],
-    });
-  });
+  app.get(
+    '/api/owner/store',
+    requireOwnerAuth,
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
+      const sortedOrders = [...data.orders].sort(
+        (a, b) => (Date.parse(b.createdAt || '') || 0) - (Date.parse(a.createdAt || '') || 0)
+      );
+      res.json({
+        products: data.products,
+        dropshippers: data.dropshippers,
+        orders: sortedOrders,
+        settings: data.settings,
+        newsletterSubscribers: data.newsletterSubscribers || [],
+        storageMode: resolveStorageMode(),
+      });
+    })
+  );
 
   // Owner Image Upload endpoint (writes safely inside resolved uploadDir)
   app.post('/api/owner/upload', requireOwnerAuth, (req, res) => {
@@ -661,75 +706,86 @@ export function createApiApp(): Express {
   });
 
   // Update Store Settings & Website Customizer (owner only)
-  app.patch('/api/settings', requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const incoming = readBodyObject<StoreSettings>(req);
+  app.patch(
+    '/api/settings',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const incoming = readBodyObject<StoreSettings>(req);
 
-    const sanitizedSlides =
-      Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0
-        ? incoming.heroSlides.map((slide, i) => ({
-            ...slide,
-            image:
-              sanitizeImageUrl(slide.image) ||
-              data.settings.heroSlides[i]?.image ||
-              '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
-          }))
-        : data.settings.heroSlides;
+      const sanitizedSlides =
+        Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0
+          ? incoming.heroSlides.map((slide, i) => ({
+              ...slide,
+              image:
+                sanitizeImageUrl(slide.image) ||
+                data.settings.heroSlides[i]?.image ||
+                '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+            }))
+          : data.settings.heroSlides;
 
-    const sanitizedCategories =
-      Array.isArray(incoming.categoryStripItems) && incoming.categoryStripItems.length > 0
-        ? incoming.categoryStripItems.map((cat, i) => ({
-            ...cat,
-            image:
-              sanitizeImageUrl(cat.image) ||
-              data.settings.categoryStripItems[i]?.image ||
-              '/src/assets/images/product_polo_emerald_1796288216364.jpg',
-          }))
-        : data.settings.categoryStripItems;
+      const sanitizedCategories =
+        Array.isArray(incoming.categoryStripItems) && incoming.categoryStripItems.length > 0
+          ? incoming.categoryStripItems.map((cat, i) => ({
+              ...cat,
+              image:
+                sanitizeImageUrl(cat.image) ||
+                data.settings.categoryStripItems[i]?.image ||
+                '/src/assets/images/product_polo_emerald_1796288216364.jpg',
+            }))
+          : data.settings.categoryStripItems;
 
-    const mergedSectionImages = { ...data.settings.sectionImages };
-    if (incoming.sectionImages) {
-      for (const key of Object.keys(mergedSectionImages) as (keyof StoreSettings['sectionImages'])[]) {
-        const clean = sanitizeImageUrl(incoming.sectionImages[key]);
-        if (clean) mergedSectionImages[key] = clean;
+      const mergedSectionImages = { ...data.settings.sectionImages };
+      if (incoming.sectionImages) {
+        for (const key of Object.keys(mergedSectionImages) as (keyof StoreSettings['sectionImages'])[]) {
+          const clean = sanitizeImageUrl(incoming.sectionImages[key]);
+          if (clean) mergedSectionImages[key] = clean;
+        }
       }
-    }
 
-    data.settings = {
-      ...data.settings,
-      ...incoming,
-      sectionImages: mergedSectionImages,
-      categoryStripItems: sanitizedCategories,
-      promoBanner: incoming.promoBanner
-        ? { ...data.settings.promoBanner, ...incoming.promoBanner }
-        : data.settings.promoBanner,
-      sectionTitles: incoming.sectionTitles
-        ? { ...data.settings.sectionTitles, ...incoming.sectionTitles }
-        : data.settings.sectionTitles,
-      sectionVisibility: incoming.sectionVisibility
-        ? { ...data.settings.sectionVisibility, ...incoming.sectionVisibility }
-        : data.settings.sectionVisibility,
-      heroSlides: sanitizedSlides,
-    };
-    writeStoreData(data);
-    res.json(data.settings);
-  });
+      data.settings = {
+        ...data.settings,
+        ...incoming,
+        sectionImages: mergedSectionImages,
+        categoryStripItems: sanitizedCategories,
+        promoBanner: incoming.promoBanner
+          ? { ...data.settings.promoBanner, ...incoming.promoBanner }
+          : data.settings.promoBanner,
+        sectionTitles: incoming.sectionTitles
+          ? { ...data.settings.sectionTitles, ...incoming.sectionTitles }
+          : data.settings.sectionTitles,
+        sectionVisibility: incoming.sectionVisibility
+          ? { ...data.settings.sectionVisibility, ...incoming.sectionVisibility }
+          : data.settings.sectionVisibility,
+        heroSlides: sanitizedSlides,
+      };
+      await writeStoreDataAsync(data);
+      res.json(data.settings);
+    })
+  );
 
   // Owner Email Delivery Diagnostics, Live Preview & Test Send (owner only)
-  app.get('/api/owner/email-status', requireOwnerAuth, (_req, res) => {
-    const data = readStoreData();
-    const transport = getEmailTransportStatus();
-    res.json({
-      ...transport,
-      ownerEmail: resolveStoreOwnerEmail(data.settings),
-      supportEmail: resolveStoreSupportEmail(data.settings),
-      orderAlertsEnabled: data.settings.orderAlertsEnabled,
-      newsletterWelcomeEnabled: data.settings.newsletterWelcomeEnabled,
-    });
-  });
+  app.get(
+    '/api/owner/email-status',
+    requireOwnerAuth,
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
+      const transport = getEmailTransportStatus();
+      res.json({
+        ...transport,
+        ownerEmail: resolveStoreOwnerEmail(data.settings),
+        supportEmail: resolveStoreSupportEmail(data.settings),
+        orderAlertsEnabled: data.settings.orderAlertsEnabled,
+        newsletterWelcomeEnabled: data.settings.newsletterWelcomeEnabled,
+      });
+    })
+  );
 
-  app.get('/api/owner/email-preview', requireOwnerAuth, (_req, res) => {
-    const data = readStoreData();
+  app.get(
+    '/api/owner/email-preview',
+    requireOwnerAuth,
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
     const sampleOrder: Order = data.orders[0] || {
       id: 'ord_preview',
       orderNumber: 'AVR-1045',
@@ -781,10 +837,13 @@ export function createApiApp(): Express {
       newsletterSubject: newsletterPreview.subject,
       newsletterHtml: newsletterPreview.html,
     });
-  });
+  }));
 
-  app.post('/api/owner/test-email', requireOwnerAuth, async (req, res) => {
-    const data = readStoreData();
+  app.post(
+    '/api/owner/test-email',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
     const { recipient, mode } = readBodyObject<{ recipient?: string; mode?: 'test' | 'sample_order' }>(req);
     const ownerEmail = resolveStoreOwnerEmail(data.settings);
     const target =
@@ -857,10 +916,12 @@ export function createApiApp(): Express {
       provider: result.provider,
       error: result.error,
     });
-  });
+  }));
 
   // Public Concierge Inquiry Route (routes to avorclo252@gmail.com + sends Thank-You confirmation to customer)
-  app.post('/api/contact', async (req, res) => {
+  app.post(
+    '/api/contact',
+    asyncHandler(async (req, res) => {
     const now = Date.now();
     const clientKey = getClientKey(req);
     const existing = contactAttempts.get(clientKey);
@@ -904,7 +965,7 @@ export function createApiApp(): Express {
       existing.count += 1;
     }
 
-    const data = readStoreData();
+    const data = await readStoreDataAsync();
     const supportEmail = resolveStoreSupportEmail(data.settings);
     const ownerEmail = resolveStoreOwnerEmail(data.settings);
     const inboxTarget = supportEmail || ownerEmail;
@@ -936,43 +997,49 @@ export function createApiApp(): Express {
       ownerEmailSent: ownerRes.sent,
       customerAckSent: customerRes.sent,
     });
-  });
+  }));
 
   // Public Newsletter signup persistence + designed welcome email
-  app.post('/api/newsletter', async (req, res) => {
-    const { email } = readBodyObject<{ email?: string }>(req);
-    if (!email || !validateNewsletterEmail(email)) {
-      res.status(400).json({ error: 'Please enter a valid email address.' });
-      return;
-    }
-    const cleanEmail = email.trim().toLowerCase();
-    const data = readStoreData();
-    const subs = Array.isArray(data.newsletterSubscribers) ? data.newsletterSubscribers : [];
-    if (!subs.includes(cleanEmail)) {
-      subs.push(cleanEmail);
-    }
-    data.newsletterSubscribers = subs;
-    writeStoreData(data);
+  app.post(
+    '/api/newsletter',
+    asyncHandler(async (req, res) => {
+      const { email } = readBodyObject<{ email?: string }>(req);
+      if (!email || !validateNewsletterEmail(email)) {
+        res.status(400).json({ error: 'Please enter a valid email address.' });
+        return;
+      }
+      const cleanEmail = email.trim().toLowerCase();
+      const data = await readStoreDataAsync();
+      const subs = Array.isArray(data.newsletterSubscribers) ? data.newsletterSubscribers : [];
+      if (!subs.includes(cleanEmail)) {
+        subs.push(cleanEmail);
+      }
+      data.newsletterSubscribers = subs;
+      await writeStoreDataAsync(data);
 
-    let welcomeSent = false;
-    if (data.settings.newsletterWelcomeEnabled !== false) {
-      const welcomeMail = buildNewsletterWelcomeEmail(cleanEmail, data.settings);
-      const delivery = await deliverEmail({
-        to: cleanEmail,
-        replyTo: resolveStoreSupportEmail(data.settings),
-        subject: welcomeMail.subject,
-        html: welcomeMail.html,
-        text: welcomeMail.text,
-      });
-      welcomeSent = delivery.sent;
-    }
+      let welcomeSent = false;
+      if (data.settings.newsletterWelcomeEnabled !== false) {
+        const welcomeMail = buildNewsletterWelcomeEmail(cleanEmail, data.settings);
+        const delivery = await deliverEmail({
+          to: cleanEmail,
+          replyTo: resolveStoreSupportEmail(data.settings),
+          subject: welcomeMail.subject,
+          html: welcomeMail.html,
+          text: welcomeMail.text,
+        });
+        welcomeSent = delivery.sent;
+      }
 
-    res.status(201).json({ subscribed: true, email: cleanEmail, welcomeSent });
-  });
+      res.status(201).json({ subscribed: true, email: cleanEmail, welcomeSent });
+    })
+  );
 
   // Create new product (owner only)
-  app.post('/api/products', requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
+  app.post(
+    '/api/products',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
     const body = readBodyObject<Product>(req);
     if (!body.title || !body.title.trim()) {
       res.status(400).json({ error: 'Product title is required.' });
@@ -1055,13 +1122,16 @@ export function createApiApp(): Express {
     };
 
     data.products.unshift(newProduct);
-    writeStoreData(data);
+    await writeStoreDataAsync(data);
     res.status(201).json(newProduct);
-  });
+  }));
 
   // Update existing product (owner only)
-  app.patch('/api/products/:id', requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
+  app.patch(
+    '/api/products/:id',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
     const index = data.products.findIndex((p) => p.id === req.params.id);
     if (index === -1) {
       res.status(404).json({ error: 'Product not found.' });
@@ -1139,26 +1209,33 @@ export function createApiApp(): Express {
     };
 
     data.products[index] = updated;
-    writeStoreData(data);
+    await writeStoreDataAsync(data);
     res.json(updated);
-  });
+  }));
 
   // Delete product (owner only)
-  app.delete('/api/products/:id', requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const exists = data.products.some((p) => p.id === req.params.id);
-    if (!exists) {
-      res.status(404).json({ error: 'Product not found.' });
-      return;
-    }
-    data.products = data.products.filter((p) => p.id !== req.params.id);
-    writeStoreData(data);
-    res.json({ deleted: true, id: req.params.id });
-  });
+  app.delete(
+    '/api/products/:id',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const exists = data.products.some((p) => p.id === req.params.id);
+      if (!exists) {
+        res.status(404).json({ error: 'Product not found.' });
+        return;
+      }
+      data.products = data.products.filter((p) => p.id !== req.params.id);
+      await writeStoreDataAsync(data);
+      res.json({ deleted: true, id: req.params.id });
+    })
+  );
 
   // Connect / Configure / Sync Dropshipper (owner only)
-  app.patch('/api/dropshippers/:id', requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
+  app.patch(
+    '/api/dropshippers/:id',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
     const idx = data.dropshippers.findIndex((d) => d.id === req.params.id);
     if (idx === -1) {
       res.status(404).json({ error: 'Dropshipper provider not found.' });
@@ -1190,13 +1267,16 @@ export function createApiApp(): Express {
         status === 'connected' || syncNow ? new Date().toISOString() : current.lastSyncedAt,
     };
 
-    writeStoreData(data);
+    await writeStoreDataAsync(data);
     res.json(data.dropshippers[idx]);
-  });
+  }));
 
   // Add custom dropshipper supplier (owner only)
-  app.post('/api/dropshippers', requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
+  app.post(
+    '/api/dropshippers',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
     const { name, region, specialty, apiEndpoint, apiKey, markupPercent, shippingDays } =
       readBodyObject<{
         name: string;
@@ -1254,13 +1334,16 @@ export function createApiApp(): Express {
     };
 
     data.dropshippers.push(newProvider);
-    writeStoreData(data);
+    await writeStoreDataAsync(data);
     res.status(201).json(newProvider);
-  });
+  }));
 
   // Import product from connected dropshipper (owner only)
-  app.post('/api/dropshippers/:id/import', requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
+  app.post(
+    '/api/dropshippers/:id/import',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
     const provider = data.dropshippers.find((d) => d.id === req.params.id);
     if (!provider) {
       res.status(404).json({ error: 'Dropshipper not found.' });
@@ -1337,13 +1420,16 @@ export function createApiApp(): Express {
     };
 
     data.products.unshift(importedProduct);
-    writeStoreData(data);
+    await writeStoreDataAsync(data);
     res.status(201).json(importedProduct);
-  });
+  }));
 
   // Add a custom supplier/marketplace SKU (Alibaba / Daraz / custom) to a provider feed (owner only)
-  app.post('/api/dropshippers/:id/feed', requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
+  app.post(
+    '/api/dropshippers/:id/feed',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
     const provider = data.dropshippers.find((d) => d.id === req.params.id);
     if (!provider) {
       res.status(404).json({ error: 'Marketplace or dropshipper provider not found.' });
@@ -1397,13 +1483,15 @@ export function createApiApp(): Express {
 
     provider.catalogFeed.unshift(feedItem);
     provider.lastSyncedAt = new Date().toISOString();
-    writeStoreData(data);
+    await writeStoreDataAsync(data);
     res.status(201).json({ provider, item: feedItem });
-  });
+  }));
 
   // Public Shopify-style Checkout Order placement (uses authoritative server product pricing, sends designed customer + owner emails)
-  app.post('/api/orders', async (req, res) => {
-    const data = readStoreData();
+  app.post(
+    '/api/orders',
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
     const { customer, items, promoCode, paymentMethod } = readBodyObject<{
       customer: Order['customer'];
       items: Order['items'];
@@ -1470,10 +1558,18 @@ export function createApiApp(): Express {
       return Boolean(p?.dropshipperId);
     });
 
-    const nextNumber = 1043 + data.orders.length;
+    const existingMaxNum = data.orders.reduce((max, o) => {
+      const m = /^AVR-(\d{4})$/.exec(o.orderNumber || '');
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 1042);
+    const nextOrderNumber =
+      isEphemeral && !hasCloudKvConfigured()
+        ? `AVR-${String(Date.now()).slice(-4)}${crypto.randomInt(10, 99)}`
+        : `AVR-${existingMaxNum + 1}`;
+
     const newOrder: Order = {
-      id: `ord_${Date.now()}`,
-      orderNumber: `AVR-${nextNumber}`,
+      id: `ord_${Date.now()}_${crypto.randomInt(100, 999)}`,
+      orderNumber: nextOrderNumber,
       createdAt: new Date().toISOString(),
       customer: sanitizedCustomer,
       items: authoritativeItems,
@@ -1497,43 +1593,51 @@ export function createApiApp(): Express {
     }
 
     data.orders.unshift(newOrder);
-    writeStoreData(data);
+    await writeStoreDataAsync(data);
 
     const emailDelivery = await sendOrderEmails(newOrder, data.settings);
     newOrder.emailDelivery = emailDelivery;
-    writeStoreData(data);
+    await writeStoreDataAsync(data);
 
     res.status(201).json(newOrder);
-  });
+  }));
 
   // Resend Customer Thank-You & Owner Alert Emails for an existing order (owner only)
-  app.post('/api/owner/orders/:id/resend-email', requireOwnerAuth, async (req, res) => {
-    const data = readStoreData();
-    const order = data.orders.find((o) => o.id === req.params.id);
-    if (!order) {
-      res.status(404).json({ error: 'Order not found.' });
-      return;
-    }
-    const emailDelivery = await sendOrderEmails(order, data.settings);
-    order.emailDelivery = emailDelivery;
-    writeStoreData(data);
-    res.json({ order, emailDelivery });
-  });
+  app.post(
+    '/api/owner/orders/:id/resend-email',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const order = data.orders.find((o) => o.id === req.params.id);
+      if (!order) {
+        res.status(404).json({ error: 'Order not found.' });
+        return;
+      }
+      const emailDelivery = await sendOrderEmails(order, data.settings);
+      order.emailDelivery = emailDelivery;
+      await writeStoreDataAsync(data);
+      res.json({ order, emailDelivery });
+    })
+  );
 
   // Update Order Fulfillment Status (owner only)
-  app.patch('/api/orders/:id', requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const order = data.orders.find((o) => o.id === req.params.id);
-    if (!order) {
-      res.status(404).json({ error: 'Order not found.' });
-      return;
-    }
-    const { fulfillmentStatus, paymentStatus } = readBodyObject<Order>(req);
-    if (fulfillmentStatus) order.fulfillmentStatus = fulfillmentStatus;
-    if (paymentStatus) order.paymentStatus = paymentStatus;
-    writeStoreData(data);
-    res.json(order);
-  });
+  app.patch(
+    '/api/orders/:id',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const order = data.orders.find((o) => o.id === req.params.id);
+      if (!order) {
+        res.status(404).json({ error: 'Order not found.' });
+        return;
+      }
+      const { fulfillmentStatus, paymentStatus } = readBodyObject<Order>(req);
+      if (fulfillmentStatus) order.fulfillmentStatus = fulfillmentStatus;
+      if (paymentStatus) order.paymentStatus = paymentStatus;
+      await writeStoreDataAsync(data);
+      res.json(order);
+    })
+  );
 
   // Safe JSON error handler
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {

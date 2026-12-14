@@ -1381,6 +1381,111 @@ function normalizeAccentColor(hex?: string): StoreSettings['accentColor'] {
   return '#104934';
 }
 
+const STORE_KV_KEY = 'avor:store:v1';
+
+interface CloudKvConfig {
+  url: string;
+  token: string;
+}
+
+export function getCloudKvConfig(): CloudKvConfig | null {
+  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+  const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+  if (!url || !token) return null;
+  return { url, token };
+}
+
+export function hasCloudKvConfigured(): boolean {
+  return getCloudKvConfig() !== null;
+}
+
+function normalizePersistedStoreRecord(parsed: Partial<PersistedStoreRecord>): PersistedStoreRecord {
+  const rawProducts = Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS;
+  const rawDropshippers = Array.isArray(parsed.dropshippers)
+    ? parsed.dropshippers
+    : SEED_DROPSHIPPERS;
+  const upgradedDropshippers = rawDropshippers.map((d) =>
+    d.id === 'ds_local_lahore' || d.name === 'Lahore Export Knitwear Hub'
+      ? {
+          ...d,
+          id: 'ds_local_pakistan',
+          name: 'Pakistan National Express Hub',
+          region: 'All-Pakistan Nationwide Express (150+ Cities)',
+          specialty:
+            'Nationwide COD Dispatch · Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities',
+          shippingDays: '1–3 Working Days (All Pakistan COD)',
+        }
+      : d
+  );
+  for (const requiredProvider of SEED_DROPSHIPPERS) {
+    if (!upgradedDropshippers.some((d) => d.id === requiredProvider.id)) {
+      upgradedDropshippers.push(requiredProvider);
+    }
+  }
+  return {
+    products: rawProducts.map((prod) =>
+      normalizePersistedProduct(
+        prod.supplierName === 'Lahore Export Knitwear Hub'
+          ? { ...prod, supplierName: 'Pakistan National Express Hub' }
+          : prod
+      )
+    ),
+    dropshippers: upgradedDropshippers,
+    orders: Array.isArray(parsed.orders) ? parsed.orders : SEED_ORDERS,
+    settings: parsed.settings
+      ? {
+          ...DEFAULT_SETTINGS,
+          ...parsed.settings,
+          ownerEmail:
+            !parsed.settings.ownerEmail ||
+            parsed.settings.ownerEmail === 'izhanali3335@gmail.com'
+              ? DEFAULT_SETTINGS.ownerEmail
+              : parsed.settings.ownerEmail,
+          supportEmail:
+            !parsed.settings.supportEmail ||
+            parsed.settings.supportEmail === 'support@avor.store' ||
+            parsed.settings.supportEmail === 'concierge@avor.store'
+              ? DEFAULT_SETTINGS.supportEmail
+              : parsed.settings.supportEmail,
+          accentColor: normalizeAccentColor(parsed.settings.accentColor),
+          sectionImages: {
+            ...DEFAULT_SETTINGS.sectionImages,
+            ...(parsed.settings.sectionImages || {}),
+          },
+          categoryStripItems:
+            Array.isArray(parsed.settings.categoryStripItems) &&
+            parsed.settings.categoryStripItems.length > 0
+              ? parsed.settings.categoryStripItems
+              : DEFAULT_SETTINGS.categoryStripItems,
+          promoBanner: {
+            ...DEFAULT_SETTINGS.promoBanner,
+            ...(parsed.settings.promoBanner || {}),
+          },
+          sectionTitles: {
+            ...DEFAULT_SETTINGS.sectionTitles,
+            ...(parsed.settings.sectionTitles || {}),
+          },
+          sectionVisibility: {
+            ...DEFAULT_SETTINGS.sectionVisibility,
+            ...(parsed.settings.sectionVisibility || {}),
+          },
+          heroSlides:
+            Array.isArray(parsed.settings.heroSlides) && parsed.settings.heroSlides.length > 0
+              ? parsed.settings.heroSlides
+              : DEFAULT_SETTINGS.heroSlides,
+        }
+      : DEFAULT_SETTINGS,
+    newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers)
+      ? parsed.newsletterSubscribers
+      : [],
+    ownerAuthHash: typeof parsed.ownerAuthHash === 'string' ? parsed.ownerAuthHash : undefined,
+    ownerSessionVersion:
+      typeof parsed.ownerSessionVersion === 'number' && parsed.ownerSessionVersion >= 1
+        ? Math.floor(parsed.ownerSessionVersion)
+        : 1,
+  };
+}
+
 export function readStoreData(): PersistedStoreRecord {
   const { dbDir, dbFile } = getStoragePaths();
   try {
@@ -1402,90 +1507,7 @@ export function readStoreData(): PersistedStoreRecord {
     }
     const raw = fs.readFileSync(dbFile, 'utf8');
     const parsed = JSON.parse(raw) as PersistedStoreRecord;
-    const rawProducts = Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS;
-    const rawDropshippers = Array.isArray(parsed.dropshippers)
-      ? parsed.dropshippers
-      : SEED_DROPSHIPPERS;
-    const upgradedDropshippers = rawDropshippers.map((d) =>
-      d.id === 'ds_local_lahore' || d.name === 'Lahore Export Knitwear Hub'
-        ? {
-            ...d,
-            id: 'ds_local_pakistan',
-            name: 'Pakistan National Express Hub',
-            region: 'All-Pakistan Nationwide Express (150+ Cities)',
-            specialty:
-              'Nationwide COD Dispatch · Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities',
-            shippingDays: '1–3 Working Days (All Pakistan COD)',
-          }
-        : d
-    );
-    for (const requiredProvider of SEED_DROPSHIPPERS) {
-      if (!upgradedDropshippers.some((d) => d.id === requiredProvider.id)) {
-        upgradedDropshippers.push(requiredProvider);
-      }
-    }
-    const record: PersistedStoreRecord = {
-      products: rawProducts.map((prod) =>
-        normalizePersistedProduct(
-          prod.supplierName === 'Lahore Export Knitwear Hub'
-            ? { ...prod, supplierName: 'Pakistan National Express Hub' }
-            : prod
-        )
-      ),
-      dropshippers: upgradedDropshippers,
-      orders: Array.isArray(parsed.orders) ? parsed.orders : SEED_ORDERS,
-      settings: parsed.settings
-        ? {
-            ...DEFAULT_SETTINGS,
-            ...parsed.settings,
-            ownerEmail:
-              !parsed.settings.ownerEmail ||
-              parsed.settings.ownerEmail === 'izhanali3335@gmail.com'
-                ? DEFAULT_SETTINGS.ownerEmail
-                : parsed.settings.ownerEmail,
-            supportEmail:
-              !parsed.settings.supportEmail ||
-              parsed.settings.supportEmail === 'support@avor.store' ||
-              parsed.settings.supportEmail === 'concierge@avor.store'
-                ? DEFAULT_SETTINGS.supportEmail
-                : parsed.settings.supportEmail,
-            accentColor: normalizeAccentColor(parsed.settings.accentColor),
-            sectionImages: {
-              ...DEFAULT_SETTINGS.sectionImages,
-              ...(parsed.settings.sectionImages || {}),
-            },
-            categoryStripItems:
-              Array.isArray(parsed.settings.categoryStripItems) &&
-              parsed.settings.categoryStripItems.length > 0
-                ? parsed.settings.categoryStripItems
-                : DEFAULT_SETTINGS.categoryStripItems,
-            promoBanner: {
-              ...DEFAULT_SETTINGS.promoBanner,
-              ...(parsed.settings.promoBanner || {}),
-            },
-            sectionTitles: {
-              ...DEFAULT_SETTINGS.sectionTitles,
-              ...(parsed.settings.sectionTitles || {}),
-            },
-            sectionVisibility: {
-              ...DEFAULT_SETTINGS.sectionVisibility,
-              ...(parsed.settings.sectionVisibility || {}),
-            },
-            heroSlides:
-              Array.isArray(parsed.settings.heroSlides) && parsed.settings.heroSlides.length > 0
-                ? parsed.settings.heroSlides
-                : DEFAULT_SETTINGS.heroSlides,
-          }
-        : DEFAULT_SETTINGS,
-      newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers)
-        ? parsed.newsletterSubscribers
-        : [],
-      ownerAuthHash: typeof parsed.ownerAuthHash === 'string' ? parsed.ownerAuthHash : undefined,
-      ownerSessionVersion:
-        typeof parsed.ownerSessionVersion === 'number' && parsed.ownerSessionVersion >= 1
-          ? Math.floor(parsed.ownerSessionVersion)
-          : 1,
-    };
+    const record = normalizePersistedStoreRecord(parsed);
     memoryFallbackRecord = record;
     return record;
   } catch {
@@ -1508,5 +1530,65 @@ export function writeStoreData(data: PersistedStoreRecord): void {
     fs.writeFileSync(dbFile, JSON.stringify(data, null, 2), 'utf8');
   } catch {
     // Keep memoryFallbackRecord updated even if serverless filesystem rejects writes
+  }
+}
+
+export async function readStoreDataAsync(): Promise<PersistedStoreRecord> {
+  const kv = getCloudKvConfig();
+  if (!kv) {
+    return readStoreData();
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const res = await fetch(kv.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${kv.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(['GET', STORE_KV_KEY]),
+      signal: ctrl.signal,
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { result?: unknown };
+      if (typeof json.result === 'string' && json.result.trim()) {
+        const parsed = JSON.parse(json.result) as Partial<PersistedStoreRecord>;
+        const record = normalizePersistedStoreRecord(parsed);
+        writeStoreData(record);
+        return record;
+      }
+      const seed = readStoreData();
+      await writeStoreDataAsync(seed);
+      return seed;
+    }
+  } catch {
+    // Fall back to local/tmp storage if Cloud KV is transiently unreachable
+  } finally {
+    clearTimeout(timer);
+  }
+  return readStoreData();
+}
+
+export async function writeStoreDataAsync(data: PersistedStoreRecord): Promise<void> {
+  writeStoreData(data);
+  const kv = getCloudKvConfig();
+  if (!kv) return;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    await fetch(kv.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${kv.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(['SET', STORE_KV_KEY, JSON.stringify(data)]),
+      signal: ctrl.signal,
+    });
+  } catch {
+    // Local/memory fallback already updated above
+  } finally {
+    clearTimeout(timer);
   }
 }

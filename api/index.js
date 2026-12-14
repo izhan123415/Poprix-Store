@@ -1335,6 +1335,72 @@ function normalizeAccentColor(hex) {
   if (hex === "#111111") return "#000000";
   return "#104934";
 }
+var STORE_KV_KEY = "avor:store:v1";
+function getCloudKvConfig() {
+  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "").trim().replace(/\/+$/, "");
+  const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "").trim();
+  if (!url || !token) return null;
+  return { url, token };
+}
+function hasCloudKvConfigured() {
+  return getCloudKvConfig() !== null;
+}
+function normalizePersistedStoreRecord(parsed) {
+  const rawProducts = Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS;
+  const rawDropshippers = Array.isArray(parsed.dropshippers) ? parsed.dropshippers : SEED_DROPSHIPPERS;
+  const upgradedDropshippers = rawDropshippers.map(
+    (d) => d.id === "ds_local_lahore" || d.name === "Lahore Export Knitwear Hub" ? {
+      ...d,
+      id: "ds_local_pakistan",
+      name: "Pakistan National Express Hub",
+      region: "All-Pakistan Nationwide Express (150+ Cities)",
+      specialty: "Nationwide COD Dispatch \xB7 Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities",
+      shippingDays: "1\u20133 Working Days (All Pakistan COD)"
+    } : d
+  );
+  for (const requiredProvider of SEED_DROPSHIPPERS) {
+    if (!upgradedDropshippers.some((d) => d.id === requiredProvider.id)) {
+      upgradedDropshippers.push(requiredProvider);
+    }
+  }
+  return {
+    products: rawProducts.map(
+      (prod) => normalizePersistedProduct(
+        prod.supplierName === "Lahore Export Knitwear Hub" ? { ...prod, supplierName: "Pakistan National Express Hub" } : prod
+      )
+    ),
+    dropshippers: upgradedDropshippers,
+    orders: Array.isArray(parsed.orders) ? parsed.orders : SEED_ORDERS,
+    settings: parsed.settings ? {
+      ...DEFAULT_SETTINGS,
+      ...parsed.settings,
+      ownerEmail: !parsed.settings.ownerEmail || parsed.settings.ownerEmail === "izhanali3335@gmail.com" ? DEFAULT_SETTINGS.ownerEmail : parsed.settings.ownerEmail,
+      supportEmail: !parsed.settings.supportEmail || parsed.settings.supportEmail === "support@avor.store" || parsed.settings.supportEmail === "concierge@avor.store" ? DEFAULT_SETTINGS.supportEmail : parsed.settings.supportEmail,
+      accentColor: normalizeAccentColor(parsed.settings.accentColor),
+      sectionImages: {
+        ...DEFAULT_SETTINGS.sectionImages,
+        ...parsed.settings.sectionImages || {}
+      },
+      categoryStripItems: Array.isArray(parsed.settings.categoryStripItems) && parsed.settings.categoryStripItems.length > 0 ? parsed.settings.categoryStripItems : DEFAULT_SETTINGS.categoryStripItems,
+      promoBanner: {
+        ...DEFAULT_SETTINGS.promoBanner,
+        ...parsed.settings.promoBanner || {}
+      },
+      sectionTitles: {
+        ...DEFAULT_SETTINGS.sectionTitles,
+        ...parsed.settings.sectionTitles || {}
+      },
+      sectionVisibility: {
+        ...DEFAULT_SETTINGS.sectionVisibility,
+        ...parsed.settings.sectionVisibility || {}
+      },
+      heroSlides: Array.isArray(parsed.settings.heroSlides) && parsed.settings.heroSlides.length > 0 ? parsed.settings.heroSlides : DEFAULT_SETTINGS.heroSlides
+    } : DEFAULT_SETTINGS,
+    newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers) ? parsed.newsletterSubscribers : [],
+    ownerAuthHash: typeof parsed.ownerAuthHash === "string" ? parsed.ownerAuthHash : void 0,
+    ownerSessionVersion: typeof parsed.ownerSessionVersion === "number" && parsed.ownerSessionVersion >= 1 ? Math.floor(parsed.ownerSessionVersion) : 1
+  };
+}
 function readStoreData() {
   const { dbDir, dbFile } = getStoragePaths();
   try {
@@ -1355,60 +1421,7 @@ function readStoreData() {
     }
     const raw = fs.readFileSync(dbFile, "utf8");
     const parsed = JSON.parse(raw);
-    const rawProducts = Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS;
-    const rawDropshippers = Array.isArray(parsed.dropshippers) ? parsed.dropshippers : SEED_DROPSHIPPERS;
-    const upgradedDropshippers = rawDropshippers.map(
-      (d) => d.id === "ds_local_lahore" || d.name === "Lahore Export Knitwear Hub" ? {
-        ...d,
-        id: "ds_local_pakistan",
-        name: "Pakistan National Express Hub",
-        region: "All-Pakistan Nationwide Express (150+ Cities)",
-        specialty: "Nationwide COD Dispatch \xB7 Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities",
-        shippingDays: "1\u20133 Working Days (All Pakistan COD)"
-      } : d
-    );
-    for (const requiredProvider of SEED_DROPSHIPPERS) {
-      if (!upgradedDropshippers.some((d) => d.id === requiredProvider.id)) {
-        upgradedDropshippers.push(requiredProvider);
-      }
-    }
-    const record = {
-      products: rawProducts.map(
-        (prod) => normalizePersistedProduct(
-          prod.supplierName === "Lahore Export Knitwear Hub" ? { ...prod, supplierName: "Pakistan National Express Hub" } : prod
-        )
-      ),
-      dropshippers: upgradedDropshippers,
-      orders: Array.isArray(parsed.orders) ? parsed.orders : SEED_ORDERS,
-      settings: parsed.settings ? {
-        ...DEFAULT_SETTINGS,
-        ...parsed.settings,
-        ownerEmail: !parsed.settings.ownerEmail || parsed.settings.ownerEmail === "izhanali3335@gmail.com" ? DEFAULT_SETTINGS.ownerEmail : parsed.settings.ownerEmail,
-        supportEmail: !parsed.settings.supportEmail || parsed.settings.supportEmail === "support@avor.store" || parsed.settings.supportEmail === "concierge@avor.store" ? DEFAULT_SETTINGS.supportEmail : parsed.settings.supportEmail,
-        accentColor: normalizeAccentColor(parsed.settings.accentColor),
-        sectionImages: {
-          ...DEFAULT_SETTINGS.sectionImages,
-          ...parsed.settings.sectionImages || {}
-        },
-        categoryStripItems: Array.isArray(parsed.settings.categoryStripItems) && parsed.settings.categoryStripItems.length > 0 ? parsed.settings.categoryStripItems : DEFAULT_SETTINGS.categoryStripItems,
-        promoBanner: {
-          ...DEFAULT_SETTINGS.promoBanner,
-          ...parsed.settings.promoBanner || {}
-        },
-        sectionTitles: {
-          ...DEFAULT_SETTINGS.sectionTitles,
-          ...parsed.settings.sectionTitles || {}
-        },
-        sectionVisibility: {
-          ...DEFAULT_SETTINGS.sectionVisibility,
-          ...parsed.settings.sectionVisibility || {}
-        },
-        heroSlides: Array.isArray(parsed.settings.heroSlides) && parsed.settings.heroSlides.length > 0 ? parsed.settings.heroSlides : DEFAULT_SETTINGS.heroSlides
-      } : DEFAULT_SETTINGS,
-      newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers) ? parsed.newsletterSubscribers : [],
-      ownerAuthHash: typeof parsed.ownerAuthHash === "string" ? parsed.ownerAuthHash : void 0,
-      ownerSessionVersion: typeof parsed.ownerSessionVersion === "number" && parsed.ownerSessionVersion >= 1 ? Math.floor(parsed.ownerSessionVersion) : 1
-    };
+    const record = normalizePersistedStoreRecord(parsed);
     memoryFallbackRecord = record;
     return record;
   } catch {
@@ -1429,6 +1442,62 @@ function writeStoreData(data) {
     }
     fs.writeFileSync(dbFile, JSON.stringify(data, null, 2), "utf8");
   } catch {
+  }
+}
+async function readStoreDataAsync() {
+  const kv = getCloudKvConfig();
+  if (!kv) {
+    return readStoreData();
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    const res = await fetch(kv.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${kv.token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(["GET", STORE_KV_KEY]),
+      signal: ctrl.signal
+    });
+    if (res.ok) {
+      const json = await res.json();
+      if (typeof json.result === "string" && json.result.trim()) {
+        const parsed = JSON.parse(json.result);
+        const record = normalizePersistedStoreRecord(parsed);
+        writeStoreData(record);
+        return record;
+      }
+      const seed = readStoreData();
+      await writeStoreDataAsync(seed);
+      return seed;
+    }
+  } catch {
+  } finally {
+    clearTimeout(timer);
+  }
+  return readStoreData();
+}
+async function writeStoreDataAsync(data) {
+  writeStoreData(data);
+  const kv = getCloudKvConfig();
+  if (!kv) return;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  try {
+    await fetch(kv.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${kv.token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(["SET", STORE_KV_KEY, JSON.stringify(data)]),
+      signal: ctrl.signal
+    });
+  } catch {
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -2093,6 +2162,9 @@ function formatFriendlyMailerError(rawMsg) {
   if (lower.includes("invalid login") || lower.includes("username and password not accepted") || lower.includes("535")) {
     return "Gmail authentication failed. Enable 2-Step Verification on avorclo252@gmail.com and use a 16-character Google App Password as SMTP_PASS (not your regular Gmail login password).";
   }
+  if (lower.includes("only send testing emails to your own email address") || lower.includes("verify a domain")) {
+    return "Resend test mode only sends to your Resend account email. Verify avorclo.store in Resend \u2192 Domains (and set SMTP_FROM) or switch to Gmail SMTP_PASS.";
+  }
   if (lower.includes("econnrefused") || lower.includes("etimedout") || lower.includes("timeout")) {
     return "Could not reach SMTP mail server (timeout/connection refused). Verify SMTP_HOST/SMTP_PORT or try RESEND_API_KEY.";
   }
@@ -2111,9 +2183,9 @@ function createSmtpTransporter(provider, portOverride) {
       secure: smtpPort === 465,
       requireTLS: smtpPort === 587,
       auth: { user: smtpUser, pass: smtpPass },
-      connectionTimeout: 7e3,
-      greetingTimeout: 7e3,
-      socketTimeout: 1e4
+      connectionTimeout: 3500,
+      greetingTimeout: 3500,
+      socketTimeout: 5e3
     });
   }
   const gmailPort = portOverride ?? Number(process.env.SMTP_PORT || 465);
@@ -2123,15 +2195,15 @@ function createSmtpTransporter(provider, portOverride) {
     secure: gmailPort === 465,
     requireTLS: gmailPort !== 465,
     auth: { user: smtpUser, pass: smtpPass },
-    connectionTimeout: 7e3,
-    greetingTimeout: 7e3,
-    socketTimeout: 1e4
+    connectionTimeout: 3500,
+    greetingTimeout: 3500,
+    socketTimeout: 5e3
   });
 }
 async function sendViaResend(item, fromAddress) {
   const resendKey = getConfiguredResendKey();
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 7e3);
+  const timer = setTimeout(() => ctrl.abort(), 4500);
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -2151,14 +2223,14 @@ async function sendViaResend(item, fromAddress) {
     });
     if (!res.ok) {
       const msg = await res.text().catch(() => `HTTP ${res.status}`);
-      return { sent: false, provider: "resend", error: msg };
+      return { sent: false, provider: "resend", error: formatFriendlyMailerError(msg) };
     }
     return { sent: true, provider: "resend" };
   } catch (err) {
     return {
       sent: false,
       provider: "resend",
-      error: err instanceof Error ? err.message : "Resend delivery error"
+      error: formatFriendlyMailerError(err instanceof Error ? err.message : "Resend delivery error")
     };
   } finally {
     clearTimeout(timer);
@@ -2174,11 +2246,7 @@ async function sendSmtpBatch(items) {
     }));
   }
   if (status.provider === "resend") {
-    const results = [];
-    for (const item of items) {
-      results.push(await sendViaResend(item, status.senderAddress));
-    }
-    return results;
+    return Promise.all(items.map((item) => sendViaResend(item, status.senderAddress)));
   }
   const smtpUser = getConfiguredSmtpUser() || STORE_DEFAULT_EMAIL;
   const fromHeader = (process.env.SMTP_FROM || "").trim() || `AVOR Atelier <${smtpUser}>`;
@@ -2460,15 +2528,22 @@ function getClientKey(req) {
   }
   return req.ip || req.socket?.remoteAddress || "unknown";
 }
+function asyncHandler(fn) {
+  return (req, res, next) => {
+    void fn(req, res, next).catch(next);
+  };
+}
 function requireOwnerAuth(req, res, next) {
-  const token = extractBearer(req);
-  const data = readStoreData();
-  const sessionVer = data.ownerSessionVersion ?? 1;
-  if (!verifyOwnerToken(token, sessionVer)) {
-    res.status(401).json({ error: "Owner authentication required." });
-    return;
-  }
-  next();
+  void (async () => {
+    const token = extractBearer(req);
+    const data = await readStoreDataAsync();
+    const sessionVer = data.ownerSessionVersion ?? 1;
+    if (!verifyOwnerToken(token, sessionVer)) {
+      res.status(401).json({ error: "Owner authentication required." });
+      return;
+    }
+    next();
+  })().catch(next);
 }
 function readBodyObject(req) {
   const withBody = req;
@@ -2514,8 +2589,10 @@ function createApiApp() {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-    if (req.path.startsWith("/api/owner")) {
-      res.setHeader("Cache-Control", "no-store, private");
+    if (req.path.startsWith("/api/")) {
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      res.setHeader("Pragma", "no-cache");
+      res.setHeader("Expires", "0");
     }
     next();
   });
@@ -2593,21 +2670,26 @@ function createApiApp() {
   });
   const { uploadDir, isEphemeral } = getStoragePaths();
   app.use("/uploads", express.static(uploadDir));
-  app.get("/api/store", (_req, res) => {
-    const data = readStoreData();
-    res.json({
-      products: data.products.map((p) => ({
-        ...p,
-        costPrice: 0
-      })),
-      dropshippers: [],
-      orders: [],
-      settings: {
-        ...data.settings,
-        ownerEmail: ""
-      }
-    });
-  });
+  const resolveStorageMode = () => hasCloudKvConfigured() ? "cloud_kv" : isEphemeral ? "ephemeral" : "persistent";
+  app.get(
+    "/api/store",
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
+      res.json({
+        products: data.products.map((p) => ({
+          ...p,
+          costPrice: 0
+        })),
+        dropshippers: [],
+        orders: [],
+        settings: {
+          ...data.settings,
+          ownerEmail: ""
+        },
+        storageMode: resolveStorageMode()
+      });
+    })
+  );
   const isHostedProduction = () => isEphemeral || process.env.VERCEL === "1" || process.env.VERCEL_ENV !== void 0 || process.env.NODE_ENV === "production";
   const getExpectedOwnerEmail = (settingsOwnerEmail) => {
     const envEmail = (process.env.OWNER_EMAIL || "").trim().toLowerCase();
@@ -2616,150 +2698,171 @@ function createApiApp() {
     }
     return (settingsOwnerEmail || STORE_DEFAULT_EMAIL).trim().toLowerCase();
   };
-  app.get("/api/owner/status", (req, res) => {
-    const data = readStoreData();
-    const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
-    const hostedProd = isHostedProduction();
-    const setupAllowed = !hostedProd && !envPasscode && !data.ownerAuthHash;
-    const source = envPasscode ? "env" : data.ownerAuthHash ? "claimed" : setupAllowed ? "unclaimed" : "locked";
-    const authenticated = verifyOwnerToken(extractBearer(req), data.ownerSessionVersion ?? 1);
-    res.json({
-      source,
-      authenticated,
-      setupAllowed,
-      storageMode: isEphemeral ? "ephemeral" : "persistent"
-    });
-  });
-  app.post("/api/owner/setup", (req, res) => {
-    if (isHostedProduction()) {
-      res.status(403).json({
-        error: "Public owner setup is disabled in production. Configure OWNER_PASSCODE and OWNER_SESSION_SECRET in your server environment variables."
+  app.get(
+    "/api/owner/status",
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
+      const hostedProd = isHostedProduction();
+      const setupAllowed = !hostedProd && !envPasscode && !data.ownerAuthHash;
+      const source = envPasscode ? "env" : data.ownerAuthHash ? "claimed" : setupAllowed ? "unclaimed" : "locked";
+      const authenticated = verifyOwnerToken(extractBearer(req), data.ownerSessionVersion ?? 1);
+      res.json({
+        source,
+        authenticated,
+        setupAllowed,
+        storageMode: resolveStorageMode()
       });
-      return;
-    }
-    const now = Date.now();
-    const clientKey = getClientKey(req);
-    const attemptState = loginAttempts.get(clientKey);
-    if (attemptState && attemptState.lockedUntil > now) {
-      const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1e3));
-      res.setHeader("Retry-After", String(waitSeconds));
-      res.status(429).json({
-        error: `Too many failed verification attempts. Locked for ${waitSeconds}s.`,
-        retryAfterSeconds: waitSeconds
-      });
-      return;
-    }
-    const data = readStoreData();
-    const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
-    if (envPasscode || data.ownerAuthHash) {
-      res.status(409).json({ error: "Owner passcode is already configured. Please sign in." });
-      return;
-    }
-    const rawBody = readBodyObject(req);
-    const candidateEmail = typeof rawBody.email === "string" ? rawBody.email.trim().toLowerCase() : "";
-    const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
-    if (!candidateEmail || !expectedEmail || !safeEqualStrings(candidateEmail, expectedEmail)) {
-      const nextFailures = attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS ? attemptState.failures + 1 : 1;
-      const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
-      loginAttempts.set(clientKey, { failures: nextFailures, lockedUntil, lastSeen: now });
-      res.status(401).json({ error: "Invalid registered owner email." });
-      return;
-    }
-    const passcode = typeof rawBody.passcode === "string" ? rawBody.passcode.trim() : "";
-    const strengthError = validatePasscodeStrength(passcode);
-    if (strengthError) {
-      res.status(400).json({ error: strengthError });
-      return;
-    }
-    loginAttempts.delete(clientKey);
-    data.ownerAuthHash = hashPasscode(passcode);
-    data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
-    writeStoreData(data);
-    const token = signOwnerToken(expectedEmail, data.ownerSessionVersion);
-    res.status(201).json({ token });
-  });
-  app.post("/api/owner/login", (req, res) => {
-    const now = Date.now();
-    const clientKey = getClientKey(req);
-    if (loginAttempts.size > 500) {
-      for (const [key, entry] of loginAttempts.entries()) {
-        if (now - entry.lastSeen > LOCKOUT_WINDOW_MS) {
-          loginAttempts.delete(key);
-        }
+    })
+  );
+  app.post(
+    "/api/owner/setup",
+    asyncHandler(async (req, res) => {
+      if (isHostedProduction()) {
+        res.status(403).json({
+          error: "Public owner setup is disabled in production. Configure OWNER_PASSCODE and OWNER_SESSION_SECRET in your server environment variables."
+        });
+        return;
       }
-    }
-    const attemptState = loginAttempts.get(clientKey);
-    if (attemptState && attemptState.lockedUntil > now) {
-      const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1e3));
-      const waitMinutes = Math.ceil(waitSeconds / 60);
-      res.setHeader("Retry-After", String(waitSeconds));
-      res.status(429).json({
-        error: `Too many failed sign-in attempts. Locked for ${waitMinutes} min (${waitSeconds}s) for security.`,
-        retryAfterSeconds: waitSeconds
-      });
-      return;
-    }
-    const data = readStoreData();
-    const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
-    if (!envPasscode && !data.ownerAuthHash) {
-      res.status(503).json({
-        error: "Owner Studio is locked until OWNER_PASSCODE is configured in server environment variables."
-      });
-      return;
-    }
-    const rawBody = readBodyObject(req);
-    const candidateEmail = typeof rawBody.email === "string" ? rawBody.email.trim().toLowerCase() : "";
-    const candidate = typeof rawBody.passcode === "string" ? rawBody.passcode.trim() : "";
-    if (!candidateEmail || !candidate) {
-      res.status(400).json({ error: "Registered owner email and passcode are required." });
-      return;
-    }
-    const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
-    const emailValid = Boolean(expectedEmail) && safeEqualStrings(candidateEmail, expectedEmail);
-    const passValid = envPasscode ? safeEqualStrings(candidate, envPasscode) : data.ownerAuthHash ? verifyPasscodeHash(candidate, data.ownerAuthHash) : false;
-    if (!emailValid || !passValid) {
-      const nextFailures = attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS ? attemptState.failures + 1 : 1;
-      const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
-      loginAttempts.set(clientKey, {
-        failures: nextFailures,
-        lockedUntil,
-        lastSeen: now
-      });
-      if (lockedUntil > now) {
-        const waitSeconds = Math.ceil(LOCKOUT_WINDOW_MS / 1e3);
+      const now = Date.now();
+      const clientKey = getClientKey(req);
+      const attemptState = loginAttempts.get(clientKey);
+      if (attemptState && attemptState.lockedUntil > now) {
+        const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1e3));
         res.setHeader("Retry-After", String(waitSeconds));
         res.status(429).json({
-          error: "Maximum failed attempts reached. Owner Gate temporarily locked for 15 minutes.",
+          error: `Too many failed verification attempts. Locked for ${waitSeconds}s.`,
           retryAfterSeconds: waitSeconds
         });
         return;
       }
-      const remaining = MAX_LOGIN_ATTEMPTS - nextFailures;
-      res.status(401).json({
-        error: `Invalid owner credentials. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining before temporary lockout.`
+      const data = await readStoreDataAsync();
+      const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
+      if (envPasscode || data.ownerAuthHash) {
+        res.status(409).json({ error: "Owner passcode is already configured. Please sign in." });
+        return;
+      }
+      const rawBody = readBodyObject(req);
+      const candidateEmail = typeof rawBody.email === "string" ? rawBody.email.trim().toLowerCase() : "";
+      const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
+      if (!candidateEmail || !expectedEmail || !safeEqualStrings(candidateEmail, expectedEmail)) {
+        const nextFailures = attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS ? attemptState.failures + 1 : 1;
+        const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
+        loginAttempts.set(clientKey, { failures: nextFailures, lockedUntil, lastSeen: now });
+        res.status(401).json({ error: "Invalid registered owner email." });
+        return;
+      }
+      const passcode = typeof rawBody.passcode === "string" ? rawBody.passcode.trim() : "";
+      const strengthError = validatePasscodeStrength(passcode);
+      if (strengthError) {
+        res.status(400).json({ error: strengthError });
+        return;
+      }
+      loginAttempts.delete(clientKey);
+      data.ownerAuthHash = hashPasscode(passcode);
+      data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
+      await writeStoreDataAsync(data);
+      const token = signOwnerToken(expectedEmail, data.ownerSessionVersion);
+      res.status(201).json({ token });
+    })
+  );
+  app.post(
+    "/api/owner/login",
+    asyncHandler(async (req, res) => {
+      const now = Date.now();
+      const clientKey = getClientKey(req);
+      if (loginAttempts.size > 500) {
+        for (const [key, entry] of loginAttempts.entries()) {
+          if (now - entry.lastSeen > LOCKOUT_WINDOW_MS) {
+            loginAttempts.delete(key);
+          }
+        }
+      }
+      const attemptState = loginAttempts.get(clientKey);
+      if (attemptState && attemptState.lockedUntil > now) {
+        const waitSeconds = Math.max(1, Math.ceil((attemptState.lockedUntil - now) / 1e3));
+        const waitMinutes = Math.ceil(waitSeconds / 60);
+        res.setHeader("Retry-After", String(waitSeconds));
+        res.status(429).json({
+          error: `Too many failed sign-in attempts. Locked for ${waitMinutes} min (${waitSeconds}s) for security.`,
+          retryAfterSeconds: waitSeconds
+        });
+        return;
+      }
+      const data = await readStoreDataAsync();
+      const envPasscode = (process.env.OWNER_PASSCODE || "").trim();
+      if (!envPasscode && !data.ownerAuthHash) {
+        res.status(503).json({
+          error: "Owner Studio is locked until OWNER_PASSCODE is configured in server environment variables."
+        });
+        return;
+      }
+      const rawBody = readBodyObject(req);
+      const candidateEmail = typeof rawBody.email === "string" ? rawBody.email.trim().toLowerCase() : "";
+      const candidate = typeof rawBody.passcode === "string" ? rawBody.passcode.trim() : "";
+      if (!candidateEmail || !candidate) {
+        res.status(400).json({ error: "Registered owner email and passcode are required." });
+        return;
+      }
+      const expectedEmail = getExpectedOwnerEmail(data.settings.ownerEmail);
+      const emailValid = Boolean(expectedEmail) && safeEqualStrings(candidateEmail, expectedEmail);
+      const passValid = envPasscode ? safeEqualStrings(candidate, envPasscode) : data.ownerAuthHash ? verifyPasscodeHash(candidate, data.ownerAuthHash) : false;
+      if (!emailValid || !passValid) {
+        const nextFailures = attemptState && now - attemptState.lastSeen <= LOCKOUT_WINDOW_MS ? attemptState.failures + 1 : 1;
+        const lockedUntil = nextFailures >= MAX_LOGIN_ATTEMPTS ? now + LOCKOUT_WINDOW_MS : 0;
+        loginAttempts.set(clientKey, {
+          failures: nextFailures,
+          lockedUntil,
+          lastSeen: now
+        });
+        if (lockedUntil > now) {
+          const waitSeconds = Math.ceil(LOCKOUT_WINDOW_MS / 1e3);
+          res.setHeader("Retry-After", String(waitSeconds));
+          res.status(429).json({
+            error: "Maximum failed attempts reached. Owner Gate temporarily locked for 15 minutes.",
+            retryAfterSeconds: waitSeconds
+          });
+          return;
+        }
+        const remaining = MAX_LOGIN_ATTEMPTS - nextFailures;
+        res.status(401).json({
+          error: `Invalid owner credentials. ${remaining} ${remaining === 1 ? "attempt" : "attempts"} remaining before temporary lockout.`
+        });
+        return;
+      }
+      loginAttempts.delete(clientKey);
+      const token = signOwnerToken(expectedEmail, data.ownerSessionVersion ?? 1);
+      res.json({ token });
+    })
+  );
+  app.post(
+    "/api/owner/logout",
+    requireOwnerAuth,
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
+      data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
+      await writeStoreDataAsync(data);
+      res.json({ loggedOut: true });
+    })
+  );
+  app.get(
+    "/api/owner/store",
+    requireOwnerAuth,
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
+      const sortedOrders = [...data.orders].sort(
+        (a, b) => (Date.parse(b.createdAt || "") || 0) - (Date.parse(a.createdAt || "") || 0)
+      );
+      res.json({
+        products: data.products,
+        dropshippers: data.dropshippers,
+        orders: sortedOrders,
+        settings: data.settings,
+        newsletterSubscribers: data.newsletterSubscribers || [],
+        storageMode: resolveStorageMode()
       });
-      return;
-    }
-    loginAttempts.delete(clientKey);
-    const token = signOwnerToken(expectedEmail, data.ownerSessionVersion ?? 1);
-    res.json({ token });
-  });
-  app.post("/api/owner/logout", requireOwnerAuth, (_req, res) => {
-    const data = readStoreData();
-    data.ownerSessionVersion = (data.ownerSessionVersion ?? 1) + 1;
-    writeStoreData(data);
-    res.json({ loggedOut: true });
-  });
-  app.get("/api/owner/store", requireOwnerAuth, (_req, res) => {
-    const data = readStoreData();
-    res.json({
-      products: data.products,
-      dropshippers: data.dropshippers,
-      orders: data.orders,
-      settings: data.settings,
-      newsletterSubscribers: data.newsletterSubscribers || []
-    });
-  });
+    })
+  );
   app.post("/api/owner/upload", requireOwnerAuth, (req, res) => {
     const { filename, dataUrl } = readBodyObject(req);
     if (!dataUrl || typeof dataUrl !== "string") {
@@ -2791,114 +2894,68 @@ function createApiApp() {
     fs2.writeFileSync(resolved, buf);
     res.status(201).json({ url: `/uploads/${outName}` });
   });
-  app.patch("/api/settings", requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const incoming = readBodyObject(req);
-    const sanitizedSlides = Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0 ? incoming.heroSlides.map((slide, i) => ({
-      ...slide,
-      image: sanitizeImageUrl(slide.image) || data.settings.heroSlides[i]?.image || "/src/assets/images/hero_poprix_campaign_1796288216808.jpg"
-    })) : data.settings.heroSlides;
-    const sanitizedCategories = Array.isArray(incoming.categoryStripItems) && incoming.categoryStripItems.length > 0 ? incoming.categoryStripItems.map((cat, i) => ({
-      ...cat,
-      image: sanitizeImageUrl(cat.image) || data.settings.categoryStripItems[i]?.image || "/src/assets/images/product_polo_emerald_1796288216364.jpg"
-    })) : data.settings.categoryStripItems;
-    const mergedSectionImages = { ...data.settings.sectionImages };
-    if (incoming.sectionImages) {
-      for (const key of Object.keys(mergedSectionImages)) {
-        const clean = sanitizeImageUrl(incoming.sectionImages[key]);
-        if (clean) mergedSectionImages[key] = clean;
-      }
-    }
-    data.settings = {
-      ...data.settings,
-      ...incoming,
-      sectionImages: mergedSectionImages,
-      categoryStripItems: sanitizedCategories,
-      promoBanner: incoming.promoBanner ? { ...data.settings.promoBanner, ...incoming.promoBanner } : data.settings.promoBanner,
-      sectionTitles: incoming.sectionTitles ? { ...data.settings.sectionTitles, ...incoming.sectionTitles } : data.settings.sectionTitles,
-      sectionVisibility: incoming.sectionVisibility ? { ...data.settings.sectionVisibility, ...incoming.sectionVisibility } : data.settings.sectionVisibility,
-      heroSlides: sanitizedSlides
-    };
-    writeStoreData(data);
-    res.json(data.settings);
-  });
-  app.get("/api/owner/email-status", requireOwnerAuth, (_req, res) => {
-    const data = readStoreData();
-    const transport = getEmailTransportStatus();
-    res.json({
-      ...transport,
-      ownerEmail: resolveStoreOwnerEmail(data.settings),
-      supportEmail: resolveStoreSupportEmail(data.settings),
-      orderAlertsEnabled: data.settings.orderAlertsEnabled,
-      newsletterWelcomeEnabled: data.settings.newsletterWelcomeEnabled
-    });
-  });
-  app.get("/api/owner/email-preview", requireOwnerAuth, (_req, res) => {
-    const data = readStoreData();
-    const sampleOrder = data.orders[0] || {
-      id: "ord_preview",
-      orderNumber: "AVR-1045",
-      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-      customer: {
-        fullName: "Aarav Khan",
-        email: "client@example.com",
-        phone: "",
-        address: "House 14, Street 6, Sector F-7/2",
-        city: "Islamabad",
-        postalCode: "44000",
-        country: "Pakistan"
-      },
-      items: [
-        {
-          productId: data.products[0]?.id || "prod_polo_01",
-          sku: data.products[0]?.sku || "AVR-PL-104",
-          title: data.products[0]?.title || "HERITAGE PIQU\xC9 KNIT POLO",
-          price: data.products[0]?.price || 5490,
-          costPrice: data.products[0]?.costPrice || 2150,
-          image: data.products[0]?.image || "",
-          size: "M",
-          colorName: "Forest Emerald",
-          colorHex: "#104934",
-          quantity: 1
+  app.patch(
+    "/api/settings",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const incoming = readBodyObject(req);
+      const sanitizedSlides = Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0 ? incoming.heroSlides.map((slide, i) => ({
+        ...slide,
+        image: sanitizeImageUrl(slide.image) || data.settings.heroSlides[i]?.image || "/src/assets/images/hero_poprix_campaign_1796288216808.jpg"
+      })) : data.settings.heroSlides;
+      const sanitizedCategories = Array.isArray(incoming.categoryStripItems) && incoming.categoryStripItems.length > 0 ? incoming.categoryStripItems.map((cat, i) => ({
+        ...cat,
+        image: sanitizeImageUrl(cat.image) || data.settings.categoryStripItems[i]?.image || "/src/assets/images/product_polo_emerald_1796288216364.jpg"
+      })) : data.settings.categoryStripItems;
+      const mergedSectionImages = { ...data.settings.sectionImages };
+      if (incoming.sectionImages) {
+        for (const key of Object.keys(mergedSectionImages)) {
+          const clean = sanitizeImageUrl(incoming.sectionImages[key]);
+          if (clean) mergedSectionImages[key] = clean;
         }
-      ],
-      subtotal: 5490,
-      shippingFee: 0,
-      discountAmount: 0,
-      total: 5490,
-      totalCost: 2150,
-      grossProfit: 3340,
-      paymentMethod: "cod",
-      paymentStatus: "pending_cod",
-      fulfillmentStatus: "processing"
-    };
-    const customerPreview = buildCustomerOrderEmail(sampleOrder, data.settings);
-    const ownerPreview = buildOwnerOrderEmail(sampleOrder, data.settings);
-    const newsletterPreview = buildNewsletterWelcomeEmail("client@example.com", data.settings);
-    res.json({
-      orderNumber: sampleOrder.orderNumber,
-      customerSubject: customerPreview.subject,
-      customerHtml: customerPreview.html,
-      ownerSubject: ownerPreview.subject,
-      ownerHtml: ownerPreview.html,
-      newsletterSubject: newsletterPreview.subject,
-      newsletterHtml: newsletterPreview.html
-    });
-  });
-  app.post("/api/owner/test-email", requireOwnerAuth, async (req, res) => {
-    const data = readStoreData();
-    const { recipient, mode } = readBodyObject(req);
-    const ownerEmail = resolveStoreOwnerEmail(data.settings);
-    const target = recipient && validateNewsletterEmail(recipient) ? recipient.trim().toLowerCase() : ownerEmail;
-    if (mode === "sample_order") {
-      const firstProd = data.products[0];
-      const sampleOrder = {
-        id: `ord_test_${Date.now()}`,
-        orderNumber: "AVR-TEST-1045",
+      }
+      data.settings = {
+        ...data.settings,
+        ...incoming,
+        sectionImages: mergedSectionImages,
+        categoryStripItems: sanitizedCategories,
+        promoBanner: incoming.promoBanner ? { ...data.settings.promoBanner, ...incoming.promoBanner } : data.settings.promoBanner,
+        sectionTitles: incoming.sectionTitles ? { ...data.settings.sectionTitles, ...incoming.sectionTitles } : data.settings.sectionTitles,
+        sectionVisibility: incoming.sectionVisibility ? { ...data.settings.sectionVisibility, ...incoming.sectionVisibility } : data.settings.sectionVisibility,
+        heroSlides: sanitizedSlides
+      };
+      await writeStoreDataAsync(data);
+      res.json(data.settings);
+    })
+  );
+  app.get(
+    "/api/owner/email-status",
+    requireOwnerAuth,
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
+      const transport = getEmailTransportStatus();
+      res.json({
+        ...transport,
+        ownerEmail: resolveStoreOwnerEmail(data.settings),
+        supportEmail: resolveStoreSupportEmail(data.settings),
+        orderAlertsEnabled: data.settings.orderAlertsEnabled,
+        newsletterWelcomeEnabled: data.settings.newsletterWelcomeEnabled
+      });
+    })
+  );
+  app.get(
+    "/api/owner/email-preview",
+    requireOwnerAuth,
+    asyncHandler(async (_req, res) => {
+      const data = await readStoreDataAsync();
+      const sampleOrder = data.orders[0] || {
+        id: "ord_preview",
+        orderNumber: "AVR-1045",
         createdAt: (/* @__PURE__ */ new Date()).toISOString(),
         customer: {
-          fullName: "Aarav Khan (Test)",
-          email: target,
+          fullName: "Aarav Khan",
+          email: "client@example.com",
           phone: "",
           address: "House 14, Street 6, Sector F-7/2",
           city: "Islamabad",
@@ -2907,567 +2964,678 @@ function createApiApp() {
         },
         items: [
           {
-            productId: firstProd?.id || "prod_polo_01",
-            sku: firstProd?.sku || "AVR-PL-104",
-            title: firstProd?.title || "HERITAGE PIQU\xC9 KNIT POLO",
-            price: firstProd?.price || 5490,
-            costPrice: firstProd?.costPrice || 2150,
-            image: firstProd?.image || "",
+            productId: data.products[0]?.id || "prod_polo_01",
+            sku: data.products[0]?.sku || "AVR-PL-104",
+            title: data.products[0]?.title || "HERITAGE PIQU\xC9 KNIT POLO",
+            price: data.products[0]?.price || 5490,
+            costPrice: data.products[0]?.costPrice || 2150,
+            image: data.products[0]?.image || "",
             size: "M",
             colorName: "Forest Emerald",
             colorHex: "#104934",
             quantity: 1
           }
         ],
-        subtotal: firstProd?.price || 5490,
+        subtotal: 5490,
         shippingFee: 0,
         discountAmount: 0,
-        total: firstProd?.price || 5490,
-        totalCost: firstProd?.costPrice || 2150,
-        grossProfit: (firstProd?.price || 5490) - (firstProd?.costPrice || 2150),
+        total: 5490,
+        totalCost: 2150,
+        grossProfit: 3340,
         paymentMethod: "cod",
         paymentStatus: "pending_cod",
         fulfillmentStatus: "processing"
       };
-      const summary = await sendOrderEmails(sampleOrder, data.settings);
+      const customerPreview = buildCustomerOrderEmail(sampleOrder, data.settings);
+      const ownerPreview = buildOwnerOrderEmail(sampleOrder, data.settings);
+      const newsletterPreview = buildNewsletterWelcomeEmail("client@example.com", data.settings);
       res.json({
-        ok: summary.customerEmailSent || summary.ownerEmailSent,
-        recipient: target,
-        ownerEmail: summary.ownerEmail,
-        provider: summary.provider,
-        error: summary.error,
-        summary
+        orderNumber: sampleOrder.orderNumber,
+        customerSubject: customerPreview.subject,
+        customerHtml: customerPreview.html,
+        ownerSubject: ownerPreview.subject,
+        ownerHtml: ownerPreview.html,
+        newsletterSubject: newsletterPreview.subject,
+        newsletterHtml: newsletterPreview.html
       });
-      return;
-    }
-    const payload = buildTestEmail(target, data.settings);
-    const result = await deliverEmail({
-      to: target,
-      replyTo: target,
-      subject: payload.subject,
-      html: payload.html,
-      text: payload.text
-    });
-    res.json({
-      ok: result.sent,
-      recipient: target,
-      provider: result.provider,
-      error: result.error
-    });
-  });
-  app.post("/api/contact", async (req, res) => {
-    const now = Date.now();
-    const clientKey = getClientKey(req);
-    const existing = contactAttempts.get(clientKey);
-    if (existing && now - existing.windowStart < LOCKOUT_WINDOW_MS && existing.count >= 10) {
-      res.status(429).json({
-        error: "Too many inquiries submitted recently. Please wait a few minutes or email us directly."
-      });
-      return;
-    }
-    const body = readBodyObject(req);
-    const name = typeof body.name === "string" ? body.name.trim().slice(0, 80) : "";
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    const subject = typeof body.subject === "string" ? body.subject.trim().slice(0, 120) : "";
-    const orderNumber = typeof body.orderNumber === "string" ? body.orderNumber.trim().slice(0, 32) : "";
-    const message = typeof body.message === "string" ? body.message.trim().slice(0, 2e3) : "";
-    if (name.length < 2) {
-      res.status(400).json({ error: "Please enter your full name." });
-      return;
-    }
-    if (!validateNewsletterEmail(email)) {
-      res.status(400).json({ error: "Please enter a valid email address so we can reply." });
-      return;
-    }
-    if (message.length < 5) {
-      res.status(400).json({ error: "Please enter your message or question." });
-      return;
-    }
-    if (!existing || now - existing.windowStart >= LOCKOUT_WINDOW_MS) {
-      contactAttempts.set(clientKey, { count: 1, windowStart: now });
-    } else {
-      existing.count += 1;
-    }
-    const data = readStoreData();
-    const supportEmail = resolveStoreSupportEmail(data.settings);
-    const ownerEmail = resolveStoreOwnerEmail(data.settings);
-    const inboxTarget = supportEmail || ownerEmail;
-    const payload = { name, email, subject, orderNumber, message };
-    const ownerMail = buildContactInquiryOwnerEmail(payload, data.settings);
-    const customerMail = buildContactInquiryCustomerEmail(payload, data.settings);
-    const [ownerRes, customerRes] = await deliverEmailBatch([
-      {
-        to: inboxTarget,
-        replyTo: email,
-        subject: ownerMail.subject,
-        html: ownerMail.html,
-        text: ownerMail.text
-      },
-      {
-        to: email,
-        replyTo: inboxTarget,
-        subject: customerMail.subject,
-        html: customerMail.html,
-        text: customerMail.text
-      }
-    ]);
-    res.status(201).json({
-      received: true,
-      routedTo: inboxTarget,
-      ownerEmailSent: ownerRes.sent,
-      customerAckSent: customerRes.sent
-    });
-  });
-  app.post("/api/newsletter", async (req, res) => {
-    const { email } = readBodyObject(req);
-    if (!email || !validateNewsletterEmail(email)) {
-      res.status(400).json({ error: "Please enter a valid email address." });
-      return;
-    }
-    const cleanEmail = email.trim().toLowerCase();
-    const data = readStoreData();
-    const subs = Array.isArray(data.newsletterSubscribers) ? data.newsletterSubscribers : [];
-    if (!subs.includes(cleanEmail)) {
-      subs.push(cleanEmail);
-    }
-    data.newsletterSubscribers = subs;
-    writeStoreData(data);
-    let welcomeSent = false;
-    if (data.settings.newsletterWelcomeEnabled !== false) {
-      const welcomeMail = buildNewsletterWelcomeEmail(cleanEmail, data.settings);
-      const delivery = await deliverEmail({
-        to: cleanEmail,
-        replyTo: resolveStoreSupportEmail(data.settings),
-        subject: welcomeMail.subject,
-        html: welcomeMail.html,
-        text: welcomeMail.text
-      });
-      welcomeSent = delivery.sent;
-    }
-    res.status(201).json({ subscribed: true, email: cleanEmail, welcomeSent });
-  });
-  app.post("/api/products", requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const body = readBodyObject(req);
-    if (!body.title || !body.title.trim()) {
-      res.status(400).json({ error: "Product title is required." });
-      return;
-    }
-    const price = Number(body.price);
-    const costPrice = Number(body.costPrice ?? 0);
-    if (!Number.isFinite(price) || price <= 0) {
-      res.status(400).json({ error: "Valid retail price is required." });
-      return;
-    }
-    const id = `prod_${Date.now()}`;
-    const slug = body.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const { sizes, stockBySize } = sanitizeSizesAndStock(
-      body.sizes,
-      body.stockBySize,
-      ["XS", "S", "M", "L", "XL"],
-      {}
-    );
-    const safeMainImage = sanitizeImageUrl(body.image) || "/src/assets/images/product_polo_emerald_1796288216364.jpg";
-    const safeGallery = Array.isArray(body.galleryImages) ? body.galleryImages.map((u) => sanitizeImageUrl(u)).filter((u) => Boolean(u)) : void 0;
-    const safeColors = sanitizeColors(body.colors) || [
-      { name: "Jet Black", hex: "#000000", stock: 25 },
-      { name: "Forest Emerald", hex: "#104934", stock: 20 }
-    ];
-    const safeCare = sanitizeCareInstructions(body.careInstructions) || [
-      "Machine wash cold gentle cycle",
-      "Dry flat away from direct heat"
-    ];
-    const safeSizeChart = sanitizeSizeChart(body.sizeChart);
-    const newProduct = {
-      id,
-      slug: `${slug}-${id.slice(-4)}`,
-      sku: body.sku?.trim() || `AVR-${Math.floor(1e3 + Math.random() * 9e3)}`,
-      title: body.title.trim(),
-      subtitle: body.subtitle?.trim() || `CONTEMPORARY FIT | ${body.gender || "MEN"}`,
-      category: body.category || "New Arrivals",
-      subCategory: body.subCategory || "Outerwear",
-      gender: body.gender || "MEN",
-      collection: body.collection?.trim() || "AVOR Studio",
-      price,
-      compareAtPrice: body.compareAtPrice && Number(body.compareAtPrice) > price ? Number(body.compareAtPrice) : void 0,
-      costPrice: Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : 0,
-      description: body.description?.trim() || "Crafted with precision tailoring and breathable heavyweight fabric for effortless daily wear.",
-      fabric: body.fabric?.trim() || "100% Combed Cotton",
-      fit: body.fit?.trim() || "Tailored Contemporary Fit",
-      modelInfo: body.modelInfo?.trim() || "Model is 183cm wearing size M",
-      careInstructions: safeCare,
-      sizes,
-      colors: safeColors,
-      stockBySize,
-      sizeChart: safeSizeChart && safeSizeChart.length > 0 ? safeSizeChart : void 0,
-      sizeChartNote: body.sizeChartNote?.trim() || void 0,
-      image: safeMainImage,
-      galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : void 0,
-      badgeText: body.badgeText?.trim() || void 0,
-      featured: body.featured ?? true,
-      active: body.active ?? true,
-      dropshipperId: body.dropshipperId,
-      supplierName: body.supplierName?.trim() || "AVOR Atelier Direct",
-      supplierSku: body.supplierSku?.trim() || void 0,
-      createdAt: (/* @__PURE__ */ new Date()).toISOString()
-    };
-    data.products.unshift(newProduct);
-    writeStoreData(data);
-    res.status(201).json(newProduct);
-  });
-  app.patch("/api/products/:id", requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const index = data.products.findIndex((p) => p.id === req.params.id);
-    if (index === -1) {
-      res.status(404).json({ error: "Product not found." });
-      return;
-    }
-    const patch = readBodyObject(req);
-    const current = data.products[index];
-    const safeImage = patch.image !== void 0 ? sanitizeImageUrl(patch.image) || current.image : current.image;
-    const safeGallery = patch.galleryImages !== void 0 ? Array.isArray(patch.galleryImages) ? patch.galleryImages.map((u) => sanitizeImageUrl(u)).filter((u) => Boolean(u)) : current.galleryImages : current.galleryImages;
-    const { sizes, stockBySize } = patch.sizes !== void 0 || patch.stockBySize !== void 0 ? sanitizeSizesAndStock(
-      patch.sizes ?? current.sizes,
-      patch.stockBySize ?? current.stockBySize,
-      current.sizes,
-      current.stockBySize
-    ) : { sizes: current.sizes, stockBySize: current.stockBySize };
-    const safeColors = patch.colors !== void 0 ? sanitizeColors(patch.colors) || current.colors : current.colors;
-    const safeCare = patch.careInstructions !== void 0 ? sanitizeCareInstructions(patch.careInstructions) || current.careInstructions : current.careInstructions;
-    const safeSizeChart = patch.sizeChart !== void 0 ? sanitizeSizeChart(patch.sizeChart) : current.sizeChart;
-    const updated = {
-      ...current,
-      ...patch,
-      title: patch.title !== void 0 ? patch.title.trim() || current.title : current.title,
-      subtitle: patch.subtitle !== void 0 ? patch.subtitle.trim() : current.subtitle,
-      sku: patch.sku !== void 0 ? patch.sku.trim() || current.sku : current.sku,
-      collection: patch.collection !== void 0 ? patch.collection.trim() : current.collection,
-      description: patch.description !== void 0 ? patch.description.trim() : current.description,
-      fabric: patch.fabric !== void 0 ? patch.fabric.trim() : current.fabric,
-      fit: patch.fit !== void 0 ? patch.fit.trim() : current.fit,
-      modelInfo: patch.modelInfo !== void 0 ? patch.modelInfo.trim() : current.modelInfo,
-      supplierName: patch.supplierName !== void 0 ? patch.supplierName.trim() : current.supplierName,
-      supplierSku: patch.supplierSku !== void 0 ? patch.supplierSku.trim() || void 0 : current.supplierSku,
-      badgeText: patch.badgeText !== void 0 ? patch.badgeText.trim() || void 0 : current.badgeText,
-      sizes,
-      stockBySize,
-      colors: safeColors,
-      careInstructions: safeCare,
-      sizeChart: safeSizeChart && safeSizeChart.length > 0 ? safeSizeChart : void 0,
-      sizeChartNote: patch.sizeChartNote !== void 0 ? patch.sizeChartNote.trim() || void 0 : current.sizeChartNote,
-      image: safeImage,
-      galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : void 0,
-      price: patch.price !== void 0 ? Number(patch.price) : current.price,
-      costPrice: patch.costPrice !== void 0 ? Number(patch.costPrice) : current.costPrice,
-      compareAtPrice: patch.compareAtPrice !== void 0 ? patch.compareAtPrice && Number(patch.compareAtPrice) > 0 ? Number(patch.compareAtPrice) : void 0 : current.compareAtPrice
-    };
-    data.products[index] = updated;
-    writeStoreData(data);
-    res.json(updated);
-  });
-  app.delete("/api/products/:id", requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const exists = data.products.some((p) => p.id === req.params.id);
-    if (!exists) {
-      res.status(404).json({ error: "Product not found." });
-      return;
-    }
-    data.products = data.products.filter((p) => p.id !== req.params.id);
-    writeStoreData(data);
-    res.json({ deleted: true, id: req.params.id });
-  });
-  app.patch("/api/dropshippers/:id", requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const idx = data.dropshippers.findIndex((d) => d.id === req.params.id);
-    if (idx === -1) {
-      res.status(404).json({ error: "Dropshipper provider not found." });
-      return;
-    }
-    const { status, apiKey, markupPercent, autoSyncInventory, syncNow } = readBodyObject(req);
-    const current = data.dropshippers[idx];
-    const maskedKey = apiKey && apiKey.trim().length > 0 ? `${apiKey.trim().slice(0, 6)}\u2022\u2022\u2022\u2022\u2022\u2022${apiKey.trim().slice(-4)}` : current.apiKeyMasked || (status === "connected" ? `key_live_\u2022\u2022\u2022\u2022\u2022\u2022${current.id.slice(-4)}` : "");
-    data.dropshippers[idx] = {
-      ...current,
-      status: status ?? current.status,
-      apiKeyMasked: status === "disconnected" ? "" : maskedKey,
-      markupPercent: markupPercent !== void 0 ? Number(markupPercent) : current.markupPercent,
-      autoSyncInventory: autoSyncInventory ?? current.autoSyncInventory,
-      lastSyncedAt: status === "connected" || syncNow ? (/* @__PURE__ */ new Date()).toISOString() : current.lastSyncedAt
-    };
-    writeStoreData(data);
-    res.json(data.dropshippers[idx]);
-  });
-  app.post("/api/dropshippers", requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const { name, region, specialty, apiEndpoint, apiKey, markupPercent, shippingDays } = readBodyObject(req);
-    if (!name?.trim()) {
-      res.status(400).json({ error: "Supplier name is required." });
-      return;
-    }
-    const id = `ds_${Date.now()}`;
-    const newProvider = {
-      id,
-      name: name.trim(),
-      region: region?.trim() || "Global Supplier Network",
-      specialty: specialty?.trim() || "Apparel & Accessories",
-      status: "connected",
-      apiEndpoint: sanitizeHttpUrl(apiEndpoint),
-      apiKeyMasked: apiKey?.trim() ? `${apiKey.trim().slice(0, 5)}\u2022\u2022\u2022\u2022\u2022\u2022${apiKey.trim().slice(-3)}` : `sup_live_\u2022\u2022\u2022\u2022\u2022\u2022${id.slice(-4)}`,
-      markupPercent: Number(markupPercent) || 130,
-      autoSyncInventory: true,
-      shippingDays: shippingDays?.trim() || "4\u20137 Business Days",
-      lastSyncedAt: (/* @__PURE__ */ new Date()).toISOString(),
-      catalogFeed: [
-        {
-          supplierSku: `SUP-${Math.floor(100 + Math.random() * 899)}`,
-          title: `${name.trim()} Signature Relaxed Overshirt`,
-          category: "New Arrivals",
-          subCategory: "Outerwear",
-          gender: "MEN",
-          collection: "Supplier Capsule",
-          supplierCost: 2600,
-          suggestedRetail: applyMarkupRule(
-            2600,
-            Number(markupPercent) || 130,
-            data.settings.currencyCode
-          ),
-          fabric: "100% Heavyweight Twill Cotton",
-          fit: "Relaxed Contemporary Fit",
-          sizes: ["S", "M", "L", "XL"],
-          colors: [
-            { name: "Jet Black", hex: "#000000", stock: 30 },
-            { name: "Forest Emerald", hex: "#104934", stock: 22 }
+    })
+  );
+  app.post(
+    "/api/owner/test-email",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const { recipient, mode } = readBodyObject(req);
+      const ownerEmail = resolveStoreOwnerEmail(data.settings);
+      const target = recipient && validateNewsletterEmail(recipient) ? recipient.trim().toLowerCase() : ownerEmail;
+      if (mode === "sample_order") {
+        const firstProd = data.products[0];
+        const sampleOrder = {
+          id: `ord_test_${Date.now()}`,
+          orderNumber: "AVR-TEST-1045",
+          createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+          customer: {
+            fullName: "Aarav Khan (Test)",
+            email: target,
+            phone: "",
+            address: "House 14, Street 6, Sector F-7/2",
+            city: "Islamabad",
+            postalCode: "44000",
+            country: "Pakistan"
+          },
+          items: [
+            {
+              productId: firstProd?.id || "prod_polo_01",
+              sku: firstProd?.sku || "AVR-PL-104",
+              title: firstProd?.title || "HERITAGE PIQU\xC9 KNIT POLO",
+              price: firstProd?.price || 5490,
+              costPrice: firstProd?.costPrice || 2150,
+              image: firstProd?.image || "",
+              size: "M",
+              colorName: "Forest Emerald",
+              colorHex: "#104934",
+              quantity: 1
+            }
           ],
-          image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-          stockAvailable: 52
+          subtotal: firstProd?.price || 5490,
+          shippingFee: 0,
+          discountAmount: 0,
+          total: firstProd?.price || 5490,
+          totalCost: firstProd?.costPrice || 2150,
+          grossProfit: (firstProd?.price || 5490) - (firstProd?.costPrice || 2150),
+          paymentMethod: "cod",
+          paymentStatus: "pending_cod",
+          fulfillmentStatus: "processing"
+        };
+        const summary = await sendOrderEmails(sampleOrder, data.settings);
+        res.json({
+          ok: summary.customerEmailSent || summary.ownerEmailSent,
+          recipient: target,
+          ownerEmail: summary.ownerEmail,
+          provider: summary.provider,
+          error: summary.error,
+          summary
+        });
+        return;
+      }
+      const payload = buildTestEmail(target, data.settings);
+      const result = await deliverEmail({
+        to: target,
+        replyTo: target,
+        subject: payload.subject,
+        html: payload.html,
+        text: payload.text
+      });
+      res.json({
+        ok: result.sent,
+        recipient: target,
+        provider: result.provider,
+        error: result.error
+      });
+    })
+  );
+  app.post(
+    "/api/contact",
+    asyncHandler(async (req, res) => {
+      const now = Date.now();
+      const clientKey = getClientKey(req);
+      const existing = contactAttempts.get(clientKey);
+      if (existing && now - existing.windowStart < LOCKOUT_WINDOW_MS && existing.count >= 10) {
+        res.status(429).json({
+          error: "Too many inquiries submitted recently. Please wait a few minutes or email us directly."
+        });
+        return;
+      }
+      const body = readBodyObject(req);
+      const name = typeof body.name === "string" ? body.name.trim().slice(0, 80) : "";
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      const subject = typeof body.subject === "string" ? body.subject.trim().slice(0, 120) : "";
+      const orderNumber = typeof body.orderNumber === "string" ? body.orderNumber.trim().slice(0, 32) : "";
+      const message = typeof body.message === "string" ? body.message.trim().slice(0, 2e3) : "";
+      if (name.length < 2) {
+        res.status(400).json({ error: "Please enter your full name." });
+        return;
+      }
+      if (!validateNewsletterEmail(email)) {
+        res.status(400).json({ error: "Please enter a valid email address so we can reply." });
+        return;
+      }
+      if (message.length < 5) {
+        res.status(400).json({ error: "Please enter your message or question." });
+        return;
+      }
+      if (!existing || now - existing.windowStart >= LOCKOUT_WINDOW_MS) {
+        contactAttempts.set(clientKey, { count: 1, windowStart: now });
+      } else {
+        existing.count += 1;
+      }
+      const data = await readStoreDataAsync();
+      const supportEmail = resolveStoreSupportEmail(data.settings);
+      const ownerEmail = resolveStoreOwnerEmail(data.settings);
+      const inboxTarget = supportEmail || ownerEmail;
+      const payload = { name, email, subject, orderNumber, message };
+      const ownerMail = buildContactInquiryOwnerEmail(payload, data.settings);
+      const customerMail = buildContactInquiryCustomerEmail(payload, data.settings);
+      const [ownerRes, customerRes] = await deliverEmailBatch([
+        {
+          to: inboxTarget,
+          replyTo: email,
+          subject: ownerMail.subject,
+          html: ownerMail.html,
+          text: ownerMail.text
+        },
+        {
+          to: email,
+          replyTo: inboxTarget,
+          subject: customerMail.subject,
+          html: customerMail.html,
+          text: customerMail.text
         }
-      ]
-    };
-    data.dropshippers.push(newProvider);
-    writeStoreData(data);
-    res.status(201).json(newProvider);
-  });
-  app.post("/api/dropshippers/:id/import", requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const provider = data.dropshippers.find((d) => d.id === req.params.id);
-    if (!provider) {
-      res.status(404).json({ error: "Dropshipper not found." });
-      return;
-    }
-    if (provider.status !== "connected") {
-      res.status(400).json({ error: "Connect this dropshipper before importing products." });
-      return;
-    }
-    const { supplierSku, customRetailPrice } = readBodyObject(req);
-    const item = provider.catalogFeed.find(
-      (c) => c.supplierSku === supplierSku
-    );
-    if (!item) {
-      res.status(404).json({ error: "Supplier SKU not found in feed." });
-      return;
-    }
-    const existing = data.products.find((p) => p.supplierSku === supplierSku);
-    if (existing) {
-      res.status(409).json({ error: "This supplier SKU is already imported in your catalog." });
-      return;
-    }
-    const retailPrice = customRetailPrice && Number(customRetailPrice) > 0 ? Number(customRetailPrice) : applyMarkupRule(item.supplierCost, provider.markupPercent, data.settings.currencyCode);
-    const stockBySize = {};
-    for (const s of item.sizes) {
-      stockBySize[s] = Math.max(4, Math.floor(item.stockAvailable / item.sizes.length));
-    }
-    const importedProduct = {
-      id: `prod_${Date.now()}`,
-      slug: `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString().slice(-4)}`,
-      sku: `AVR-${item.supplierSku}`,
-      title: item.title,
-      subtitle: `${item.fit.toUpperCase()} | ${item.gender || "UNISEX"}`,
-      category: item.category,
-      subCategory: item.subCategory || "Outerwear",
-      gender: item.gender || "UNISEX",
-      collection: item.collection,
-      price: retailPrice,
-      compareAtPrice: Math.round(retailPrice * 1.2),
-      costPrice: item.supplierCost,
-      description: `Curated high-street piece fulfilled directly via ${provider.name} (${provider.shippingDays}). Engineered with ${item.fabric.toLowerCase()} in a ${item.fit.toLowerCase()}.`,
-      fabric: item.fabric,
-      fit: item.fit,
-      modelInfo: "Standard studio silhouette \xB7 True to size",
-      careInstructions: ["Machine wash cold with similar colors", "Do not bleach \xB7 Dry flat"],
-      sizes: item.sizes,
-      colors: item.colors,
-      stockBySize,
-      sizeChartNote: "Standard studio measurements in inches",
-      sizeChart: item.sizes.map((s) => ({
-        size: s,
-        chest: s === "XS" ? '38"' : s === "S" ? '40"' : s === "M" ? '42"' : s === "L" ? '44"' : '46"',
-        length: s === "XS" ? '26.5"' : s === "S" ? '27.5"' : s === "M" ? '28.5"' : s === "L" ? '29.5"' : '30.5"'
-      })),
-      image: item.image,
-      badgeText: "New Import",
-      featured: true,
-      active: true,
-      dropshipperId: provider.id,
-      supplierName: provider.name,
-      supplierSku: item.supplierSku,
-      createdAt: (/* @__PURE__ */ new Date()).toISOString()
-    };
-    data.products.unshift(importedProduct);
-    writeStoreData(data);
-    res.status(201).json(importedProduct);
-  });
-  app.post("/api/dropshippers/:id/feed", requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const provider = data.dropshippers.find((d) => d.id === req.params.id);
-    if (!provider) {
-      res.status(404).json({ error: "Marketplace or dropshipper provider not found." });
-      return;
-    }
-    const body = readBodyObject(req);
-    const title = (body.title || "").trim().toUpperCase();
-    const supplierCost = Number(body.supplierCost);
-    if (!title || !Number.isFinite(supplierCost) || supplierCost <= 0) {
-      res.status(400).json({ error: "Product title and valid wholesale/supplier cost are required." });
-      return;
-    }
-    const skuBase = (body.supplierSku || `${provider.id.replace("ds_", "").toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`).trim().toUpperCase();
-    const cleanImage = sanitizeImageUrl(body.image) || "/src/assets/images/hero_poprix_campaign_1796288216808.jpg";
-    const feedItem = {
-      supplierSku: skuBase,
-      title,
-      category: body.category || "New Arrivals",
-      subCategory: body.subCategory || "Outerwear",
-      gender: body.gender || "UNISEX",
-      collection: provider.name.split(" ")[0] + " Sync",
-      supplierCost,
-      suggestedRetail: applyMarkupRule(supplierCost, provider.markupPercent, data.settings.currencyCode),
-      fabric: (body.fabric || "100% Combed Heavyweight Cotton").trim(),
-      fit: (body.fit || "Relaxed Contemporary Fit").trim(),
-      sizes: ["S", "M", "L", "XL"],
-      colors: [
-        { name: "Jet Black", hex: "#000000", stock: 30 },
-        { name: "Forest Emerald", hex: "#104934", stock: 25 }
-      ],
-      image: cleanImage,
-      stockAvailable: 55
-    };
-    provider.catalogFeed.unshift(feedItem);
-    provider.lastSyncedAt = (/* @__PURE__ */ new Date()).toISOString();
-    writeStoreData(data);
-    res.status(201).json({ provider, item: feedItem });
-  });
-  app.post("/api/orders", async (req, res) => {
-    const data = readStoreData();
-    const { customer, items, promoCode, paymentMethod } = readBodyObject(req);
-    if (!Array.isArray(items) || items.length === 0) {
-      res.status(400).json({ error: "Your shopping bag is empty." });
-      return;
-    }
-    if (!customer || typeof customer !== "object") {
-      res.status(400).json({ error: "Please complete all required shipping fields." });
-      return;
-    }
-    const sanitizedCustomer = {
-      fullName: (customer.fullName || "").trim(),
-      email: (customer.email || "").trim().toLowerCase(),
-      phone: (customer.phone || "").trim(),
-      address: (customer.address || "").trim(),
-      city: (customer.city || "").trim(),
-      postalCode: (customer.postalCode || "").trim(),
-      country: (customer.country || "Pakistan").trim()
-    };
-    const validationErrors = validateCheckoutForm(sanitizedCustomer);
-    if (Object.keys(validationErrors).length > 0) {
-      res.status(400).json({
-        error: "Please complete all required shipping fields.",
-        validationErrors
+      ]);
+      res.status(201).json({
+        received: true,
+        routedTo: inboxTarget,
+        ownerEmailSent: ownerRes.sent,
+        customerAckSent: customerRes.sent
       });
-      return;
-    }
-    const authoritativeItems = [];
-    for (const clientItem of items) {
-      const serverProd = data.products.find((p) => p.id === clientItem.productId && p.active);
-      if (!serverProd) {
-        res.status(400).json({ error: "One or more items in your bag are no longer available." });
+    })
+  );
+  app.post(
+    "/api/newsletter",
+    asyncHandler(async (req, res) => {
+      const { email } = readBodyObject(req);
+      if (!email || !validateNewsletterEmail(email)) {
+        res.status(400).json({ error: "Please enter a valid email address." });
         return;
       }
-      const qty = Math.floor(Number(clientItem.quantity));
-      if (!Number.isFinite(qty) || qty < 1 || qty > 50) {
-        res.status(400).json({ error: "Invalid item quantity." });
+      const cleanEmail = email.trim().toLowerCase();
+      const data = await readStoreDataAsync();
+      const subs = Array.isArray(data.newsletterSubscribers) ? data.newsletterSubscribers : [];
+      if (!subs.includes(cleanEmail)) {
+        subs.push(cleanEmail);
+      }
+      data.newsletterSubscribers = subs;
+      await writeStoreDataAsync(data);
+      let welcomeSent = false;
+      if (data.settings.newsletterWelcomeEnabled !== false) {
+        const welcomeMail = buildNewsletterWelcomeEmail(cleanEmail, data.settings);
+        const delivery = await deliverEmail({
+          to: cleanEmail,
+          replyTo: resolveStoreSupportEmail(data.settings),
+          subject: welcomeMail.subject,
+          html: welcomeMail.html,
+          text: welcomeMail.text
+        });
+        welcomeSent = delivery.sent;
+      }
+      res.status(201).json({ subscribed: true, email: cleanEmail, welcomeSent });
+    })
+  );
+  app.post(
+    "/api/products",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const body = readBodyObject(req);
+      if (!body.title || !body.title.trim()) {
+        res.status(400).json({ error: "Product title is required." });
         return;
       }
-      authoritativeItems.push({
-        ...clientItem,
-        quantity: qty,
-        price: serverProd.price,
-        costPrice: serverProd.costPrice,
-        title: serverProd.title,
-        sku: serverProd.sku,
-        image: serverProd.image,
-        supplierName: serverProd.supplierName
-      });
-    }
-    const totals = calculateCartTotals(authoritativeItems, data.settings, promoCode);
-    const hasDropshippedItem = authoritativeItems.some((i) => {
-      const p = data.products.find((prod) => prod.id === i.productId);
-      return Boolean(p?.dropshipperId);
-    });
-    const nextNumber = 1043 + data.orders.length;
-    const newOrder = {
-      id: `ord_${Date.now()}`,
-      orderNumber: `AVR-${nextNumber}`,
-      createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-      customer: sanitizedCustomer,
-      items: authoritativeItems,
-      subtotal: totals.subtotal,
-      shippingFee: totals.shippingFee,
-      discountCode: totals.discountApplied ? promoCode?.trim().toUpperCase() : void 0,
-      discountAmount: totals.discountAmount,
-      total: totals.total,
-      totalCost: totals.totalCost,
-      grossProfit: totals.grossProfit,
-      paymentMethod: paymentMethod || "cod",
-      paymentStatus: paymentMethod === "cod" ? "pending_cod" : "paid",
-      fulfillmentStatus: hasDropshippedItem ? "sent_to_dropshipper" : "processing"
-    };
-    for (const item of authoritativeItems) {
-      const prod = data.products.find((p) => p.id === item.productId);
-      if (prod && prod.stockBySize[item.size] !== void 0) {
-        prod.stockBySize[item.size] = Math.max(0, prod.stockBySize[item.size] - item.quantity);
+      const price = Number(body.price);
+      const costPrice = Number(body.costPrice ?? 0);
+      if (!Number.isFinite(price) || price <= 0) {
+        res.status(400).json({ error: "Valid retail price is required." });
+        return;
       }
-    }
-    data.orders.unshift(newOrder);
-    writeStoreData(data);
-    const emailDelivery = await sendOrderEmails(newOrder, data.settings);
-    newOrder.emailDelivery = emailDelivery;
-    writeStoreData(data);
-    res.status(201).json(newOrder);
-  });
-  app.post("/api/owner/orders/:id/resend-email", requireOwnerAuth, async (req, res) => {
-    const data = readStoreData();
-    const order = data.orders.find((o) => o.id === req.params.id);
-    if (!order) {
-      res.status(404).json({ error: "Order not found." });
-      return;
-    }
-    const emailDelivery = await sendOrderEmails(order, data.settings);
-    order.emailDelivery = emailDelivery;
-    writeStoreData(data);
-    res.json({ order, emailDelivery });
-  });
-  app.patch("/api/orders/:id", requireOwnerAuth, (req, res) => {
-    const data = readStoreData();
-    const order = data.orders.find((o) => o.id === req.params.id);
-    if (!order) {
-      res.status(404).json({ error: "Order not found." });
-      return;
-    }
-    const { fulfillmentStatus, paymentStatus } = readBodyObject(req);
-    if (fulfillmentStatus) order.fulfillmentStatus = fulfillmentStatus;
-    if (paymentStatus) order.paymentStatus = paymentStatus;
-    writeStoreData(data);
-    res.json(order);
-  });
+      const id = `prod_${Date.now()}`;
+      const slug = body.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const { sizes, stockBySize } = sanitizeSizesAndStock(
+        body.sizes,
+        body.stockBySize,
+        ["XS", "S", "M", "L", "XL"],
+        {}
+      );
+      const safeMainImage = sanitizeImageUrl(body.image) || "/src/assets/images/product_polo_emerald_1796288216364.jpg";
+      const safeGallery = Array.isArray(body.galleryImages) ? body.galleryImages.map((u) => sanitizeImageUrl(u)).filter((u) => Boolean(u)) : void 0;
+      const safeColors = sanitizeColors(body.colors) || [
+        { name: "Jet Black", hex: "#000000", stock: 25 },
+        { name: "Forest Emerald", hex: "#104934", stock: 20 }
+      ];
+      const safeCare = sanitizeCareInstructions(body.careInstructions) || [
+        "Machine wash cold gentle cycle",
+        "Dry flat away from direct heat"
+      ];
+      const safeSizeChart = sanitizeSizeChart(body.sizeChart);
+      const newProduct = {
+        id,
+        slug: `${slug}-${id.slice(-4)}`,
+        sku: body.sku?.trim() || `AVR-${Math.floor(1e3 + Math.random() * 9e3)}`,
+        title: body.title.trim(),
+        subtitle: body.subtitle?.trim() || `CONTEMPORARY FIT | ${body.gender || "MEN"}`,
+        category: body.category || "New Arrivals",
+        subCategory: body.subCategory || "Outerwear",
+        gender: body.gender || "MEN",
+        collection: body.collection?.trim() || "AVOR Studio",
+        price,
+        compareAtPrice: body.compareAtPrice && Number(body.compareAtPrice) > price ? Number(body.compareAtPrice) : void 0,
+        costPrice: Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : 0,
+        description: body.description?.trim() || "Crafted with precision tailoring and breathable heavyweight fabric for effortless daily wear.",
+        fabric: body.fabric?.trim() || "100% Combed Cotton",
+        fit: body.fit?.trim() || "Tailored Contemporary Fit",
+        modelInfo: body.modelInfo?.trim() || "Model is 183cm wearing size M",
+        careInstructions: safeCare,
+        sizes,
+        colors: safeColors,
+        stockBySize,
+        sizeChart: safeSizeChart && safeSizeChart.length > 0 ? safeSizeChart : void 0,
+        sizeChartNote: body.sizeChartNote?.trim() || void 0,
+        image: safeMainImage,
+        galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : void 0,
+        badgeText: body.badgeText?.trim() || void 0,
+        featured: body.featured ?? true,
+        active: body.active ?? true,
+        dropshipperId: body.dropshipperId,
+        supplierName: body.supplierName?.trim() || "AVOR Atelier Direct",
+        supplierSku: body.supplierSku?.trim() || void 0,
+        createdAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      data.products.unshift(newProduct);
+      await writeStoreDataAsync(data);
+      res.status(201).json(newProduct);
+    })
+  );
+  app.patch(
+    "/api/products/:id",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const index = data.products.findIndex((p) => p.id === req.params.id);
+      if (index === -1) {
+        res.status(404).json({ error: "Product not found." });
+        return;
+      }
+      const patch = readBodyObject(req);
+      const current = data.products[index];
+      const safeImage = patch.image !== void 0 ? sanitizeImageUrl(patch.image) || current.image : current.image;
+      const safeGallery = patch.galleryImages !== void 0 ? Array.isArray(patch.galleryImages) ? patch.galleryImages.map((u) => sanitizeImageUrl(u)).filter((u) => Boolean(u)) : current.galleryImages : current.galleryImages;
+      const { sizes, stockBySize } = patch.sizes !== void 0 || patch.stockBySize !== void 0 ? sanitizeSizesAndStock(
+        patch.sizes ?? current.sizes,
+        patch.stockBySize ?? current.stockBySize,
+        current.sizes,
+        current.stockBySize
+      ) : { sizes: current.sizes, stockBySize: current.stockBySize };
+      const safeColors = patch.colors !== void 0 ? sanitizeColors(patch.colors) || current.colors : current.colors;
+      const safeCare = patch.careInstructions !== void 0 ? sanitizeCareInstructions(patch.careInstructions) || current.careInstructions : current.careInstructions;
+      const safeSizeChart = patch.sizeChart !== void 0 ? sanitizeSizeChart(patch.sizeChart) : current.sizeChart;
+      const updated = {
+        ...current,
+        ...patch,
+        title: patch.title !== void 0 ? patch.title.trim() || current.title : current.title,
+        subtitle: patch.subtitle !== void 0 ? patch.subtitle.trim() : current.subtitle,
+        sku: patch.sku !== void 0 ? patch.sku.trim() || current.sku : current.sku,
+        collection: patch.collection !== void 0 ? patch.collection.trim() : current.collection,
+        description: patch.description !== void 0 ? patch.description.trim() : current.description,
+        fabric: patch.fabric !== void 0 ? patch.fabric.trim() : current.fabric,
+        fit: patch.fit !== void 0 ? patch.fit.trim() : current.fit,
+        modelInfo: patch.modelInfo !== void 0 ? patch.modelInfo.trim() : current.modelInfo,
+        supplierName: patch.supplierName !== void 0 ? patch.supplierName.trim() : current.supplierName,
+        supplierSku: patch.supplierSku !== void 0 ? patch.supplierSku.trim() || void 0 : current.supplierSku,
+        badgeText: patch.badgeText !== void 0 ? patch.badgeText.trim() || void 0 : current.badgeText,
+        sizes,
+        stockBySize,
+        colors: safeColors,
+        careInstructions: safeCare,
+        sizeChart: safeSizeChart && safeSizeChart.length > 0 ? safeSizeChart : void 0,
+        sizeChartNote: patch.sizeChartNote !== void 0 ? patch.sizeChartNote.trim() || void 0 : current.sizeChartNote,
+        image: safeImage,
+        galleryImages: safeGallery && safeGallery.length > 0 ? safeGallery : void 0,
+        price: patch.price !== void 0 ? Number(patch.price) : current.price,
+        costPrice: patch.costPrice !== void 0 ? Number(patch.costPrice) : current.costPrice,
+        compareAtPrice: patch.compareAtPrice !== void 0 ? patch.compareAtPrice && Number(patch.compareAtPrice) > 0 ? Number(patch.compareAtPrice) : void 0 : current.compareAtPrice
+      };
+      data.products[index] = updated;
+      await writeStoreDataAsync(data);
+      res.json(updated);
+    })
+  );
+  app.delete(
+    "/api/products/:id",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const exists = data.products.some((p) => p.id === req.params.id);
+      if (!exists) {
+        res.status(404).json({ error: "Product not found." });
+        return;
+      }
+      data.products = data.products.filter((p) => p.id !== req.params.id);
+      await writeStoreDataAsync(data);
+      res.json({ deleted: true, id: req.params.id });
+    })
+  );
+  app.patch(
+    "/api/dropshippers/:id",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const idx = data.dropshippers.findIndex((d) => d.id === req.params.id);
+      if (idx === -1) {
+        res.status(404).json({ error: "Dropshipper provider not found." });
+        return;
+      }
+      const { status, apiKey, markupPercent, autoSyncInventory, syncNow } = readBodyObject(req);
+      const current = data.dropshippers[idx];
+      const maskedKey = apiKey && apiKey.trim().length > 0 ? `${apiKey.trim().slice(0, 6)}\u2022\u2022\u2022\u2022\u2022\u2022${apiKey.trim().slice(-4)}` : current.apiKeyMasked || (status === "connected" ? `key_live_\u2022\u2022\u2022\u2022\u2022\u2022${current.id.slice(-4)}` : "");
+      data.dropshippers[idx] = {
+        ...current,
+        status: status ?? current.status,
+        apiKeyMasked: status === "disconnected" ? "" : maskedKey,
+        markupPercent: markupPercent !== void 0 ? Number(markupPercent) : current.markupPercent,
+        autoSyncInventory: autoSyncInventory ?? current.autoSyncInventory,
+        lastSyncedAt: status === "connected" || syncNow ? (/* @__PURE__ */ new Date()).toISOString() : current.lastSyncedAt
+      };
+      await writeStoreDataAsync(data);
+      res.json(data.dropshippers[idx]);
+    })
+  );
+  app.post(
+    "/api/dropshippers",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const { name, region, specialty, apiEndpoint, apiKey, markupPercent, shippingDays } = readBodyObject(req);
+      if (!name?.trim()) {
+        res.status(400).json({ error: "Supplier name is required." });
+        return;
+      }
+      const id = `ds_${Date.now()}`;
+      const newProvider = {
+        id,
+        name: name.trim(),
+        region: region?.trim() || "Global Supplier Network",
+        specialty: specialty?.trim() || "Apparel & Accessories",
+        status: "connected",
+        apiEndpoint: sanitizeHttpUrl(apiEndpoint),
+        apiKeyMasked: apiKey?.trim() ? `${apiKey.trim().slice(0, 5)}\u2022\u2022\u2022\u2022\u2022\u2022${apiKey.trim().slice(-3)}` : `sup_live_\u2022\u2022\u2022\u2022\u2022\u2022${id.slice(-4)}`,
+        markupPercent: Number(markupPercent) || 130,
+        autoSyncInventory: true,
+        shippingDays: shippingDays?.trim() || "4\u20137 Business Days",
+        lastSyncedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        catalogFeed: [
+          {
+            supplierSku: `SUP-${Math.floor(100 + Math.random() * 899)}`,
+            title: `${name.trim()} Signature Relaxed Overshirt`,
+            category: "New Arrivals",
+            subCategory: "Outerwear",
+            gender: "MEN",
+            collection: "Supplier Capsule",
+            supplierCost: 2600,
+            suggestedRetail: applyMarkupRule(
+              2600,
+              Number(markupPercent) || 130,
+              data.settings.currencyCode
+            ),
+            fabric: "100% Heavyweight Twill Cotton",
+            fit: "Relaxed Contemporary Fit",
+            sizes: ["S", "M", "L", "XL"],
+            colors: [
+              { name: "Jet Black", hex: "#000000", stock: 30 },
+              { name: "Forest Emerald", hex: "#104934", stock: 22 }
+            ],
+            image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
+            stockAvailable: 52
+          }
+        ]
+      };
+      data.dropshippers.push(newProvider);
+      await writeStoreDataAsync(data);
+      res.status(201).json(newProvider);
+    })
+  );
+  app.post(
+    "/api/dropshippers/:id/import",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const provider = data.dropshippers.find((d) => d.id === req.params.id);
+      if (!provider) {
+        res.status(404).json({ error: "Dropshipper not found." });
+        return;
+      }
+      if (provider.status !== "connected") {
+        res.status(400).json({ error: "Connect this dropshipper before importing products." });
+        return;
+      }
+      const { supplierSku, customRetailPrice } = readBodyObject(req);
+      const item = provider.catalogFeed.find(
+        (c) => c.supplierSku === supplierSku
+      );
+      if (!item) {
+        res.status(404).json({ error: "Supplier SKU not found in feed." });
+        return;
+      }
+      const existing = data.products.find((p) => p.supplierSku === supplierSku);
+      if (existing) {
+        res.status(409).json({ error: "This supplier SKU is already imported in your catalog." });
+        return;
+      }
+      const retailPrice = customRetailPrice && Number(customRetailPrice) > 0 ? Number(customRetailPrice) : applyMarkupRule(item.supplierCost, provider.markupPercent, data.settings.currencyCode);
+      const stockBySize = {};
+      for (const s of item.sizes) {
+        stockBySize[s] = Math.max(4, Math.floor(item.stockAvailable / item.sizes.length));
+      }
+      const importedProduct = {
+        id: `prod_${Date.now()}`,
+        slug: `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString().slice(-4)}`,
+        sku: `AVR-${item.supplierSku}`,
+        title: item.title,
+        subtitle: `${item.fit.toUpperCase()} | ${item.gender || "UNISEX"}`,
+        category: item.category,
+        subCategory: item.subCategory || "Outerwear",
+        gender: item.gender || "UNISEX",
+        collection: item.collection,
+        price: retailPrice,
+        compareAtPrice: Math.round(retailPrice * 1.2),
+        costPrice: item.supplierCost,
+        description: `Curated high-street piece fulfilled directly via ${provider.name} (${provider.shippingDays}). Engineered with ${item.fabric.toLowerCase()} in a ${item.fit.toLowerCase()}.`,
+        fabric: item.fabric,
+        fit: item.fit,
+        modelInfo: "Standard studio silhouette \xB7 True to size",
+        careInstructions: ["Machine wash cold with similar colors", "Do not bleach \xB7 Dry flat"],
+        sizes: item.sizes,
+        colors: item.colors,
+        stockBySize,
+        sizeChartNote: "Standard studio measurements in inches",
+        sizeChart: item.sizes.map((s) => ({
+          size: s,
+          chest: s === "XS" ? '38"' : s === "S" ? '40"' : s === "M" ? '42"' : s === "L" ? '44"' : '46"',
+          length: s === "XS" ? '26.5"' : s === "S" ? '27.5"' : s === "M" ? '28.5"' : s === "L" ? '29.5"' : '30.5"'
+        })),
+        image: item.image,
+        badgeText: "New Import",
+        featured: true,
+        active: true,
+        dropshipperId: provider.id,
+        supplierName: provider.name,
+        supplierSku: item.supplierSku,
+        createdAt: (/* @__PURE__ */ new Date()).toISOString()
+      };
+      data.products.unshift(importedProduct);
+      await writeStoreDataAsync(data);
+      res.status(201).json(importedProduct);
+    })
+  );
+  app.post(
+    "/api/dropshippers/:id/feed",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const provider = data.dropshippers.find((d) => d.id === req.params.id);
+      if (!provider) {
+        res.status(404).json({ error: "Marketplace or dropshipper provider not found." });
+        return;
+      }
+      const body = readBodyObject(req);
+      const title = (body.title || "").trim().toUpperCase();
+      const supplierCost = Number(body.supplierCost);
+      if (!title || !Number.isFinite(supplierCost) || supplierCost <= 0) {
+        res.status(400).json({ error: "Product title and valid wholesale/supplier cost are required." });
+        return;
+      }
+      const skuBase = (body.supplierSku || `${provider.id.replace("ds_", "").toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`).trim().toUpperCase();
+      const cleanImage = sanitizeImageUrl(body.image) || "/src/assets/images/hero_poprix_campaign_1796288216808.jpg";
+      const feedItem = {
+        supplierSku: skuBase,
+        title,
+        category: body.category || "New Arrivals",
+        subCategory: body.subCategory || "Outerwear",
+        gender: body.gender || "UNISEX",
+        collection: provider.name.split(" ")[0] + " Sync",
+        supplierCost,
+        suggestedRetail: applyMarkupRule(supplierCost, provider.markupPercent, data.settings.currencyCode),
+        fabric: (body.fabric || "100% Combed Heavyweight Cotton").trim(),
+        fit: (body.fit || "Relaxed Contemporary Fit").trim(),
+        sizes: ["S", "M", "L", "XL"],
+        colors: [
+          { name: "Jet Black", hex: "#000000", stock: 30 },
+          { name: "Forest Emerald", hex: "#104934", stock: 25 }
+        ],
+        image: cleanImage,
+        stockAvailable: 55
+      };
+      provider.catalogFeed.unshift(feedItem);
+      provider.lastSyncedAt = (/* @__PURE__ */ new Date()).toISOString();
+      await writeStoreDataAsync(data);
+      res.status(201).json({ provider, item: feedItem });
+    })
+  );
+  app.post(
+    "/api/orders",
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const { customer, items, promoCode, paymentMethod } = readBodyObject(req);
+      if (!Array.isArray(items) || items.length === 0) {
+        res.status(400).json({ error: "Your shopping bag is empty." });
+        return;
+      }
+      if (!customer || typeof customer !== "object") {
+        res.status(400).json({ error: "Please complete all required shipping fields." });
+        return;
+      }
+      const sanitizedCustomer = {
+        fullName: (customer.fullName || "").trim(),
+        email: (customer.email || "").trim().toLowerCase(),
+        phone: (customer.phone || "").trim(),
+        address: (customer.address || "").trim(),
+        city: (customer.city || "").trim(),
+        postalCode: (customer.postalCode || "").trim(),
+        country: (customer.country || "Pakistan").trim()
+      };
+      const validationErrors = validateCheckoutForm(sanitizedCustomer);
+      if (Object.keys(validationErrors).length > 0) {
+        res.status(400).json({
+          error: "Please complete all required shipping fields.",
+          validationErrors
+        });
+        return;
+      }
+      const authoritativeItems = [];
+      for (const clientItem of items) {
+        const serverProd = data.products.find((p) => p.id === clientItem.productId && p.active);
+        if (!serverProd) {
+          res.status(400).json({ error: "One or more items in your bag are no longer available." });
+          return;
+        }
+        const qty = Math.floor(Number(clientItem.quantity));
+        if (!Number.isFinite(qty) || qty < 1 || qty > 50) {
+          res.status(400).json({ error: "Invalid item quantity." });
+          return;
+        }
+        authoritativeItems.push({
+          ...clientItem,
+          quantity: qty,
+          price: serverProd.price,
+          costPrice: serverProd.costPrice,
+          title: serverProd.title,
+          sku: serverProd.sku,
+          image: serverProd.image,
+          supplierName: serverProd.supplierName
+        });
+      }
+      const totals = calculateCartTotals(authoritativeItems, data.settings, promoCode);
+      const hasDropshippedItem = authoritativeItems.some((i) => {
+        const p = data.products.find((prod) => prod.id === i.productId);
+        return Boolean(p?.dropshipperId);
+      });
+      const existingMaxNum = data.orders.reduce((max, o) => {
+        const m = /^AVR-(\d{4})$/.exec(o.orderNumber || "");
+        return m ? Math.max(max, Number(m[1])) : max;
+      }, 1042);
+      const nextOrderNumber = isEphemeral && !hasCloudKvConfigured() ? `AVR-${String(Date.now()).slice(-4)}${crypto.randomInt(10, 99)}` : `AVR-${existingMaxNum + 1}`;
+      const newOrder = {
+        id: `ord_${Date.now()}_${crypto.randomInt(100, 999)}`,
+        orderNumber: nextOrderNumber,
+        createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+        customer: sanitizedCustomer,
+        items: authoritativeItems,
+        subtotal: totals.subtotal,
+        shippingFee: totals.shippingFee,
+        discountCode: totals.discountApplied ? promoCode?.trim().toUpperCase() : void 0,
+        discountAmount: totals.discountAmount,
+        total: totals.total,
+        totalCost: totals.totalCost,
+        grossProfit: totals.grossProfit,
+        paymentMethod: paymentMethod || "cod",
+        paymentStatus: paymentMethod === "cod" ? "pending_cod" : "paid",
+        fulfillmentStatus: hasDropshippedItem ? "sent_to_dropshipper" : "processing"
+      };
+      for (const item of authoritativeItems) {
+        const prod = data.products.find((p) => p.id === item.productId);
+        if (prod && prod.stockBySize[item.size] !== void 0) {
+          prod.stockBySize[item.size] = Math.max(0, prod.stockBySize[item.size] - item.quantity);
+        }
+      }
+      data.orders.unshift(newOrder);
+      await writeStoreDataAsync(data);
+      const emailDelivery = await sendOrderEmails(newOrder, data.settings);
+      newOrder.emailDelivery = emailDelivery;
+      await writeStoreDataAsync(data);
+      res.status(201).json(newOrder);
+    })
+  );
+  app.post(
+    "/api/owner/orders/:id/resend-email",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const order = data.orders.find((o) => o.id === req.params.id);
+      if (!order) {
+        res.status(404).json({ error: "Order not found." });
+        return;
+      }
+      const emailDelivery = await sendOrderEmails(order, data.settings);
+      order.emailDelivery = emailDelivery;
+      await writeStoreDataAsync(data);
+      res.json({ order, emailDelivery });
+    })
+  );
+  app.patch(
+    "/api/orders/:id",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const data = await readStoreDataAsync();
+      const order = data.orders.find((o) => o.id === req.params.id);
+      if (!order) {
+        res.status(404).json({ error: "Order not found." });
+        return;
+      }
+      const { fulfillmentStatus, paymentStatus } = readBodyObject(req);
+      if (fulfillmentStatus) order.fulfillmentStatus = fulfillmentStatus;
+      if (paymentStatus) order.paymentStatus = paymentStatus;
+      await writeStoreDataAsync(data);
+      res.json(order);
+    })
+  );
   app.use((err, _req, res, next) => {
     console.error("[AVOR API Error]", err instanceof Error ? err.message : err);
     if (err && typeof err === "object" && "type" in err && err.type === "entity.parse.failed") {

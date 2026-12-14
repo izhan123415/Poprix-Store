@@ -1,0 +1,264 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Hardened Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 5 && email.size() <= 120 && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          request.auth.token.email_verified == true &&
+          request.auth.token.email in ['avorclo252@gmail.com', 'izhanali3335@gmail.com']
+        )
+      );
+    }
+
+    // Validation Blueprint: Customer Map inside Order
+    function isValidOrderCustomer(c) {
+      return c is map &&
+        c.keys().hasAll(['fullName', 'email', 'address', 'city', 'country']) &&
+        c.keys().hasOnly(['fullName', 'email', 'phone', 'address', 'city', 'postalCode', 'country']) &&
+        c.fullName is string && c.fullName.size() >= 2 && c.fullName.size() <= 120 &&
+        isValidEmail(c.email) &&
+        (!('phone' in c) || (c.phone is string && c.phone.size() <= 40)) &&
+        c.address is string && c.address.size() >= 3 && c.address.size() <= 300 &&
+        c.city is string && c.city.size() >= 1 && c.city.size() <= 80 &&
+        (!('postalCode' in c) || (c.postalCode is string && c.postalCode.size() <= 24)) &&
+        c.country is string && c.country.size() >= 2 && c.country.size() <= 80;
+    }
+
+    // Validation Blueprint: Email Delivery Diagnostics Map
+    function isValidEmailDelivery(ed) {
+      return ed is map &&
+        ed.keys().hasOnly(['configured', 'provider', 'ownerEmail', 'customerEmailSent', 'ownerEmailSent', 'error']) &&
+        (!('configured' in ed) || ed.configured is bool) &&
+        (!('provider' in ed) || (ed.provider is string && ed.provider.size() <= 40)) &&
+        (!('ownerEmail' in ed) || (ed.ownerEmail is string && ed.ownerEmail.size() <= 120)) &&
+        (!('customerEmailSent' in ed) || ed.customerEmailSent is bool) &&
+        (!('ownerEmailSent' in ed) || ed.ownerEmailSent is bool) &&
+        (!('error' in ed) || (ed.error is string && ed.error.size() <= 500));
+    }
+
+    // Validation Blueprint: Order Entity
+    function isValidOrder(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'id', 'orderNumber', 'createdAt', 'createdAtTs', 'customer',
+          'items', 'subtotal', 'shippingFee', 'discountAmount', 'total',
+          'totalCost', 'grossProfit', 'paymentMethod', 'paymentStatus', 'fulfillmentStatus'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'orderNumber', 'createdAt', 'createdAtTs', 'updatedAtTs',
+          'customer', 'items', 'subtotal', 'shippingFee', 'discountCode',
+          'discountAmount', 'total', 'totalCost', 'grossProfit',
+          'paymentMethod', 'paymentStatus', 'fulfillmentStatus', 'emailDelivery'
+        ]) &&
+        isValidId(data.id) &&
+        data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 32 &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 64 &&
+        data.createdAtTs is timestamp &&
+        (!('updatedAtTs' in data) || data.updatedAtTs is timestamp) &&
+        isValidOrderCustomer(data.customer) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map &&
+        data.subtotal is number && data.subtotal >= 0 &&
+        data.shippingFee is number && data.shippingFee >= 0 &&
+        (!('discountCode' in data) || (data.discountCode is string && data.discountCode.size() <= 32)) &&
+        data.discountAmount is number && data.discountAmount >= 0 &&
+        data.total is number && data.total >= 0 &&
+        data.totalCost is number && data.totalCost >= 0 &&
+        data.grossProfit is number &&
+        data.paymentMethod in ['cod', 'card', 'wallet'] &&
+        data.paymentStatus in ['paid', 'pending_cod'] &&
+        data.fulfillmentStatus in ['pending', 'processing', 'sent_to_dropshipper', 'in_transit', 'delivered'] &&
+        (!('emailDelivery' in data) || isValidEmailDelivery(data.emailDelivery));
+    }
+
+    // Validation Blueprint: Product Entity
+    function isValidProduct(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'id', 'slug', 'sku', 'title', 'subtitle', 'category', 'collection',
+          'price', 'costPrice', 'description', 'fabric', 'fit', 'modelInfo',
+          'careInstructions', 'sizes', 'colors', 'stockBySize', 'image',
+          'featured', 'active', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'slug', 'sku', 'title', 'subtitle', 'category', 'subCategory',
+          'gender', 'collection', 'price', 'compareAtPrice', 'costPrice',
+          'description', 'fabric', 'fit', 'modelInfo', 'careInstructions',
+          'sizes', 'colors', 'stockBySize', 'sizeChart', 'sizeChartNote',
+          'image', 'galleryImages', 'badgeText', 'featured', 'active',
+          'dropshipperId', 'supplierName', 'supplierSku', 'createdAt', 'updatedAtTs'
+        ]) &&
+        isValidId(data.id) &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 160 &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.subtitle is string && data.subtitle.size() <= 160 &&
+        data.category in ['New Arrivals', 'Men', 'Women', 'Juniors', 'Accessories'] &&
+        (!('subCategory' in data) || (data.subCategory is string && data.subCategory.size() <= 64)) &&
+        (!('gender' in data) || data.gender in ['MEN', 'WOMEN', 'JUNIORS', 'UNISEX']) &&
+        data.collection is string && data.collection.size() <= 80 &&
+        data.price is number && data.price > 0 &&
+        (!('compareAtPrice' in data) || (data.compareAtPrice is number && data.compareAtPrice >= 0)) &&
+        data.costPrice is number && data.costPrice >= 0 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.fabric is string && data.fabric.size() <= 200 &&
+        data.fit is string && data.fit.size() <= 200 &&
+        data.modelInfo is string && data.modelInfo.size() <= 200 &&
+        data.careInstructions is list && data.careInstructions.size() <= 20 &&
+        (data.careInstructions.size() == 0 || data.careInstructions[0] is string) &&
+        data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 20 && data.sizes[0] is string &&
+        data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 20 && data.colors[0] is map &&
+        data.stockBySize is map &&
+        (!('sizeChart' in data) || (data.sizeChart is list && data.sizeChart.size() <= 30)) &&
+        (!('sizeChartNote' in data) || (data.sizeChartNote is string && data.sizeChartNote.size() <= 300)) &&
+        data.image is string && data.image.size() >= 1 && data.image.size() <= 500 &&
+        (!('galleryImages' in data) || (data.galleryImages is list && data.galleryImages.size() <= 20)) &&
+        (!('badgeText' in data) || (data.badgeText is string && data.badgeText.size() <= 40)) &&
+        data.featured is bool &&
+        data.active is bool &&
+        (!('dropshipperId' in data) || (data.dropshipperId is string && data.dropshipperId.size() <= 64)) &&
+        (!('supplierName' in data) || (data.supplierName is string && data.supplierName.size() <= 120)) &&
+        (!('supplierSku' in data) || (data.supplierSku is string && data.supplierSku.size() <= 64)) &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        (!('updatedAtTs' in data) || data.updatedAtTs is timestamp);
+    }
+
+    // Validation Blueprint: Store Public Settings
+    function isValidStorePublicSettings(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'storeName', 'announcementEnabled', 'announcementText', 'currencyCode',
+          'currencySymbol', 'freeShippingThreshold', 'standardShippingRate',
+          'codEnabled', 'promoCode', 'promoDiscountPercent', 'accentColor',
+          'supportEmail', 'heroSlides', 'categoryStripItems', 'sectionImages',
+          'promoBanner', 'sectionTitles', 'sectionVisibility'
+        ]) &&
+        data.keys().hasOnly([
+          'storeName', 'announcementEnabled', 'announcementText', 'currencyCode',
+          'currencySymbol', 'freeShippingThreshold', 'standardShippingRate',
+          'codEnabled', 'promoCode', 'promoDiscountPercent', 'heroEyebrow',
+          'heroTitle', 'heroSubtitle', 'heroCtaLabel', 'accentColor', 'supportEmail',
+          'orderAlertsEnabled', 'newsletterWelcomeEnabled', 'heroSlides',
+          'categoryStripItems', 'sectionImages', 'promoBanner', 'sectionTitles',
+          'sectionVisibility', 'updatedAtTs'
+        ]) &&
+        data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 64 &&
+        data.announcementEnabled is bool &&
+        data.announcementText is string && data.announcementText.size() <= 240 &&
+        data.currencyCode in ['PKR', 'USD', 'GBP', 'AED', 'SAR', 'CAD'] &&
+        data.currencySymbol is string && data.currencySymbol.size() <= 12 &&
+        data.freeShippingThreshold is number && data.freeShippingThreshold >= 0 &&
+        data.standardShippingRate is number && data.standardShippingRate >= 0 &&
+        data.codEnabled is bool &&
+        data.promoCode is string && data.promoCode.size() <= 32 &&
+        data.promoDiscountPercent is number && data.promoDiscountPercent >= 0 && data.promoDiscountPercent <= 90 &&
+        (!('heroEyebrow' in data) || (data.heroEyebrow is string && data.heroEyebrow.size() <= 120)) &&
+        (!('heroTitle' in data) || (data.heroTitle is string && data.heroTitle.size() <= 120)) &&
+        (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 300)) &&
+        (!('heroCtaLabel' in data) || (data.heroCtaLabel is string && data.heroCtaLabel.size() <= 48)) &&
+        data.accentColor in ['#000000', '#104934'] &&
+        isValidEmail(data.supportEmail) &&
+        (!('orderAlertsEnabled' in data) || data.orderAlertsEnabled is bool) &&
+        (!('newsletterWelcomeEnabled' in data) || data.newsletterWelcomeEnabled is bool) &&
+        data.heroSlides is list && data.heroSlides.size() <= 12 &&
+        data.categoryStripItems is list && data.categoryStripItems.size() <= 12 &&
+        data.sectionImages is map &&
+        data.promoBanner is map &&
+        data.sectionTitles is map &&
+        data.sectionVisibility is map &&
+        (!('updatedAtTs' in data) || data.updatedAtTs is timestamp);
+    }
+
+    // Collection 1: Customer Orders (Public Create-Only, Owner Admin Read/Update)
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().id == orderId &&
+        incoming().createdAtTs == request.time &&
+        incoming().fulfillmentStatus in ['pending', 'processing', 'sent_to_dropshipper'];
+      allow update: if isAdmin() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().createdAtTs == existing().createdAtTs &&
+        incoming().updatedAtTs == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fulfillmentStatus', 'paymentStatus', 'emailDelivery', 'updatedAtTs'
+        ]);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Collection 2: Storefront Products
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().id == productId;
+      allow update: if isAdmin() &&
+        isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAtTs == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'sku', 'title', 'subtitle', 'category', 'subCategory',
+          'gender', 'collection', 'price', 'compareAtPrice', 'costPrice',
+          'description', 'fabric', 'fit', 'modelInfo', 'careInstructions',
+          'sizes', 'colors', 'stockBySize', 'sizeChart', 'sizeChartNote',
+          'image', 'galleryImages', 'badgeText', 'featured', 'active',
+          'dropshipperId', 'supplierName', 'supplierSku', 'updatedAtTs'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Collection 3: Public Store Settings
+    match /store_public/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isAdmin() &&
+        isValidId(docId) &&
+        isValidStorePublicSettings(incoming()) &&
+        incoming().updatedAtTs == request.time;
+      allow delete: if false;
+    }
+
+    // Collection 4: Admin Role Membership (Read Self Only, Immutable via Client SDK)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid && isValidId(uid);
+      allow list, create, update, delete: if false;
+    }
+  }
+}

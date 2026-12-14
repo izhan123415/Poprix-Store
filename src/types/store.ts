@@ -254,11 +254,12 @@ export interface StoreDataPayload {
   orders: Order[];
   settings: StoreSettings;
   newsletterSubscribers?: string[];
+  storageMode?: 'cloud_kv' | 'persistent' | 'ephemeral';
 }
 
 export interface OwnerAuthStatus {
   source: 'env' | 'claimed' | 'unclaimed' | 'locked';
   authenticated: boolean;
   setupAllowed?: boolean;
-  storageMode?: 'persistent' | 'ephemeral';
+  storageMode?: 'cloud_kv' | 'persistent' | 'ephemeral';
 }

@@ -1,6 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { prefersReducedMotion } from './utils/gsapAnimations';
+import {
+  fetchCloudOrdersFromFirestore,
+  isAuthorizedOwnerUser,
+  saveOrderToFirestore,
+  signInOwnerWithGoogle,
+  signOutOwnerFirebase,
+  subscribeOwnerFirebaseAuth,
+  testFirestoreConnection,
+  updateOrderInFirestore,
+} from './lib/firebase';
+import { mergeOrdersList } from './utils/orderMerge';
 import { BrandFooter } from './components/BrandFooter';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutPage } from './components/CheckoutPage';
@@ -162,6 +173,10 @@ export default function App() {
   // Owner session token stored strictly in React memory (never persisted to Web Storage)
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
   const [ownerAuthError, setOwnerAuthError] = useState('');
+  const [cloudOrders, setCloudOrders] = useState<Order[]>([]);
+  const [cloudSyncEmail, setCloudSyncEmail] = useState<string | null>(null);
+  const [cloudSyncLoading, setCloudSyncLoading] = useState(false);
+  const [cloudSyncError, setCloudSyncError] = useState('');
   const [introDone, setIntroDone] = useState<boolean>(() => isOwnerUrl() || prefersReducedMotion());
   const introOverlayRef = useRef<HTMLDivElement | null>(null);
   const introLogoRef = useRef<HTMLDivElement | null>(null);
@@ -262,7 +277,7 @@ export default function App() {
 
   const fetchPublicStore = useCallback(async () => {
     try {
-      const res = await fetch('/api/store');
+      const res = await fetch('/api/store', { cache: 'no-store' });
       if (!res.ok) throw new Error('Failed to load AVOR store');
       const payload = (await res.json()) as StoreDataPayload;
       setStoreData((prev) => ({
@@ -281,6 +296,7 @@ export default function App() {
   const fetchOwnerStore = useCallback(async (token: string) => {
     try {
       const res = await fetch('/api/owner/store', {
+        cache: 'no-store',
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.status === 401) {
@@ -301,15 +317,66 @@ export default function App() {
     }
   }, []);
 
+  const refreshCloudOrders = useCallback(async () => {
+    setCloudSyncLoading(true);
+    try {
+      const list = await fetchCloudOrdersFromFirestore();
+      setCloudOrders(list);
+      setCloudSyncError('');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to fetch cloud orders.';
+      setCloudSyncError(
+        msg.startsWith('{')
+          ? 'Could not read Cloud Orders. Make sure you signed in with avorclo252@gmail.com.'
+          : msg
+      );
+    } finally {
+      setCloudSyncLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void testFirestoreConnection();
+    const unsubscribe = subscribeOwnerFirebaseAuth((user) => {
+      if (isAuthorizedOwnerUser(user)) {
+        setCloudSyncEmail(user?.email || 'avorclo252@gmail.com');
+        setCloudSyncError('');
+      } else {
+        setCloudSyncEmail(null);
+        setCloudOrders([]);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
   useEffect(() => {
     fetchPublicStore();
   }, [fetchPublicStore]);
 
   useEffect(() => {
-    if (view === 'owner' && ownerToken) {
-      fetchOwnerStore(ownerToken);
+    if (view !== 'owner' || !ownerToken) return;
+    void fetchOwnerStore(ownerToken);
+    if (cloudSyncEmail) {
+      void refreshCloudOrders();
     }
-  }, [view, ownerToken, fetchOwnerStore]);
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchOwnerStore(ownerToken);
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    const interval = window.setInterval(() => {
+      void fetchOwnerStore(ownerToken);
+    }, 20000);
+
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      window.clearInterval(interval);
+    };
+  }, [view, ownerToken, cloudSyncEmail, fetchOwnerStore, refreshCloudOrders]);
 
   useEffect(() => {
     if (loading || introDone) return;
@@ -468,11 +535,19 @@ export default function App() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Checkout failed.');
+    const rawText = await res.text();
+    let data: Partial<Order> & { error?: string } = {};
+    try {
+      data = rawText ? (JSON.parse(rawText) as Partial<Order> & { error?: string }) : {};
+    } catch {
+      data = {};
+    }
+    if (!res.ok || !data.id) {
+      throw new Error(data.error || 'Checkout could not be completed. Please try again.');
     }
     const created = data as Order;
+    // Mirror order to durable Firebase Firestore Cloud DB
+    await saveOrderToFirestore(created);
     setRecentOrders((prev) => [
       {
         orderNumber: created.orderNumber,
@@ -608,13 +683,24 @@ export default function App() {
     orderId: string,
     fulfillmentStatus: FulfillmentStatus
   ) => {
+    const isCloudOrder = cloudOrders.some((o) => o.id === orderId);
     const res = await ownerFetch(`/api/orders/${orderId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fulfillmentStatus }),
     });
-    if (!res.ok) {
+    if (!res.ok && !(res.status === 404 && isCloudOrder)) {
       throw new Error(await readErrorMessage(res, 'Failed to update order status.'));
+    }
+    if (cloudSyncEmail) {
+      try {
+        await updateOrderInFirestore(orderId, { fulfillmentStatus });
+      } catch {
+        // Non-blocking fallback if order only exists in server store
+      }
+      setCloudOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, fulfillmentStatus } : o))
+      );
     }
     if (ownerToken) await fetchOwnerStore(ownerToken);
   };
@@ -627,9 +713,59 @@ export default function App() {
       throw new Error(await readErrorMessage(res, 'Failed to resend order emails.'));
     }
     const data = (await res.json()) as { emailDelivery?: Order['emailDelivery'] };
+    if (cloudSyncEmail && data.emailDelivery) {
+      try {
+        await updateOrderInFirestore(orderId, { emailDelivery: data.emailDelivery });
+      } catch {
+        // Ignore if cloud doc does not exist
+      }
+    }
     if (ownerToken) await fetchOwnerStore(ownerToken);
     return data.emailDelivery;
   };
+
+  const handleConnectCloudSync = async () => {
+    setCloudSyncLoading(true);
+    setCloudSyncError('');
+    try {
+      const user = await signInOwnerWithGoogle();
+      setCloudSyncEmail(user.email || 'avorclo252@gmail.com');
+      const list = await fetchCloudOrdersFromFirestore();
+      setCloudOrders(list);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to connect Google Cloud Sync.';
+      if (msg.includes('auth/unauthorized-domain')) {
+        setCloudSyncError(
+          `Add ${window.location.hostname} to Firebase Console → Authentication → Settings → Authorized Domains, then retry.`
+        );
+      } else {
+        setCloudSyncError(msg);
+      }
+    } finally {
+      setCloudSyncLoading(false);
+    }
+  };
+
+  const handleDisconnectCloudSync = async () => {
+    await signOutOwnerFirebase();
+    setCloudSyncEmail(null);
+    setCloudOrders([]);
+    setCloudSyncError('');
+  };
+
+  const handleRefreshOwnerOrders = async () => {
+    if (ownerToken) {
+      await fetchOwnerStore(ownerToken);
+    }
+    if (cloudSyncEmail) {
+      await refreshCloudOrders();
+    }
+  };
+
+  const mergedOwnerOrders = useMemo(
+    () => mergeOrdersList(storeData.orders, cloudOrders),
+    [storeData.orders, cloudOrders]
+  );
 
   const handleUpdateSettings = async (patch: Partial<StoreSettings>) => {
     const res = await ownerFetch('/api/settings', {
@@ -802,10 +938,18 @@ export default function App() {
           key={ownerInitialTab}
           products={storeData.products}
           dropshippers={storeData.dropshippers}
-          orders={storeData.orders}
+          orders={mergedOwnerOrders}
           settings={storeData.settings}
           newsletterSubscribers={storeData.newsletterSubscribers || []}
           ownerToken={ownerToken}
+          storageMode={storeData.storageMode}
+          cloudSyncEmail={cloudSyncEmail}
+          cloudSyncCount={cloudOrders.length}
+          cloudSyncLoading={cloudSyncLoading}
+          cloudSyncError={cloudSyncError}
+          onRefreshOrders={handleRefreshOwnerOrders}
+          onConnectCloudSync={handleConnectCloudSync}
+          onDisconnectCloudSync={handleDisconnectCloudSync}
           initialTab={ownerInitialTab}
           onExitOwner={() => handleNavigateHome('All', 'All')}
           onLockOwner={async () => {

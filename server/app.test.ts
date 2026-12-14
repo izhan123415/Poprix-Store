@@ -705,5 +705,125 @@ test('Alibaba.com, Daraz.pk & Pakistan National Express Hub connectors and POST 
   }
 });
 
+test('API routes return Cache-Control: no-store, storageMode, newest-first orders, and collision-free ephemeral order IDs', async () => {
+  const prevPass = process.env.OWNER_PASSCODE;
+  const prevEmail = process.env.OWNER_EMAIL;
+  const prevVercel = process.env.VERCEL;
+  process.env.OWNER_PASSCODE = 'nostore-test-2026';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
+  process.env.VERCEL = '1';
+
+  const fs = await import('node:fs');
+  const tmpDbPath = '/tmp/avor-data/avor-db.json';
+  if (fs.existsSync(tmpDbPath)) {
+    fs.unlinkSync(tmpDbPath);
+  }
+
+  const appA = createApiApp();
+  const appB = createApiApp();
+  const srvA = http.createServer(appA);
+  const srvB = http.createServer(appB);
+  await Promise.all([
+    new Promise<void>((resolve) => srvA.listen(0, '127.0.0.1', resolve)),
+    new Promise<void>((resolve) => srvB.listen(0, '127.0.0.1', resolve)),
+  ]);
+
+  try {
+    const urlA = `http://127.0.0.1:${(srvA.address() as AddressInfo).port}`;
+    const urlB = `http://127.0.0.1:${(srvB.address() as AddressInfo).port}`;
+
+    const storeRes = await fetch(`${urlA}/api/store`);
+    assert.equal(storeRes.status, 200);
+    assert.match(storeRes.headers.get('cache-control') || '', /no-store/);
+    const storeJson = (await storeRes.json()) as {
+      storageMode?: string;
+      products: Array<{ id: string; sku: string; title: string; price: number; image: string }>;
+    };
+    assert.equal(storeJson.storageMode, 'ephemeral');
+    const sampleProd = storeJson.products[0];
+
+    const placeOrder = async (baseUrl: string, name: string, email: string) => {
+      const res = await fetch(`${baseUrl}/api/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: {
+            fullName: name,
+            email,
+            phone: '',
+            address: 'House 20, Gulberg III',
+            city: 'Lahore',
+            postalCode: '54660',
+            country: 'Pakistan',
+          },
+          items: [
+            {
+              productId: sampleProd.id,
+              sku: sampleProd.sku,
+              title: sampleProd.title,
+              price: sampleProd.price,
+              costPrice: 0,
+              image: sampleProd.image,
+              size: 'M',
+              colorName: 'Obsidian Black',
+              colorHex: '#000000',
+              quantity: 1,
+            },
+          ],
+          paymentMethod: 'cod',
+        }),
+      });
+      assert.equal(res.status, 201);
+      return (await res.json()) as { id: string; orderNumber: string };
+    };
+
+    const order1 = await placeOrder(urlA, 'First Customer', 'first@example.com');
+    const order2 = await placeOrder(urlB, 'Second Customer', 'second@example.com');
+
+    assert.notEqual(order1.id, order2.id);
+    assert.match(order1.orderNumber, /^AVR-\d{6}$/);
+    assert.match(order2.orderNumber, /^AVR-\d{6}$/);
+
+    const loginRes = await fetch(`${urlA}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'nostore-test-2026' }),
+    });
+    const { token } = (await loginRes.json()) as { token: string };
+
+    const ownerStoreRes = await fetch(`${urlA}/api/owner/store`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(ownerStoreRes.status, 200);
+    assert.match(ownerStoreRes.headers.get('cache-control') || '', /no-store/);
+    const ownerStoreJson = (await ownerStoreRes.json()) as {
+      storageMode?: string;
+      orders: Array<{ id: string; createdAt: string }>;
+    };
+    assert.equal(ownerStoreJson.storageMode, 'ephemeral');
+    assert.ok(ownerStoreJson.orders.length >= 2);
+    for (let i = 1; i < ownerStoreJson.orders.length; i++) {
+      const prevTs = Date.parse(ownerStoreJson.orders[i - 1].createdAt);
+      const currTs = Date.parse(ownerStoreJson.orders[i].createdAt);
+      assert.ok(prevTs >= currTs, 'Orders in /api/owner/store must be sorted newest-first');
+    }
+  } finally {
+    await Promise.all([
+      new Promise<void>((resolve) => srvA.close(() => resolve())),
+      new Promise<void>((resolve) => srvB.close(() => resolve())),
+    ]);
+    if (fs.existsSync(tmpDbPath)) {
+      fs.unlinkSync(tmpDbPath);
+    }
+    if (prevPass === undefined) delete process.env.OWNER_PASSCODE;
+    else process.env.OWNER_PASSCODE = prevPass;
+    if (prevEmail === undefined) delete process.env.OWNER_EMAIL;
+    else process.env.OWNER_EMAIL = prevEmail;
+    if (prevVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = prevVercel;
+  }
+});
+
+
 
 

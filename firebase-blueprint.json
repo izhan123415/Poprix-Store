@@ -1,0 +1,416 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Customer checkout order submitted from the AVOR storefront with line items, pricing, fulfillment status, and email delivery diagnostics.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique order document ID",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "description": "Human-readable AVOR order reference",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp string for order display",
+          "maxLength": 64
+        },
+        "createdAtTs": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-validated Firestore creation timestamp"
+        },
+        "updatedAtTs": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-validated Firestore update timestamp"
+        },
+        "customer": {
+          "type": "object",
+          "description": "Customer delivery and email contact details"
+        },
+        "items": {
+          "type": "array",
+          "description": "Ordered garment line items"
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Order subtotal before discount and shipping"
+        },
+        "shippingFee": {
+          "type": "number",
+          "description": "Courier shipping charge"
+        },
+        "discountCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "discountAmount": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "totalCost": {
+          "type": "number"
+        },
+        "grossProfit": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["cod", "card", "wallet"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["paid", "pending_cod"]
+        },
+        "fulfillmentStatus": {
+          "type": "string",
+          "enum": ["pending", "processing", "sent_to_dropshipper", "in_transit", "delivered"]
+        },
+        "emailDelivery": {
+          "type": "object",
+          "description": "Customer receipt and owner notification delivery summary"
+        }
+      },
+      "required": [
+        "id",
+        "orderNumber",
+        "createdAt",
+        "createdAtTs",
+        "customer",
+        "items",
+        "subtotal",
+        "shippingFee",
+        "discountAmount",
+        "total",
+        "totalCost",
+        "grossProfit",
+        "paymentMethod",
+        "paymentStatus",
+        "fulfillmentStatus"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "AVOR catalog garment item managed by the store owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "sku": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["New Arrivals", "Men", "Women", "Juniors", "Accessories"]
+        },
+        "subCategory": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["MEN", "WOMEN", "JUNIORS", "UNISEX"]
+        },
+        "collection": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "price": {
+          "type": "number"
+        },
+        "compareAtPrice": {
+          "type": "number"
+        },
+        "costPrice": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "fabric": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "fit": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "modelInfo": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "careInstructions": {
+          "type": "array"
+        },
+        "sizes": {
+          "type": "array"
+        },
+        "colors": {
+          "type": "array"
+        },
+        "stockBySize": {
+          "type": "object"
+        },
+        "sizeChart": {
+          "type": "array"
+        },
+        "sizeChartNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "galleryImages": {
+          "type": "array"
+        },
+        "badgeText": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "dropshipperId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "supplierName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "supplierSku": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAtTs": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "sku",
+        "title",
+        "subtitle",
+        "category",
+        "collection",
+        "price",
+        "costPrice",
+        "description",
+        "fabric",
+        "fit",
+        "modelInfo",
+        "careInstructions",
+        "sizes",
+        "colors",
+        "stockBySize",
+        "image",
+        "featured",
+        "active",
+        "createdAt"
+      ]
+    },
+    "StorePublicSettings": {
+      "title": "StorePublicSettings",
+      "description": "Public storefront visual configuration, banners, shipping thresholds, and promo codes (private ownerEmail excluded).",
+      "type": "object",
+      "properties": {
+        "storeName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "announcementEnabled": {
+          "type": "boolean"
+        },
+        "announcementText": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "currencyCode": {
+          "type": "string",
+          "enum": ["PKR", "USD", "GBP", "AED", "SAR", "CAD"]
+        },
+        "currencySymbol": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "freeShippingThreshold": {
+          "type": "number"
+        },
+        "standardShippingRate": {
+          "type": "number"
+        },
+        "codEnabled": {
+          "type": "boolean"
+        },
+        "promoCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "promoDiscountPercent": {
+          "type": "number"
+        },
+        "heroEyebrow": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "heroTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "heroCtaLabel": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "accentColor": {
+          "type": "string",
+          "enum": ["#000000", "#104934"]
+        },
+        "supportEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "orderAlertsEnabled": {
+          "type": "boolean"
+        },
+        "newsletterWelcomeEnabled": {
+          "type": "boolean"
+        },
+        "heroSlides": {
+          "type": "array"
+        },
+        "categoryStripItems": {
+          "type": "array"
+        },
+        "sectionImages": {
+          "type": "object"
+        },
+        "promoBanner": {
+          "type": "object"
+        },
+        "sectionTitles": {
+          "type": "object"
+        },
+        "sectionVisibility": {
+          "type": "object"
+        },
+        "updatedAtTs": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "storeName",
+        "announcementEnabled",
+        "announcementText",
+        "currencyCode",
+        "currencySymbol",
+        "freeShippingThreshold",
+        "standardShippingRate",
+        "codEnabled",
+        "promoCode",
+        "promoDiscountPercent",
+        "accentColor",
+        "supportEmail",
+        "heroSlides",
+        "categoryStripItems",
+        "sectionImages",
+        "promoBanner",
+        "sectionTitles",
+        "sectionVisibility"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized AVOR Store Owner admin record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner"]
+        },
+        "createdAtTs": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAtTs"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/Order"
+      },
+      "description": "Public checkout order creation (create-only for visitors) and admin-only read/update for Owner Operations Studio."
+    },
+    "/products/{productId}": {
+      "schema": {
+        "$ref": "#/entities/Product"
+      },
+      "description": "Publicly readable catalog garments synced across storefront sessions; writable only by Owner Admin."
+    },
+    "/store_public/{docId}": {
+      "schema": {
+        "$ref": "#/entities/StorePublicSettings"
+      },
+      "description": "Public storefront visual configuration document ('settings') readable by storefront visitors; writable only by Owner Admin."
+    },
+    "/admins/{uid}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Admin role membership lookup collection."
+    }
+  }
+}
