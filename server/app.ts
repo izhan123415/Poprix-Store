@@ -5,7 +5,10 @@ import express, { type Express, type NextFunction, type Request, type Response }
 import {
   getStoragePaths,
   hasCloudKvConfigured,
+  MAX_UPLOAD_BYTES,
   readStoreDataAsync,
+  readUploadedAssetAsync,
+  saveUploadedAssetAsync,
   writeStoreDataAsync,
 } from './storeData';
 import type {
@@ -143,12 +146,101 @@ export function verifyOwnerToken(token?: string, expectedSessionVersion?: number
   }
 }
 
+const IMAGE_EXT_TO_MIME: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  jfif: 'image/jpeg',
+  pjpeg: 'image/jpeg',
+  pjp: 'image/jpeg',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  gif: 'image/gif',
+  svg: 'image/svg+xml',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+  cur: 'image/x-icon',
+  tif: 'image/tiff',
+  tiff: 'image/tiff',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  apng: 'image/apng',
+};
+
+const MIME_TO_IMAGE_EXT: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/pjpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+  'image/gif': 'gif',
+  'image/svg+xml': 'svg',
+  'image/bmp': 'bmp',
+  'image/x-ms-bmp': 'bmp',
+  'image/x-icon': 'ico',
+  'image/vnd.microsoft.icon': 'ico',
+  'image/tiff': 'tiff',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+  'image/apng': 'apng',
+};
+
+export function resolveImageMeta(
+  filename?: string,
+  mimeType?: string
+): { ext: string; contentType: string } | null {
+  const cleanMime = String(mimeType || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  const extMatch = /\.([a-z0-9]{2,6})$/i.exec(String(filename || '').trim());
+  const rawExt = extMatch ? extMatch[1].toLowerCase() : '';
+
+  if (rawExt && IMAGE_EXT_TO_MIME[rawExt]) {
+    if (!cleanMime || cleanMime === 'application/octet-stream' || cleanMime.startsWith('image/')) {
+      const normalizedExt = rawExt === 'jpeg' ? 'jpg' : rawExt;
+      return {
+        ext: normalizedExt,
+        contentType: cleanMime.startsWith('image/') ? cleanMime : IMAGE_EXT_TO_MIME[rawExt],
+      };
+    }
+    return null;
+  }
+
+  if (cleanMime && MIME_TO_IMAGE_EXT[cleanMime]) {
+    return {
+      ext: MIME_TO_IMAGE_EXT[cleanMime],
+      contentType: cleanMime,
+    };
+  }
+
+  if (cleanMime.startsWith('image/')) {
+    const sub = cleanMime
+      .slice(6)
+      .replace(/\+xml$/, '')
+      .replace(/[^a-z0-9]/g, '');
+    const safeExt = sub && IMAGE_EXT_TO_MIME[sub] ? sub : 'png';
+    return { ext: safeExt, contentType: cleanMime };
+  }
+
+  return null;
+}
+
 export function sanitizeImageUrl(url?: string): string | undefined {
   if (!url || typeof url !== 'string') return undefined;
   const trimmed = url.trim();
   if (!trimmed) return undefined;
   if (trimmed.startsWith('/')) return trimmed;
+  if (/^uploads\/[a-zA-Z0-9._-]+$/i.test(trimmed)) return `/${trimmed}`;
   if (/^svg:[a-z0-9-]+$/i.test(trimmed)) return trimmed;
+  if (
+    /^data:image\/(png|jpeg|jpg|webp|gif|avif|bmp|x-icon|vnd\.microsoft\.icon|heic|heif|apng);base64,[A-Za-z0-9+/=\s]+$/i.test(
+      trimmed
+    )
+  ) {
+    return trimmed;
+  }
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -323,19 +415,34 @@ function readBodyObject<T extends object>(req: Request): Partial<T> {
 
 export function createApiApp(): Express {
   const app = express();
-  const jsonParser = express.json({ limit: '8mb' });
-  const urlencodedParser = express.urlencoded({ extended: true, limit: '8mb' });
+  const jsonParser = express.json({ limit: '140mb' });
+  const urlencodedParser = express.urlencoded({ extended: true, limit: '140mb' });
+  const rawBinaryParser = express.raw({
+    type: ['application/octet-stream', 'image/*'],
+    limit: '105mb',
+  });
 
   const MAX_LOGIN_ATTEMPTS = 5;
   const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
   const loginAttempts = new Map<string, { failures: number; lockedUntil: number; lastSeen: number }>();
   const contactAttempts = new Map<string, { count: number; windowStart: number }>();
+  const uploadSessions = new Map<
+    string,
+    {
+      stagingPath: string;
+      outName: string;
+      contentType: string;
+      totalSize: number;
+      receivedBytes: number;
+      createdAt: number;
+    }
+  >();
 
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    if (req.path.startsWith('/api/')) {
+    if (req.path.startsWith('/api/') && !req.path.startsWith('/api/uploads/')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
@@ -347,9 +454,17 @@ export function createApiApp(): Express {
   app.use((req: RequestWithBody, res: Response, next: NextFunction) => {
     const descriptor = Object.getOwnPropertyDescriptor(req, 'body');
     const hasReadOnlyBodyGetter = Boolean(descriptor && descriptor.get && !descriptor.set);
+    const contentType = String(req.headers['content-type'] || '').toLowerCase();
+    const isBinaryUpload =
+      contentType.startsWith('application/octet-stream') || contentType.startsWith('image/');
 
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
       req._body = true;
+      next();
+      return;
+    }
+
+    if (isBinaryUpload) {
       next();
       return;
     }
@@ -409,7 +524,12 @@ export function createApiApp(): Express {
   });
 
   app.use((req: RequestWithBody, res: Response, next: NextFunction) => {
-    if (req._body) {
+    const contentType = String(req.headers['content-type'] || '').toLowerCase();
+    if (
+      req._body ||
+      contentType.startsWith('application/octet-stream') ||
+      contentType.startsWith('image/')
+    ) {
       next();
       return;
     }
@@ -417,7 +537,12 @@ export function createApiApp(): Express {
   });
 
   app.use((req: RequestWithBody, res: Response, next: NextFunction) => {
-    if (req._body) {
+    const contentType = String(req.headers['content-type'] || '').toLowerCase();
+    if (
+      req._body ||
+      contentType.startsWith('application/octet-stream') ||
+      contentType.startsWith('image/')
+    ) {
       next();
       return;
     }
@@ -425,6 +550,54 @@ export function createApiApp(): Express {
   });
 
   const { uploadDir, isEphemeral } = getStoragePaths();
+
+  const serveUploadedFile = asyncHandler(async (req, res) => {
+    const rawName = String(req.params.filename || '').trim();
+    if (!rawName || !/^[a-zA-Z0-9._-]+$/.test(rawName) || rawName.includes('..')) {
+      res.status(400).json({ error: 'Invalid image filename.' });
+      return;
+    }
+    const activeUploadDir = getStoragePaths().uploadDir;
+    const resolved = path.resolve(activeUploadDir, rawName);
+    if (!resolved.startsWith(activeUploadDir + path.sep)) {
+      res.status(400).json({ error: 'Invalid image path.' });
+      return;
+    }
+
+    const meta = resolveImageMeta(rawName);
+    const contentType = meta?.contentType || 'application/octet-stream';
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    if (meta?.ext === 'svg') {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
+    }
+
+    if (fs.existsSync(resolved)) {
+      res.sendFile(resolved, async (err) => {
+        if (!err || res.headersSent) return;
+        const kvAsset = await readUploadedAssetAsync(rawName);
+        if (kvAsset) {
+          res.setHeader('Content-Type', kvAsset.contentType || contentType);
+          res.send(kvAsset.data);
+          return;
+        }
+        res.status(404).json({ error: 'Image not found.' });
+      });
+      return;
+    }
+
+    const kvAsset = await readUploadedAssetAsync(rawName);
+    if (kvAsset) {
+      res.setHeader('Content-Type', kvAsset.contentType || contentType);
+      res.send(kvAsset.data);
+      return;
+    }
+
+    res.status(404).json({ error: 'Image not found.' });
+  });
+
+  app.get('/uploads/:filename', serveUploadedFile);
+  app.get('/api/uploads/:filename', serveUploadedFile);
   app.use('/uploads', express.static(uploadDir));
 
   const resolveStorageMode = (): 'cloud_kv' | 'persistent' | 'ephemeral' =>
@@ -668,42 +841,259 @@ export function createApiApp(): Express {
     })
   );
 
-  // Owner Image Upload endpoint (writes safely inside resolved uploadDir)
-  app.post('/api/owner/upload', requireOwnerAuth, (req, res) => {
-    const { filename, dataUrl } = readBodyObject<{ filename?: string; dataUrl?: string }>(req);
-    if (!dataUrl || typeof dataUrl !== 'string') {
-      res.status(400).json({ error: 'Image file data is required.' });
-      return;
-    }
-    const match = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-    if (!match) {
-      res.status(400).json({ error: 'Only PNG, JPG, or WEBP images are supported.' });
-      return;
-    }
-    const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
-    const buf = Buffer.from(match[2], 'base64');
-    if (buf.byteLength > 5 * 1024 * 1024) {
-      res.status(400).json({ error: 'Image must be smaller than 5 MB.' });
-      return;
-    }
+  const buildSafeUploadName = (filename: string | undefined, ext: string): string => {
     const safeStem = (filename || 'avor-asset')
       .toLowerCase()
       .replace(/\.[^.]+$/, '')
       .replace(/[^a-z0-9_-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
       .slice(0, 40);
-    const outName = `${safeStem || 'asset'}-${Date.now()}.${ext}`;
-    const activeUploadDir = getStoragePaths().uploadDir;
-    if (!fs.existsSync(activeUploadDir)) {
-      fs.mkdirSync(activeUploadDir, { recursive: true });
-    }
-    const resolved = path.resolve(activeUploadDir, outName);
-    if (!resolved.startsWith(activeUploadDir + path.sep)) {
-      res.status(400).json({ error: 'Invalid upload path.' });
-      return;
-    }
-    fs.writeFileSync(resolved, buf);
-    res.status(201).json({ url: `/uploads/${outName}` });
-  });
+    return `${safeStem || 'asset'}-${Date.now()}-${crypto.randomInt(100, 999)}.${ext}`;
+  };
+
+  // Chunked upload initialization (supports up to 100 MB across any proxy/serverless body cap)
+  app.post(
+    '/api/owner/upload/init',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const { filename, mimeType, totalSize } = readBodyObject<{
+        filename?: string;
+        mimeType?: string;
+        totalSize?: number;
+      }>(req);
+
+      const sizeNum = Number(totalSize ?? 0);
+      if (!Number.isFinite(sizeNum) || sizeNum <= 0) {
+        res.status(400).json({ error: 'Image file appears empty.' });
+        return;
+      }
+      if (sizeNum > MAX_UPLOAD_BYTES) {
+        res.status(413).json({ error: 'Image must be 100 MB or smaller.' });
+        return;
+      }
+
+      const meta = resolveImageMeta(filename, mimeType);
+      if (!meta) {
+        res.status(400).json({
+          error:
+            'Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC).',
+        });
+        return;
+      }
+
+      const activeUploadDir = getStoragePaths().uploadDir;
+      const stagingDir = path.join(activeUploadDir, '.staging');
+      if (!fs.existsSync(stagingDir)) {
+        fs.mkdirSync(stagingDir, { recursive: true });
+      }
+
+      // Prune stale upload sessions older than 30 minutes
+      const cutoff = Date.now() - 30 * 60 * 1000;
+      for (const [sid, session] of uploadSessions.entries()) {
+        if (session.createdAt < cutoff) {
+          try {
+            if (fs.existsSync(session.stagingPath)) fs.unlinkSync(session.stagingPath);
+          } catch {
+            // Ignore cleanup failure
+          }
+          uploadSessions.delete(sid);
+        }
+      }
+
+      const uploadId = crypto.randomUUID();
+      const outName = buildSafeUploadName(filename, meta.ext);
+      const stagingPath = path.resolve(stagingDir, `${uploadId}.part`);
+      fs.writeFileSync(stagingPath, Buffer.alloc(0));
+
+      uploadSessions.set(uploadId, {
+        stagingPath,
+        outName,
+        contentType: meta.contentType,
+        totalSize: sizeNum,
+        receivedBytes: 0,
+        createdAt: Date.now(),
+      });
+
+      res.status(201).json({
+        uploadId,
+        outName,
+        chunkSize: 2 * 1024 * 1024,
+      });
+    })
+  );
+
+  // Chunked binary upload receiver (2 MB binary chunks)
+  app.post(
+    '/api/owner/upload/chunk',
+    requireOwnerAuth,
+    rawBinaryParser,
+    asyncHandler(async (req, res) => {
+      const uploadId = String(req.headers['x-upload-id'] || req.query.uploadId || '').trim();
+      const session = uploadSessions.get(uploadId);
+      if (!session) {
+        res.status(404).json({ error: 'Upload session expired or not found.' });
+        return;
+      }
+
+      const chunk = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      if (chunk.byteLength === 0) {
+        res.status(400).json({ error: 'Empty upload chunk.' });
+        return;
+      }
+      if (session.receivedBytes + chunk.byteLength > MAX_UPLOAD_BYTES) {
+        uploadSessions.delete(uploadId);
+        try {
+          if (fs.existsSync(session.stagingPath)) fs.unlinkSync(session.stagingPath);
+        } catch {
+          // Ignore cleanup failure
+        }
+        res.status(413).json({ error: 'Image must be 100 MB or smaller.' });
+        return;
+      }
+
+      fs.appendFileSync(session.stagingPath, chunk);
+      session.receivedBytes += chunk.byteLength;
+      res.json({ uploadId, receivedBytes: session.receivedBytes });
+    })
+  );
+
+  // Finalize chunked upload into /uploads/:filename (+ Cloud KV mirror when configured)
+  app.post(
+    '/api/owner/upload/complete',
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const { uploadId } = readBodyObject<{ uploadId?: string }>(req);
+      const cleanId = String(uploadId || req.query.uploadId || '').trim();
+      const session = uploadSessions.get(cleanId);
+      if (!session) {
+        res.status(404).json({ error: 'Upload session expired or not found.' });
+        return;
+      }
+
+      uploadSessions.delete(cleanId);
+      const activeUploadDir = getStoragePaths().uploadDir;
+      if (!fs.existsSync(activeUploadDir)) {
+        fs.mkdirSync(activeUploadDir, { recursive: true });
+      }
+      const resolved = path.resolve(activeUploadDir, session.outName);
+      if (!resolved.startsWith(activeUploadDir + path.sep)) {
+        res.status(400).json({ error: 'Invalid upload path.' });
+        return;
+      }
+
+      fs.renameSync(session.stagingPath, resolved);
+      await saveUploadedAssetAsync(
+        session.outName,
+        resolved,
+        session.contentType,
+        session.receivedBytes
+      );
+
+      res.status(201).json({
+        url: `/uploads/${session.outName}`,
+        size: session.receivedBytes,
+        mimeType: session.contentType,
+      });
+    })
+  );
+
+  // Direct single-request Owner Image Upload (supports BOTH raw binary stream & base64 JSON, up to 100 MB, all image formats)
+  app.post(
+    '/api/owner/upload',
+    requireOwnerAuth,
+    rawBinaryParser,
+    asyncHandler(async (req, res) => {
+      const activeUploadDir = getStoragePaths().uploadDir;
+      if (!fs.existsSync(activeUploadDir)) {
+        fs.mkdirSync(activeUploadDir, { recursive: true });
+      }
+
+      // Path A: Raw binary upload (zero base64 overhead)
+      if (Buffer.isBuffer(req.body)) {
+        const buf = req.body;
+        if (buf.byteLength === 0) {
+          res.status(400).json({ error: 'Image file data is required.' });
+          return;
+        }
+        if (buf.byteLength > MAX_UPLOAD_BYTES) {
+          res.status(413).json({ error: 'Image must be 100 MB or smaller.' });
+          return;
+        }
+        const rawHeaderName = String(req.headers['x-file-name'] || 'avor-asset');
+        let headerFilename = rawHeaderName;
+        try {
+          headerFilename = decodeURIComponent(rawHeaderName);
+        } catch {
+          headerFilename = rawHeaderName;
+        }
+        const headerMime = String(req.headers['x-mime-type'] || req.headers['content-type'] || '');
+        const meta = resolveImageMeta(headerFilename, headerMime);
+        if (!meta) {
+          res.status(400).json({
+            error:
+              'Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC).',
+          });
+          return;
+        }
+        const outName = buildSafeUploadName(headerFilename, meta.ext);
+        const resolved = path.resolve(activeUploadDir, outName);
+        if (!resolved.startsWith(activeUploadDir + path.sep)) {
+          res.status(400).json({ error: 'Invalid upload path.' });
+          return;
+        }
+        fs.writeFileSync(resolved, buf);
+        await saveUploadedAssetAsync(outName, resolved, meta.contentType, buf.byteLength);
+        res.status(201).json({
+          url: `/uploads/${outName}`,
+          size: buf.byteLength,
+          mimeType: meta.contentType,
+        });
+        return;
+      }
+
+      // Path B: Base64 dataUrl JSON upload (supports any image/* subtype up to 100 MB decoded)
+      const { filename, dataUrl } = readBodyObject<{ filename?: string; dataUrl?: string }>(req);
+      if (!dataUrl || typeof dataUrl !== 'string') {
+        res.status(400).json({ error: 'Image file data is required.' });
+        return;
+      }
+      const match = /^data:(image\/[a-zA-Z0-9.+_-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
+      if (!match) {
+        res.status(400).json({
+          error:
+            'Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC).',
+        });
+        return;
+      }
+      const meta = resolveImageMeta(filename, match[1]);
+      if (!meta) {
+        res.status(400).json({ error: 'Unsupported image format.' });
+        return;
+      }
+      const buf = Buffer.from(match[2].replace(/\s+/g, ''), 'base64');
+      if (buf.byteLength === 0) {
+        res.status(400).json({ error: 'Image file appears empty.' });
+        return;
+      }
+      if (buf.byteLength > MAX_UPLOAD_BYTES) {
+        res.status(413).json({ error: 'Image must be 100 MB or smaller.' });
+        return;
+      }
+      const outName = buildSafeUploadName(filename, meta.ext);
+      const resolved = path.resolve(activeUploadDir, outName);
+      if (!resolved.startsWith(activeUploadDir + path.sep)) {
+        res.status(400).json({ error: 'Invalid upload path.' });
+        return;
+      }
+      fs.writeFileSync(resolved, buf);
+      await saveUploadedAssetAsync(outName, resolved, meta.contentType, buf.byteLength);
+      res.status(201).json({
+        url: `/uploads/${outName}`,
+        size: buf.byteLength,
+        mimeType: meta.contentType,
+      });
+    })
+  );
 
   // Update Store Settings & Website Customizer (owner only)
   app.patch(
@@ -1642,9 +2032,16 @@ export function createApiApp(): Express {
   // Safe JSON error handler
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     console.error('[AVOR API Error]', err instanceof Error ? err.message : err);
-    if (err && typeof err === 'object' && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
-      res.status(400).json({ error: 'Malformed JSON request payload.' });
-      return;
+    if (err && typeof err === 'object' && 'type' in err) {
+      const errType = (err as { type?: string }).type;
+      if (errType === 'entity.parse.failed') {
+        res.status(400).json({ error: 'Malformed JSON request payload.' });
+        return;
+      }
+      if (errType === 'entity.too.large') {
+        res.status(413).json({ error: 'Image must be 100 MB or smaller.' });
+        return;
+      }
     }
     if (res.headersSent) {
       next(err);

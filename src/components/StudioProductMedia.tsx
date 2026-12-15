@@ -21,6 +21,13 @@ export function StudioProductMedia({
         src={src || '/src/assets/images/product_polo_emerald_1796288216364.jpg'}
         alt={alt}
         referrerPolicy="no-referrer"
+        onError={(e) => {
+          const img = e.currentTarget;
+          if (!img.dataset.fallbackApplied) {
+            img.dataset.fallbackApplied = '1';
+            img.src = '/src/assets/images/product_polo_emerald_1796288216364.jpg';
+          }
+        }}
         className={`w-full h-full object-cover object-center ${className}`}
       />
     );

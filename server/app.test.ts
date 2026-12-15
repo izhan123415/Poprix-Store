@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {
   createApiApp,
   hashPasscode,
+  resolveImageMeta,
   sanitizeImageUrl,
   signOwnerToken,
   validatePasscodeStrength,
@@ -823,7 +824,197 @@ test('API routes return Cache-Control: no-store, storageMode, newest-first order
     else process.env.VERCEL = prevVercel;
   }
 });
+test('resolveImageMeta and upload endpoints support all image formats, chunked up to 100 MB, and /uploads serving', async () => {
+  assert.deepEqual(resolveImageMeta('banner.avif', 'application/octet-stream'), {
+    ext: 'avif',
+    contentType: 'image/avif',
+  });
+  assert.deepEqual(resolveImageMeta('hero.heic', ''), {
+    ext: 'heic',
+    contentType: 'image/heic',
+  });
+  assert.deepEqual(resolveImageMeta('photo.svg', 'image/svg+xml'), {
+    ext: 'svg',
+    contentType: 'image/svg+xml',
+  });
+  assert.equal(resolveImageMeta('evil.html', 'text/html'), null);
+  assert.equal(sanitizeImageUrl('uploads/banner-123.webp'), '/uploads/banner-123.webp');
+  assert.ok(sanitizeImageUrl('data:image/avif;base64,AAAA'));
 
+  const prevPass = process.env.OWNER_PASSCODE;
+  const prevEmail = process.env.OWNER_EMAIL;
+  process.env.OWNER_PASSCODE = 'upload-test-2026!';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
 
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { getStoragePaths } = await import('./storeData');
+  const createdFiles: string[] = [];
 
+  const app = createApiApp();
+  const srv = http.createServer(app);
+  await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', resolve));
 
+  try {
+    const port = (srv.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    const loginRes = await fetch(`${baseUrl}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'upload-test-2026!' }),
+    });
+    assert.equal(loginRes.status, 200);
+    const { token } = (await loginRes.json()) as { token: string };
+
+    // 1. Direct raw binary upload (e.g., AVIF banner)
+    const sampleBytes = Buffer.from('AVIF-BANNER-PAYLOAD-TEST-123456');
+    const rawRes = await fetch(`${baseUrl}/api/owner/upload`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent('Spring Banner 2026.avif'),
+        'X-Mime-Type': 'image/avif',
+        Authorization: `Bearer ${token}`,
+      },
+      body: sampleBytes,
+    });
+    assert.equal(rawRes.status, 201);
+    const rawJson = (await rawRes.json()) as { url: string; mimeType: string; size: number };
+    assert.ok(rawJson.url.startsWith('/uploads/') && rawJson.url.endsWith('.avif'));
+    assert.equal(rawJson.size, sampleBytes.byteLength);
+    createdFiles.push(path.basename(rawJson.url));
+
+    // Verify served back from /uploads/:filename and /api/uploads/:filename
+    const fetchUploaded = await fetch(`${baseUrl}${rawJson.url}`);
+    assert.equal(fetchUploaded.status, 200);
+    assert.equal(fetchUploaded.headers.get('content-type'), 'image/avif');
+    assert.deepEqual(Buffer.from(await fetchUploaded.arrayBuffer()), sampleBytes);
+
+    const fetchApiUploaded = await fetch(`${baseUrl}/api${rawJson.url}`);
+    assert.equal(fetchApiUploaded.status, 200);
+    assert.deepEqual(Buffer.from(await fetchApiUploaded.arrayBuffer()), sampleBytes);
+
+    // 2. Reject files > 100 MB in chunked upload init
+    const overLimitRes = await fetch(`${baseUrl}/api/owner/upload/init`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        filename: 'huge-banner.png',
+        mimeType: 'image/png',
+        totalSize: 100 * 1024 * 1024 + 1,
+      }),
+    });
+    assert.equal(overLimitRes.status, 413);
+
+    // 3. Multi-chunk binary upload (simulating large file up to 100 MB)
+    const partA = Buffer.alloc(1024 * 64, 0x41);
+    const partB = Buffer.alloc(1024 * 32, 0x42);
+    const totalExpected = Buffer.concat([partA, partB]);
+
+    const initRes = await fetch(`${baseUrl}/api/owner/upload/init`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        filename: 'flagship-hero.webp',
+        mimeType: 'image/webp',
+        totalSize: totalExpected.byteLength,
+      }),
+    });
+    assert.equal(initRes.status, 201);
+    const { uploadId } = (await initRes.json()) as { uploadId: string };
+
+    const chunk1Res = await fetch(`${baseUrl}/api/owner/upload/chunk?uploadId=${uploadId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        Authorization: `Bearer ${token}`,
+      },
+      body: partA,
+    });
+    assert.equal(chunk1Res.status, 200);
+
+    const chunk2Res = await fetch(`${baseUrl}/api/owner/upload/chunk?uploadId=${uploadId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        Authorization: `Bearer ${token}`,
+      },
+      body: partB,
+    });
+    assert.equal(chunk2Res.status, 200);
+
+    const completeRes = await fetch(`${baseUrl}/api/owner/upload/complete`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ uploadId }),
+    });
+    assert.equal(completeRes.status, 201);
+    const completeJson = (await completeRes.json()) as { url: string; size: number };
+    assert.ok(completeJson.url.endsWith('.webp'));
+    assert.equal(completeJson.size, totalExpected.byteLength);
+    createdFiles.push(path.basename(completeJson.url));
+
+    const fetchAssembled = await fetch(`${baseUrl}${completeJson.url}`);
+    assert.equal(fetchAssembled.status, 200);
+    assert.deepEqual(Buffer.from(await fetchAssembled.arrayBuffer()), totalExpected);
+
+    // 4. Save uploaded /uploads/*.avif URL into heroSlides via PATCH /api/settings and verify GET /api/store
+    const preStoreRes = await fetch(`${baseUrl}/api/store`);
+    const preStoreJson = (await preStoreRes.json()) as {
+      settings: { heroSlides: Array<{ id: string; image: string; title: string; subtitle: string; ctaLabel: string }> };
+    };
+    const originalHeroSlides = preStoreJson.settings.heroSlides;
+    const updatedSlides = originalHeroSlides.map((s, idx) =>
+      idx === 0 ? { ...s, image: rawJson.url } : s
+    );
+    const patchSettingsRes = await fetch(`${baseUrl}/api/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ heroSlides: updatedSlides }),
+    });
+    assert.equal(patchSettingsRes.status, 200);
+    const postStoreRes = await fetch(`${baseUrl}/api/store`);
+    const postStoreJson = (await postStoreRes.json()) as {
+      settings: { heroSlides: Array<{ image: string }> };
+    };
+    assert.equal(postStoreJson.settings.heroSlides[0].image, rawJson.url);
+
+    // Restore original heroSlides
+    await fetch(`${baseUrl}/api/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ heroSlides: originalHeroSlides }),
+    });
+
+    // 5. Missing upload returns clean 404 JSON instead of HTML fallback
+    const missingRes = await fetch(`${baseUrl}/uploads/nonexistent-image-999.png`);
+    assert.equal(missingRes.status, 404);
+  } finally {
+    await new Promise<void>((resolve) => srv.close(() => resolve()));
+    const uploadDir = getStoragePaths().uploadDir;
+    for (const f of createdFiles) {
+      const p = path.join(uploadDir, f);
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    }
+    if (prevPass === undefined) delete process.env.OWNER_PASSCODE;
+    else process.env.OWNER_PASSCODE = prevPass;
+    if (prevEmail === undefined) delete process.env.OWNER_EMAIL;
+    else process.env.OWNER_EMAIL = prevEmail;
+  }
+});

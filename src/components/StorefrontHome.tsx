@@ -384,6 +384,13 @@ export function StorefrontHome({
                 ref={heroImageRef}
                 src={currentSlide.image}
                 alt={currentSlide.title}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!img.dataset.fallbackApplied) {
+                    img.dataset.fallbackApplied = '1';
+                    img.src = '/src/assets/images/hero_poprix_campaign_1796288216808.jpg';
+                  }
+                }}
                 className="w-full h-full object-cover object-center"
                 referrerPolicy="no-referrer"
               />
@@ -485,6 +492,13 @@ export function StorefrontHome({
                         src={item.image}
                         alt={item.label}
                         referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (!img.dataset.fallbackApplied) {
+                            img.dataset.fallbackApplied = '1';
+                            img.src = '/src/assets/images/product_polo_emerald_1796288216364.jpg';
+                          }
+                        }}
                         className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                       />
                       <span className="absolute top-2.5 right-2.5 w-8 h-8 bg-white/75 backdrop-blur-xl text-black flex items-center justify-center opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300 shadow-[0_8px_20px_rgba(0,0,0,0.12)]">
@@ -547,6 +561,13 @@ export function StorefrontHome({
                   src={sectionImages.focusBanner}
                   alt="AVOR Winter Tailoring Campaign"
                   referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    if (!img.dataset.fallbackApplied) {
+                      img.dataset.fallbackApplied = '1';
+                      img.src = '/src/assets/images/product_jacket_obsidian_1796288217206.jpg';
+                    }
+                  }}
                   className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                 />
               </div>

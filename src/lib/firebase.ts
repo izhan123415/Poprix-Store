@@ -22,8 +22,26 @@ import {
   updateDoc,
   type Firestore,
 } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
 import type { FulfillmentStatus, Order } from '../types/store';
+
+interface FirebaseAppletConfig {
+  apiKey?: string;
+  authDomain?: string;
+  projectId?: string;
+  appId?: string;
+  firestoreDatabaseId?: string;
+  [key: string]: unknown;
+}
+
+const configModules = import.meta.glob<{ default?: FirebaseAppletConfig }>('../../firebase-applet-config.json', {
+  eager: true,
+});
+const firebaseConfig: FirebaseAppletConfig | null =
+  Object.values(configModules)[0]?.default ?? null;
+
+export function isFirebaseConfigured(): boolean {
+  return Boolean(firebaseConfig && firebaseConfig.apiKey && firebaseConfig.projectId);
+}
 
 export const AUTHORIZED_OWNER_EMAILS = ['avorclo252@gmail.com', 'izhanali3335@gmail.com'];
 
@@ -61,6 +79,9 @@ let authInstance: Auth | null = null;
 let googleProviderInstance: GoogleAuthProvider | null = null;
 
 function ensureFirebaseInitialized(): { app: FirebaseApp; db: Firestore; auth: Auth } {
+  if (!isFirebaseConfigured() || !firebaseConfig) {
+    throw new Error('Firebase configuration is not present in this environment.');
+  }
   if (!appInstance) {
     appInstance = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   }
@@ -114,6 +135,7 @@ export function handleFirestoreError(
 }
 
 export async function testFirestoreConnection(): Promise<boolean> {
+  if (!isFirebaseConfigured()) return false;
   try {
     const { db } = getFirebaseClients();
     await getDocFromServer(doc(db, 'test', 'connection'));
@@ -127,6 +149,7 @@ export async function testFirestoreConnection(): Promise<boolean> {
 }
 
 export function subscribeOwnerFirebaseAuth(callback: (user: User | null) => void): () => void {
+  if (!isFirebaseConfigured()) return () => {};
   try {
     const { auth } = getFirebaseClients();
     return onAuthStateChanged(auth, callback);
@@ -154,6 +177,7 @@ export async function signInOwnerWithGoogle(): Promise<User> {
 }
 
 export async function signOutOwnerFirebase(): Promise<void> {
+  if (!isFirebaseConfigured()) return;
   const { auth } = getFirebaseClients();
   await signOut(auth);
 }
@@ -181,6 +205,7 @@ function sanitizeEmailDeliveryForFirestore(
  * confirmation always reaches the customer even if a strict network blocks Firebase.
  */
 export async function saveOrderToFirestore(order: Order): Promise<boolean> {
+  if (!isFirebaseConfigured()) return false;
   try {
     const { db } = getFirebaseClients();
     const customerPayload: Record<string, string> = {
@@ -256,6 +281,7 @@ export async function saveOrderToFirestore(order: Order): Promise<boolean> {
 }
 
 export async function fetchCloudOrdersFromFirestore(): Promise<Order[]> {
+  if (!isFirebaseConfigured()) return [];
   const { db, auth } = getFirebaseClients();
   if (!isAuthorizedOwnerUser(auth.currentUser)) {
     return [];
@@ -308,6 +334,7 @@ export async function updateOrderInFirestore(
     emailDelivery?: Order['emailDelivery'];
   }
 ): Promise<void> {
+  if (!isFirebaseConfigured()) return;
   const { db, auth } = getFirebaseClients();
   if (!isAuthorizedOwnerUser(auth.currentUser)) {
     return;

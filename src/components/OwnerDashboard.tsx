@@ -163,12 +163,15 @@ const STUDIO_IMAGE_PRESETS = [
   { label: 'Studio: Bridle Leather Belt (Vector)', url: 'svg:leather-belt' },
 ];
 
+const ALL_IMAGE_ACCEPT =
+  'image/*,.avif,.webp,.png,.jpg,.jpeg,.jfif,.pjpeg,.pjp,.gif,.svg,.bmp,.ico,.cur,.tif,.tiff,.heic,.heif,.apng';
+
 interface ImageAssetFieldProps {
   label: string;
   value: string;
   allowSvg?: boolean;
   onChange: (nextUrl: string) => void;
-  onUploadFile: (file: File) => Promise<string | null>;
+  onUploadFile: (file: File, onProgress?: (pct: number) => void) => Promise<string | null>;
 }
 
 function ImageAssetField({
@@ -179,6 +182,12 @@ function ImageAssetField({
   onUploadFile,
 }: ImageAssetFieldProps) {
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [previewBroken, setPreviewBroken] = useState(false);
+
+  useEffect(() => {
+    setPreviewBroken(false);
+  }, [value]);
 
   const presetList = allowSvg
     ? STUDIO_IMAGE_PRESETS
@@ -188,9 +197,14 @@ function ImageAssetField({
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
-    const url = await onUploadFile(file);
+    setUploadProgress(0);
+    const url = await onUploadFile(file, (pct) => setUploadProgress(pct));
     setUploading(false);
-    if (url) onChange(url);
+    setUploadProgress(null);
+    if (url) {
+      setPreviewBroken(false);
+      onChange(url);
+    }
     e.target.value = '';
   };
 
@@ -198,8 +212,19 @@ function ImageAssetField({
     <div className="space-y-1.5">
       <label className="block text-[11px] font-medium text-black/65">{label}</label>
       <div className="flex items-start gap-2.5">
-        <div className="w-12 h-14 bg-white border border-black/15 shrink-0 overflow-hidden">
-          <StudioProductMedia src={value} alt={label} variant="thumb" />
+        <div className="w-12 h-14 bg-white border border-black/15 shrink-0 overflow-hidden relative">
+          {!value || value.startsWith('svg:') ? (
+            <StudioProductMedia src={value} alt={label} variant="thumb" />
+          ) : (
+            <img
+              src={value}
+              alt={label}
+              referrerPolicy="no-referrer"
+              onError={() => setPreviewBroken(true)}
+              onLoad={() => setPreviewBroken(false)}
+              className="w-full h-full object-cover object-center"
+            />
+          )}
         </div>
         <div className="flex-1 space-y-1.5 min-w-0">
           <div className="flex flex-wrap gap-1.5">
@@ -223,10 +248,16 @@ function ImageAssetField({
 
             <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-black text-white text-[11px] font-semibold hover:bg-[#104934] transition-colors cursor-pointer shrink-0">
               <Upload className="w-3 h-3" />
-              <span>{uploading ? 'Uploading...' : 'Upload'}</span>
+              <span>
+                {uploading
+                  ? uploadProgress !== null
+                    ? `Uploading ${uploadProgress}%`
+                    : 'Uploading...'
+                  : 'Upload'}
+              </span>
               <input
                 type="file"
-                accept="image/png,image/jpeg,image/webp"
+                accept={ALL_IMAGE_ACCEPT}
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -236,9 +267,14 @@ function ImageAssetField({
             type="text"
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Paste hosted https:// URL or upload PNG/JPG/WEBP above"
+            placeholder="Paste hosted https:// URL or upload any image up to 100 MB"
             className="w-full px-2.5 py-1 text-[11px] font-mono bg-white border border-black/20 text-black"
           />
+          {previewBroken && (
+            <p className="text-[11px] text-red-600">
+              Could not preview this image URL — re-upload the image file or paste a valid URL.
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -450,34 +486,142 @@ export function OwnerDashboard({
 
   const [galleryUploading, setGalleryUploading] = useState(false);
 
-  const uploadAsset = async (file: File): Promise<string | null> => {
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMessage('Image must be smaller than 5 MB.');
+  const MAX_IMAGE_BYTES = 100 * 1024 * 1024; // 100 MB
+  const DIRECT_UPLOAD_THRESHOLD = 3.5 * 1024 * 1024; // Files > 3.5 MB stream in 2 MB chunks
+  const IMAGE_EXT_REGEX = /\.(png|jpe?g|jfif|pjpeg|pjp|webp|avif|gif|svg|bmp|ico|cur|tiff?|heic|heif|apng)$/i;
+
+  const uploadAsset = async (
+    file: File,
+    onProgress?: (pct: number) => void
+  ): Promise<string | null> => {
+    if (file.size <= 0) {
+      setErrorMessage('Selected image file appears empty.');
       return null;
     }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setErrorMessage('Image must be 100 MB or smaller.');
+      return null;
+    }
+    const looksLikeImage = file.type.startsWith('image/') || IMAGE_EXT_REGEX.test(file.name);
+    if (!looksLikeImage) {
+      setErrorMessage(
+        'Please select an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC).'
+      );
+      return null;
+    }
+
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Could not read file.'));
-        reader.readAsDataURL(file);
-      });
-      const res = await fetch('/api/owner/upload', {
+      const readResError = async (res: Response, fallback: string): Promise<string> => {
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const j = (await res.json().catch(() => null)) as { error?: string } | null;
+          if (j?.error) return j.error;
+        }
+        return `${fallback} (HTTP ${res.status})`;
+      };
+
+      // Small files upload in a single binary request
+      if (file.size <= DIRECT_UPLOAD_THRESHOLD) {
+        onProgress?.(25);
+        const res = await fetch('/api/owner/upload', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'X-File-Name': encodeURIComponent(file.name),
+            'X-Mime-Type': file.type || 'application/octet-stream',
+            Authorization: `Bearer ${ownerToken}`,
+          },
+          body: file,
+        });
+        if (!res.ok) {
+          setErrorMessage(await readResError(res, 'Image upload failed'));
+          return null;
+        }
+        const body = (await res.json()) as { url?: string };
+        if (!body?.url) {
+          setErrorMessage('Image upload failed.');
+          return null;
+        }
+        onProgress?.(100);
+        notify(
+          activeTab === 'customizer'
+            ? `Uploaded image "${file.name}". Click "Publish Customizations Live" to apply to storefront.`
+            : `Uploaded image "${file.name}".`
+        );
+        return body.url;
+      }
+
+      // Larger files (up to 100 MB) upload cleanly in 2 MB binary chunks
+      const initRes = await fetch('/api/owner/upload/init', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${ownerToken}`,
         },
-        body: JSON.stringify({ filename: file.name, dataUrl }),
+        body: JSON.stringify({
+          filename: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          totalSize: file.size,
+        }),
       });
-      const contentType = res.headers.get('content-type') || '';
-      const body = contentType.includes('application/json') ? await res.json() : null;
-      if (!res.ok || !body?.url) {
-        setErrorMessage(body?.error || 'Image upload failed.');
+      if (!initRes.ok) {
+        setErrorMessage(await readResError(initRes, 'Could not initialize upload'));
         return null;
       }
-      notify(`Uploaded image "${file.name}".`);
-      return body.url as string;
+      const { uploadId, chunkSize } = (await initRes.json()) as {
+        uploadId: string;
+        chunkSize: number;
+      };
+      const step = chunkSize || 2 * 1024 * 1024;
+      let offset = 0;
+
+      while (offset < file.size) {
+        const end = Math.min(offset + step, file.size);
+        const slice = file.slice(offset, end);
+        const chunkRes = await fetch(
+          `/api/owner/upload/chunk?uploadId=${encodeURIComponent(uploadId)}`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/octet-stream',
+              'X-Upload-Id': uploadId,
+              Authorization: `Bearer ${ownerToken}`,
+            },
+            body: slice,
+          }
+        );
+        if (!chunkRes.ok) {
+          setErrorMessage(await readResError(chunkRes, 'Chunk upload failed'));
+          return null;
+        }
+        offset = end;
+        onProgress?.(Math.min(95, Math.round((offset / file.size) * 100)));
+      }
+
+      const completeRes = await fetch('/api/owner/upload/complete', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${ownerToken}`,
+        },
+        body: JSON.stringify({ uploadId }),
+      });
+      if (!completeRes.ok) {
+        setErrorMessage(await readResError(completeRes, 'Could not finalize uploaded image'));
+        return null;
+      }
+      const completeBody = (await completeRes.json()) as { url?: string };
+      if (!completeBody?.url) {
+        setErrorMessage('Image upload failed.');
+        return null;
+      }
+      onProgress?.(100);
+      notify(
+        activeTab === 'customizer'
+          ? `Uploaded image "${file.name}". Click "Publish Customizations Live" to apply to storefront.`
+          : `Uploaded image "${file.name}".`
+      );
+      return completeBody.url;
     } catch {
       setErrorMessage('Failed to upload image file.');
       return null;
@@ -1136,6 +1280,30 @@ export function OwnerDashboard({
               }}
               className="space-y-6 max-w-5xl"
             >
+              {/* Sticky Top Publish Bar so uploaded banners are never left unpublished */}
+              <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border border-black/15 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div>
+                  <p className="text-xs font-semibold text-black">
+                    {JSON.stringify(settingsDraft) !== JSON.stringify(settings)
+                      ? 'Unpublished Banner / Theme Changes Ready'
+                      : 'Website Banners & Theme Live'}
+                  </p>
+                  <p className="text-[11px] text-black/60">
+                    Upload any image format up to 100 MB, then click Publish to update the live storefront.
+                  </p>
+                </div>
+                <button
+                  type="submit"
+                  className={`px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer shrink-0 ${
+                    JSON.stringify(settingsDraft) !== JSON.stringify(settings)
+                      ? 'bg-[#104934] text-white hover:bg-black'
+                      : 'bg-black text-white hover:bg-[#104934]'
+                  }`}
+                >
+                  Publish Customizations Live
+                </button>
+              </div>
+
               {/* Brand Accent Palette */}
               <div className="bg-white border border-black/15 p-6 space-y-4">
                 <div>
@@ -2860,7 +3028,7 @@ export function OwnerDashboard({
                       <input
                         type="file"
                         multiple
-                        accept="image/png,image/jpeg,image/webp"
+                        accept={ALL_IMAGE_ACCEPT}
                         onChange={handleGalleryUpload}
                         className="hidden"
                       />

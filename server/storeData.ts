@@ -1592,3 +1592,114 @@ export async function writeStoreDataAsync(data: PersistedStoreRecord): Promise<v
     clearTimeout(timer);
   }
 }
+
+export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
+const MAX_KV_ASSET_BYTES = 24 * 1024 * 1024; // Upstash KV asset mirror cap (24 MB per file)
+const KV_ASSET_CHUNK_BYTES = 512 * 1024; // 512 KB raw (~683 KB base64) per KV key
+const memoryAssetFallback = new Map<string, { data: Buffer; contentType: string }>();
+
+function cacheAssetInMemory(filename: string, data: Buffer, contentType: string): void {
+  if (data.byteLength > 25 * 1024 * 1024) return;
+  if (memoryAssetFallback.size >= 24) {
+    const oldest = memoryAssetFallback.keys().next().value;
+    if (oldest) memoryAssetFallback.delete(oldest);
+  }
+  memoryAssetFallback.set(filename, { data, contentType });
+}
+
+async function kvCommand<T = unknown>(args: unknown[], timeoutMs = 4500): Promise<T | null> {
+  const kv = getCloudKvConfig();
+  if (!kv) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(kv.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${kv.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(args),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { result?: T };
+    return json.result ?? null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function saveUploadedAssetAsync(
+  filename: string,
+  filePath: string,
+  contentType: string,
+  fileSize: number
+): Promise<void> {
+  const kv = getCloudKvConfig();
+  if (fileSize <= 25 * 1024 * 1024) {
+    try {
+      const buf = fs.readFileSync(filePath);
+      cacheAssetInMemory(filename, buf, contentType);
+      if (!kv || fileSize > MAX_KV_ASSET_BYTES) return;
+      const chunkCount = Math.max(1, Math.ceil(buf.byteLength / KV_ASSET_CHUNK_BYTES));
+      for (let i = 0; i < chunkCount; i++) {
+        const slice = buf.subarray(i * KV_ASSET_CHUNK_BYTES, (i + 1) * KV_ASSET_CHUNK_BYTES);
+        await kvCommand(['SET', `avor:upload:${filename}:c:${i}`, slice.toString('base64')], 8000);
+      }
+      await kvCommand([
+        'SET',
+        `avor:upload:${filename}:meta`,
+        JSON.stringify({ contentType, chunkCount, size: buf.byteLength }),
+      ]);
+    } catch {
+      // Disk file already persisted
+    }
+  }
+}
+
+export async function readUploadedAssetAsync(
+  filename: string
+): Promise<{ data: Buffer; contentType: string } | null> {
+  const memHit = memoryAssetFallback.get(filename);
+  if (memHit) return memHit;
+
+  const kv = getCloudKvConfig();
+  if (!kv) return null;
+
+  const metaRaw = await kvCommand<string>(['GET', `avor:upload:${filename}:meta`]);
+  if (typeof metaRaw !== 'string' || !metaRaw.trim()) return null;
+
+  try {
+    const meta = JSON.parse(metaRaw) as { contentType?: string; chunkCount?: number };
+    const chunkCount = Math.max(1, Number(meta.chunkCount) || 1);
+    const parts: Buffer[] = [];
+    for (let i = 0; i < chunkCount; i++) {
+      const chunkB64 = await kvCommand<string>(['GET', `avor:upload:${filename}:c:${i}`], 8000);
+      if (typeof chunkB64 !== 'string') return null;
+      parts.push(Buffer.from(chunkB64, 'base64'));
+    }
+    const combined = Buffer.concat(parts);
+    const contentType = meta.contentType || 'application/octet-stream';
+    cacheAssetInMemory(filename, combined, contentType);
+
+    // Warm local/tmp uploadDir cache
+    try {
+      const uploadDir = getStoragePaths().uploadDir;
+      if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+      const target = path.resolve(uploadDir, filename);
+      if (target.startsWith(uploadDir + path.sep)) {
+        fs.writeFileSync(target, combined);
+      }
+    } catch {
+      // Ignore if tmp write fails
+    }
+
+    return { data: combined, contentType };
+  } catch {
+    return null;
+  }
+}
+

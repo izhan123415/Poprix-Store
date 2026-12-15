@@ -43,7 +43,7 @@
       "stockBySize": {
         "XS": 0,
         "S": 7,
-        "M": 2,
+        "M": 0,
         "L": 8,
         "XL": 4
       },
@@ -1824,7 +1824,7 @@
       "markupPercent": 145,
       "autoSyncInventory": true,
       "shippingDays": "5–9 Business Days (Air Express)",
-      "lastSyncedAt": "2026-12-14T19:46:58.429Z",
+      "lastSyncedAt": "2026-12-15T17:59:56.848Z",
       "catalogFeed": [
         {
           "supplierSku": "ALB-OW-902",
@@ -2129,5 +2129,5 @@
     }
   },
   "newsletterSubscribers": [],
-  "ownerSessionVersion": 15
+  "ownerSessionVersion": 17
 }
