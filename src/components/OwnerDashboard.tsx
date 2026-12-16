@@ -46,6 +46,7 @@ import {
   formatMoney,
 } from '../utils/commerce';
 import { downloadAvorOwnerGuidePdf } from '../utils/ownerGuidePdf';
+import { optimizeImageForFastUpload } from '../utils/imageUpload';
 import { StudioProductMedia } from './StudioProductMedia';
 
 const APPAREL_CHART_PRESET: ProductSizeChartRow[] = [
@@ -191,10 +192,19 @@ function ImageAssetField({
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadError, setUploadError] = useState('');
   const [previewBroken, setPreviewBroken] = useState(false);
+  const [localPreviewUrl, setLocalPreviewUrl] = useState('');
+  const committedUrlRef = useRef<string>(value);
 
   useEffect(() => {
     setPreviewBroken(false);
+    committedUrlRef.current = value;
   }, [value]);
+
+  useEffect(() => {
+    return () => {
+      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    };
+  }, [localPreviewUrl]);
 
   const presetList = allowSvg
     ? STUDIO_IMAGE_PRESETS
@@ -205,7 +215,10 @@ function ImageAssetField({
     if (!file) return;
     setUploadError('');
     setUploading(true);
-    setUploadProgress(0);
+    setUploadProgress(5);
+    const previewObjUrl = URL.createObjectURL(file);
+    setLocalPreviewUrl(previewObjUrl);
+    setPreviewBroken(false);
     const url = await onUploadFile(
       file,
       (pct) => setUploadProgress(pct),
@@ -213,8 +226,10 @@ function ImageAssetField({
     );
     setUploading(false);
     setUploadProgress(null);
+    setLocalPreviewUrl('');
     if (url) {
       setPreviewBroken(false);
+      committedUrlRef.current = url;
       onChange(url);
       if (onCommittedUrl) {
         await onCommittedUrl(url);
@@ -223,16 +238,18 @@ function ImageAssetField({
     e.target.value = '';
   };
 
+  const displaySrc = localPreviewUrl || value;
+
   return (
     <div className="space-y-1.5">
       <label className="block text-[11px] font-medium text-black/65">{label}</label>
       <div className="flex items-start gap-2.5">
         <div className="w-12 h-14 bg-white border border-black/15 shrink-0 overflow-hidden relative">
-          {!value || value.startsWith('svg:') ? (
-            <StudioProductMedia src={value} alt={label} variant="thumb" />
+          {!displaySrc || displaySrc.startsWith('svg:') ? (
+            <StudioProductMedia src={displaySrc} alt={label} variant="thumb" />
           ) : (
             <img
-              src={value}
+              src={displaySrc}
               alt={label}
               referrerPolicy="no-referrer"
               onError={() => setPreviewBroken(true)}
@@ -249,6 +266,7 @@ function ImageAssetField({
                 if (e.target.value !== '__custom__') {
                   const nextUrl = e.target.value;
                   setUploadError('');
+                  committedUrlRef.current = nextUrl;
                   onChange(nextUrl);
                   if (onCommittedUrl) {
                     void onCommittedUrl(nextUrl);
@@ -296,6 +314,18 @@ function ImageAssetField({
             onChange={(e) => {
               setUploadError('');
               onChange(e.target.value);
+            }}
+            onBlur={() => {
+              const clean = value.trim();
+              if (
+                onCommittedUrl &&
+                clean &&
+                clean !== committedUrlRef.current &&
+                !previewBroken
+              ) {
+                committedUrlRef.current = clean;
+                void onCommittedUrl(clean);
+              }
             }}
             placeholder="Paste hosted https:// URL or upload any image up to 100 MB"
             className="w-full px-2.5 py-1 text-[11px] font-mono bg-white border border-black/20 text-black"
@@ -596,18 +626,22 @@ export function OwnerDashboard({
         return `${fallback} (HTTP ${res.status})`;
       };
 
-      // Small/medium files upload in a single binary request
-      if (file.size <= DIRECT_UPLOAD_THRESHOLD) {
-        onProgress?.(25);
+      // Optimize large raster photos client-side (~1920px WebP/JPEG) so uploads finish in < 300ms
+      onProgress?.(15);
+      const uploadFile = await optimizeImageForFastUpload(file);
+
+      // Small/medium/optimized files upload in a single fast binary request
+      if (uploadFile.size <= DIRECT_UPLOAD_THRESHOLD) {
+        onProgress?.(45);
         const res = await fetch('/api/owner/upload', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/octet-stream',
-            'X-File-Name': encodeURIComponent(file.name),
-            'X-Mime-Type': file.type || 'application/octet-stream',
+            'X-File-Name': encodeURIComponent(uploadFile.name),
+            'X-Mime-Type': uploadFile.type || 'application/octet-stream',
             Authorization: `Bearer ${ownerToken}`,
           },
-          body: file,
+          body: uploadFile,
         });
         if (!res.ok) {
           reportErr(await readResError(res, 'Image upload failed'));
@@ -619,11 +653,11 @@ export function OwnerDashboard({
           return null;
         }
         onProgress?.(100);
-        notify(`Uploaded image "${file.name}".`);
+        notify(`Uploaded "${file.name}".`);
         return body.url;
       }
 
-      // Larger files (up to 100 MB) upload cleanly in 2 MB binary chunks
+      // Larger uncompressible files (up to 100 MB) stream cleanly in 2 MB binary chunks
       const initRes = await fetch('/api/owner/upload/init', {
         method: 'POST',
         headers: {
@@ -631,9 +665,9 @@ export function OwnerDashboard({
           Authorization: `Bearer ${ownerToken}`,
         },
         body: JSON.stringify({
-          filename: file.name,
-          mimeType: file.type || 'application/octet-stream',
-          totalSize: file.size,
+          filename: uploadFile.name,
+          mimeType: uploadFile.type || 'application/octet-stream',
+          totalSize: uploadFile.size,
         }),
       });
       if (!initRes.ok) {
@@ -647,9 +681,9 @@ export function OwnerDashboard({
       const step = chunkSize || 2 * 1024 * 1024;
       let offset = 0;
 
-      while (offset < file.size) {
-        const end = Math.min(offset + step, file.size);
-        const slice = file.slice(offset, end);
+      while (offset < uploadFile.size) {
+        const end = Math.min(offset + step, uploadFile.size);
+        const slice = uploadFile.slice(offset, end);
         const chunkRes = await fetch(
           `/api/owner/upload/chunk?uploadId=${encodeURIComponent(uploadId)}`,
           {
@@ -667,7 +701,7 @@ export function OwnerDashboard({
           return null;
         }
         offset = end;
-        onProgress?.(Math.min(95, Math.round((offset / file.size) * 100)));
+        onProgress?.(Math.min(95, Math.round((offset / uploadFile.size) * 100)));
       }
 
       const completeRes = await fetch('/api/owner/upload/complete', {
@@ -688,7 +722,7 @@ export function OwnerDashboard({
         return null;
       }
       onProgress?.(100);
-      notify(`Uploaded image "${file.name}".`);
+      notify(`Uploaded "${file.name}".`);
       return completeBody.url;
     } catch {
       reportErr('Failed to upload image file.');
@@ -703,11 +737,10 @@ export function OwnerDashboard({
     if (files.length === 0) return;
     setProductModalError('');
     setGalleryUploading(true);
-    const uploadedUrls: string[] = [];
-    for (const file of files) {
-      const url = await uploadAsset(file, undefined, (msg) => setProductModalError(msg));
-      if (url) uploadedUrls.push(url);
-    }
+    const results = await Promise.all(
+      files.map((file) => uploadAsset(file, undefined, (msg) => setProductModalError(msg)))
+    );
+    const uploadedUrls = results.filter((url): url is string => Boolean(url));
     if (uploadedUrls.length > 0) {
       setProdForm((f) => {
         const existing = parseGalleryUrlList(f.galleryImagesText);

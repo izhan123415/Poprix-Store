@@ -1645,10 +1645,14 @@ export async function saveUploadedAssetAsync(
       cacheAssetInMemory(filename, buf, contentType);
       if (!kv || fileSize > MAX_KV_ASSET_BYTES) return;
       const chunkCount = Math.max(1, Math.ceil(buf.byteLength / KV_ASSET_CHUNK_BYTES));
+      const writePromises: Promise<unknown>[] = [];
       for (let i = 0; i < chunkCount; i++) {
         const slice = buf.subarray(i * KV_ASSET_CHUNK_BYTES, (i + 1) * KV_ASSET_CHUNK_BYTES);
-        await kvCommand(['SET', `avor:upload:${filename}:c:${i}`, slice.toString('base64')], 8000);
+        writePromises.push(
+          kvCommand(['SET', `avor:upload:${filename}:c:${i}`, slice.toString('base64')], 8000)
+        );
       }
+      await Promise.all(writePromises);
       await kvCommand([
         'SET',
         `avor:upload:${filename}:meta`,
@@ -1675,9 +1679,13 @@ export async function readUploadedAssetAsync(
   try {
     const meta = JSON.parse(metaRaw) as { contentType?: string; chunkCount?: number };
     const chunkCount = Math.max(1, Number(meta.chunkCount) || 1);
+    const chunkResults = await Promise.all(
+      Array.from({ length: chunkCount }, (_, i) =>
+        kvCommand<string>(['GET', `avor:upload:${filename}:c:${i}`], 8000)
+      )
+    );
     const parts: Buffer[] = [];
-    for (let i = 0; i < chunkCount; i++) {
-      const chunkB64 = await kvCommand<string>(['GET', `avor:upload:${filename}:c:${i}`], 8000);
+    for (const chunkB64 of chunkResults) {
       if (typeof chunkB64 !== 'string') return null;
       parts.push(Buffer.from(chunkB64, 'base64'));
     }
