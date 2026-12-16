@@ -1500,6 +1500,96 @@ async function writeStoreDataAsync(data) {
     clearTimeout(timer);
   }
 }
+var MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+var MAX_KV_ASSET_BYTES = 24 * 1024 * 1024;
+var KV_ASSET_CHUNK_BYTES = 512 * 1024;
+var memoryAssetFallback = /* @__PURE__ */ new Map();
+function cacheAssetInMemory(filename, data, contentType) {
+  if (data.byteLength > 25 * 1024 * 1024) return;
+  if (memoryAssetFallback.size >= 24) {
+    const oldest = memoryAssetFallback.keys().next().value;
+    if (oldest) memoryAssetFallback.delete(oldest);
+  }
+  memoryAssetFallback.set(filename, { data, contentType });
+}
+async function kvCommand(args, timeoutMs = 4500) {
+  const kv = getCloudKvConfig();
+  if (!kv) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(kv.url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${kv.token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(args),
+      signal: ctrl.signal
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.result ?? null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function saveUploadedAssetAsync(filename, filePath, contentType, fileSize) {
+  const kv = getCloudKvConfig();
+  if (fileSize <= 25 * 1024 * 1024) {
+    try {
+      const buf = fs.readFileSync(filePath);
+      cacheAssetInMemory(filename, buf, contentType);
+      if (!kv || fileSize > MAX_KV_ASSET_BYTES) return;
+      const chunkCount = Math.max(1, Math.ceil(buf.byteLength / KV_ASSET_CHUNK_BYTES));
+      for (let i = 0; i < chunkCount; i++) {
+        const slice = buf.subarray(i * KV_ASSET_CHUNK_BYTES, (i + 1) * KV_ASSET_CHUNK_BYTES);
+        await kvCommand(["SET", `avor:upload:${filename}:c:${i}`, slice.toString("base64")], 8e3);
+      }
+      await kvCommand([
+        "SET",
+        `avor:upload:${filename}:meta`,
+        JSON.stringify({ contentType, chunkCount, size: buf.byteLength })
+      ]);
+    } catch {
+    }
+  }
+}
+async function readUploadedAssetAsync(filename) {
+  const memHit = memoryAssetFallback.get(filename);
+  if (memHit) return memHit;
+  const kv = getCloudKvConfig();
+  if (!kv) return null;
+  const metaRaw = await kvCommand(["GET", `avor:upload:${filename}:meta`]);
+  if (typeof metaRaw !== "string" || !metaRaw.trim()) return null;
+  try {
+    const meta = JSON.parse(metaRaw);
+    const chunkCount = Math.max(1, Number(meta.chunkCount) || 1);
+    const parts = [];
+    for (let i = 0; i < chunkCount; i++) {
+      const chunkB64 = await kvCommand(["GET", `avor:upload:${filename}:c:${i}`], 8e3);
+      if (typeof chunkB64 !== "string") return null;
+      parts.push(Buffer.from(chunkB64, "base64"));
+    }
+    const combined = Buffer.concat(parts);
+    const contentType = meta.contentType || "application/octet-stream";
+    cacheAssetInMemory(filename, combined, contentType);
+    try {
+      const uploadDir = getStoragePaths().uploadDir;
+      if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+      const target = path.resolve(uploadDir, filename);
+      if (target.startsWith(uploadDir + path.sep)) {
+        fs.writeFileSync(target, combined);
+      }
+    } catch {
+    }
+    return { data: combined, contentType };
+  } catch {
+    return null;
+  }
+}
 
 // src/utils/commerce.ts
 function applyMarkupRule(costPrice, markupPercent, currencyCode = "PKR") {
@@ -2342,7 +2432,12 @@ async function sendOrderEmails(order, settings) {
 var FALLBACK_SESSION_SECRET = crypto.randomBytes(32).toString("hex");
 function getSessionSecret() {
   const configured = (process.env.OWNER_SESSION_SECRET || "").trim();
-  return configured || FALLBACK_SESSION_SECRET;
+  if (configured) return configured;
+  const envPass = (process.env.OWNER_PASSCODE || "").trim();
+  if (envPass) {
+    return crypto.createHmac("sha256", "avor-session-key-derivation-v1").update(envPass).digest("hex");
+  }
+  return FALLBACK_SESSION_SECRET;
 }
 function hashPasscode(passcode) {
   const salt = crypto.randomBytes(16).toString("hex");
@@ -2431,12 +2526,83 @@ function verifyOwnerToken(token, expectedSessionVersion) {
     return false;
   }
 }
+var IMAGE_EXT_TO_MIME = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  jfif: "image/jpeg",
+  pjpeg: "image/jpeg",
+  pjp: "image/jpeg",
+  webp: "image/webp",
+  avif: "image/avif",
+  gif: "image/gif",
+  svg: "image/svg+xml",
+  bmp: "image/bmp",
+  ico: "image/x-icon",
+  cur: "image/x-icon",
+  tif: "image/tiff",
+  tiff: "image/tiff",
+  heic: "image/heic",
+  heif: "image/heif",
+  apng: "image/apng"
+};
+var MIME_TO_IMAGE_EXT = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/pjpeg": "jpg",
+  "image/webp": "webp",
+  "image/avif": "avif",
+  "image/gif": "gif",
+  "image/svg+xml": "svg",
+  "image/bmp": "bmp",
+  "image/x-ms-bmp": "bmp",
+  "image/x-icon": "ico",
+  "image/vnd.microsoft.icon": "ico",
+  "image/tiff": "tiff",
+  "image/heic": "heic",
+  "image/heif": "heif",
+  "image/apng": "apng"
+};
+function resolveImageMeta(filename, mimeType) {
+  const cleanMime = String(mimeType || "").split(";")[0].trim().toLowerCase();
+  const extMatch = /\.([a-z0-9]{2,6})$/i.exec(String(filename || "").trim());
+  const rawExt = extMatch ? extMatch[1].toLowerCase() : "";
+  if (rawExt && IMAGE_EXT_TO_MIME[rawExt]) {
+    if (!cleanMime || cleanMime === "application/octet-stream" || cleanMime.startsWith("image/")) {
+      const normalizedExt = rawExt === "jpeg" ? "jpg" : rawExt;
+      return {
+        ext: normalizedExt,
+        contentType: cleanMime.startsWith("image/") ? cleanMime : IMAGE_EXT_TO_MIME[rawExt]
+      };
+    }
+    return null;
+  }
+  if (cleanMime && MIME_TO_IMAGE_EXT[cleanMime]) {
+    return {
+      ext: MIME_TO_IMAGE_EXT[cleanMime],
+      contentType: cleanMime
+    };
+  }
+  if (cleanMime.startsWith("image/")) {
+    const sub = cleanMime.slice(6).replace(/\+xml$/, "").replace(/[^a-z0-9]/g, "");
+    const safeExt = sub && IMAGE_EXT_TO_MIME[sub] ? sub : "png";
+    return { ext: safeExt, contentType: cleanMime };
+  }
+  return null;
+}
 function sanitizeImageUrl(url) {
   if (!url || typeof url !== "string") return void 0;
   const trimmed = url.trim();
   if (!trimmed) return void 0;
   if (trimmed.startsWith("/")) return trimmed;
+  if (/^uploads\/[a-zA-Z0-9._-]+$/i.test(trimmed)) return `/${trimmed}`;
   if (/^svg:[a-z0-9-]+$/i.test(trimmed)) return trimmed;
+  if (/^data:image\/(png|jpeg|jpg|webp|gif|avif|bmp|x-icon|vnd\.microsoft\.icon|heic|heif|apng|tiff?);base64,[A-Za-z0-9+/=\s]+$/i.test(
+    trimmed
+  )) {
+    return trimmed;
+  }
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {
@@ -2579,17 +2745,22 @@ function readBodyObject(req) {
 }
 function createApiApp() {
   const app = express();
-  const jsonParser = express.json({ limit: "8mb" });
-  const urlencodedParser = express.urlencoded({ extended: true, limit: "8mb" });
+  const jsonParser = express.json({ limit: "140mb" });
+  const urlencodedParser = express.urlencoded({ extended: true, limit: "140mb" });
+  const rawBinaryParser = express.raw({
+    type: ["application/octet-stream", "image/*"],
+    limit: "105mb"
+  });
   const MAX_LOGIN_ATTEMPTS = 5;
   const LOCKOUT_WINDOW_MS = 15 * 60 * 1e3;
   const loginAttempts = /* @__PURE__ */ new Map();
   const contactAttempts = /* @__PURE__ */ new Map();
+  const uploadSessions = /* @__PURE__ */ new Map();
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-    if (req.path.startsWith("/api/")) {
+    if (req.path.startsWith("/api/") && !req.path.startsWith("/api/uploads/")) {
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
       res.setHeader("Pragma", "no-cache");
       res.setHeader("Expires", "0");
@@ -2599,8 +2770,14 @@ function createApiApp() {
   app.use((req, res, next) => {
     const descriptor = Object.getOwnPropertyDescriptor(req, "body");
     const hasReadOnlyBodyGetter = Boolean(descriptor && descriptor.get && !descriptor.set);
+    const contentType = String(req.headers["content-type"] || "").toLowerCase();
+    const isBinaryUpload = contentType.startsWith("application/octet-stream") || contentType.startsWith("image/");
     if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
       req._body = true;
+      next();
+      return;
+    }
+    if (isBinaryUpload) {
       next();
       return;
     }
@@ -2655,22 +2832,72 @@ function createApiApp() {
     next();
   });
   app.use((req, res, next) => {
-    if (req._body) {
+    const contentType = String(req.headers["content-type"] || "").toLowerCase();
+    if (req._body || contentType.startsWith("application/octet-stream") || contentType.startsWith("image/")) {
       next();
       return;
     }
     jsonParser(req, res, next);
   });
   app.use((req, res, next) => {
-    if (req._body) {
+    const contentType = String(req.headers["content-type"] || "").toLowerCase();
+    if (req._body || contentType.startsWith("application/octet-stream") || contentType.startsWith("image/")) {
       next();
       return;
     }
     urlencodedParser(req, res, next);
   });
   const { uploadDir, isEphemeral } = getStoragePaths();
+  const serveUploadedFile = asyncHandler(async (req, res) => {
+    const rawName = String(req.params.filename || "").trim();
+    if (!rawName || !/^[a-zA-Z0-9._-]+$/.test(rawName) || rawName.includes("..")) {
+      res.status(400).json({ error: "Invalid image filename." });
+      return;
+    }
+    const activeUploadDir = getStoragePaths().uploadDir;
+    const resolved = path2.resolve(activeUploadDir, rawName);
+    if (!resolved.startsWith(activeUploadDir + path2.sep)) {
+      res.status(400).json({ error: "Invalid image path." });
+      return;
+    }
+    const meta = resolveImageMeta(rawName);
+    const contentType = meta?.contentType || "application/octet-stream";
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    if (meta?.ext === "svg") {
+      res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
+    }
+    if (fs2.existsSync(resolved)) {
+      res.sendFile(resolved, async (err) => {
+        if (!err || res.headersSent) return;
+        const kvAsset2 = await readUploadedAssetAsync(rawName);
+        if (kvAsset2) {
+          res.setHeader("Content-Type", kvAsset2.contentType || contentType);
+          res.send(kvAsset2.data);
+          return;
+        }
+        res.status(404).json({ error: "Image not found." });
+      });
+      return;
+    }
+    const kvAsset = await readUploadedAssetAsync(rawName);
+    if (kvAsset) {
+      res.setHeader("Content-Type", kvAsset.contentType || contentType);
+      res.send(kvAsset.data);
+      return;
+    }
+    res.status(404).json({ error: "Image not found." });
+  });
+  app.get("/uploads/:filename", serveUploadedFile);
+  app.get("/api/uploads/:filename", serveUploadedFile);
   app.use("/uploads", express.static(uploadDir));
   const resolveStorageMode = () => hasCloudKvConfigured() ? "cloud_kv" : isEphemeral ? "ephemeral" : "persistent";
+  const resolveUploadedAssetUrl = (outName, contentType, buf, ext) => {
+    if (isEphemeral && !hasCloudKvConfigured() && buf.byteLength <= 450 * 1024 && ext !== "svg") {
+      return `data:${contentType};base64,${buf.toString("base64")}`;
+    }
+    return `/uploads/${outName}`;
+  };
   app.get(
     "/api/store",
     asyncHandler(async (_req, res) => {
@@ -2863,56 +3090,287 @@ function createApiApp() {
       });
     })
   );
-  app.post("/api/owner/upload", requireOwnerAuth, (req, res) => {
-    const { filename, dataUrl } = readBodyObject(req);
-    if (!dataUrl || typeof dataUrl !== "string") {
-      res.status(400).json({ error: "Image file data is required." });
-      return;
-    }
-    const match = /^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-    if (!match) {
-      res.status(400).json({ error: "Only PNG, JPG, or WEBP images are supported." });
-      return;
-    }
-    const ext = match[1] === "jpeg" ? "jpg" : match[1];
-    const buf = Buffer.from(match[2], "base64");
-    if (buf.byteLength > 5 * 1024 * 1024) {
-      res.status(400).json({ error: "Image must be smaller than 5 MB." });
-      return;
-    }
-    const safeStem = (filename || "avor-asset").toLowerCase().replace(/\.[^.]+$/, "").replace(/[^a-z0-9_-]+/g, "-").slice(0, 40);
-    const outName = `${safeStem || "asset"}-${Date.now()}.${ext}`;
-    const activeUploadDir = getStoragePaths().uploadDir;
-    if (!fs2.existsSync(activeUploadDir)) {
-      fs2.mkdirSync(activeUploadDir, { recursive: true });
-    }
-    const resolved = path2.resolve(activeUploadDir, outName);
-    if (!resolved.startsWith(activeUploadDir + path2.sep)) {
-      res.status(400).json({ error: "Invalid upload path." });
-      return;
-    }
-    fs2.writeFileSync(resolved, buf);
-    res.status(201).json({ url: `/uploads/${outName}` });
-  });
+  const buildSafeUploadName = (filename, ext) => {
+    const safeStem = (filename || "avor-asset").toLowerCase().replace(/\.[^.]+$/, "").replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+    return `${safeStem || "asset"}-${Date.now()}-${crypto.randomInt(100, 999)}.${ext}`;
+  };
+  app.post(
+    "/api/owner/upload/init",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const { filename, mimeType, totalSize } = readBodyObject(req);
+      const sizeNum = Number(totalSize ?? 0);
+      if (!Number.isFinite(sizeNum) || sizeNum <= 0) {
+        res.status(400).json({ error: "Image file appears empty." });
+        return;
+      }
+      if (sizeNum > MAX_UPLOAD_BYTES) {
+        res.status(413).json({ error: "Image must be 100 MB or smaller." });
+        return;
+      }
+      const meta = resolveImageMeta(filename, mimeType);
+      if (!meta) {
+        res.status(400).json({
+          error: "Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC)."
+        });
+        return;
+      }
+      const activeUploadDir = getStoragePaths().uploadDir;
+      const stagingDir = path2.join(activeUploadDir, ".staging");
+      if (!fs2.existsSync(stagingDir)) {
+        fs2.mkdirSync(stagingDir, { recursive: true });
+      }
+      const cutoff = Date.now() - 30 * 60 * 1e3;
+      for (const [sid, session] of uploadSessions.entries()) {
+        if (session.createdAt < cutoff) {
+          try {
+            if (fs2.existsSync(session.stagingPath)) fs2.unlinkSync(session.stagingPath);
+          } catch {
+          }
+          uploadSessions.delete(sid);
+        }
+      }
+      const uploadId = crypto.randomUUID();
+      const outName = buildSafeUploadName(filename, meta.ext);
+      const stagingPath = path2.resolve(stagingDir, `${uploadId}.part`);
+      fs2.writeFileSync(stagingPath, Buffer.alloc(0));
+      uploadSessions.set(uploadId, {
+        stagingPath,
+        outName,
+        contentType: meta.contentType,
+        totalSize: sizeNum,
+        receivedBytes: 0,
+        createdAt: Date.now()
+      });
+      res.status(201).json({
+        uploadId,
+        outName,
+        chunkSize: 2 * 1024 * 1024
+      });
+    })
+  );
+  app.post(
+    "/api/owner/upload/chunk",
+    requireOwnerAuth,
+    rawBinaryParser,
+    asyncHandler(async (req, res) => {
+      const uploadId = String(req.headers["x-upload-id"] || req.query.uploadId || "").trim();
+      const session = uploadSessions.get(uploadId);
+      if (!session) {
+        res.status(404).json({ error: "Upload session expired or not found." });
+        return;
+      }
+      const chunk = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      if (chunk.byteLength === 0) {
+        res.status(400).json({ error: "Empty upload chunk." });
+        return;
+      }
+      if (session.receivedBytes + chunk.byteLength > MAX_UPLOAD_BYTES) {
+        uploadSessions.delete(uploadId);
+        try {
+          if (fs2.existsSync(session.stagingPath)) fs2.unlinkSync(session.stagingPath);
+        } catch {
+        }
+        res.status(413).json({ error: "Image must be 100 MB or smaller." });
+        return;
+      }
+      fs2.appendFileSync(session.stagingPath, chunk);
+      session.receivedBytes += chunk.byteLength;
+      res.json({ uploadId, receivedBytes: session.receivedBytes });
+    })
+  );
+  app.post(
+    "/api/owner/upload/complete",
+    requireOwnerAuth,
+    asyncHandler(async (req, res) => {
+      const { uploadId } = readBodyObject(req);
+      const cleanId = String(uploadId || req.query.uploadId || "").trim();
+      const session = uploadSessions.get(cleanId);
+      if (!session) {
+        res.status(404).json({ error: "Upload session expired or not found." });
+        return;
+      }
+      uploadSessions.delete(cleanId);
+      const activeUploadDir = getStoragePaths().uploadDir;
+      if (!fs2.existsSync(activeUploadDir)) {
+        fs2.mkdirSync(activeUploadDir, { recursive: true });
+      }
+      const resolved = path2.resolve(activeUploadDir, session.outName);
+      if (!resolved.startsWith(activeUploadDir + path2.sep)) {
+        res.status(400).json({ error: "Invalid upload path." });
+        return;
+      }
+      fs2.renameSync(session.stagingPath, resolved);
+      const completedBuf = fs2.readFileSync(resolved);
+      const completedMeta = resolveImageMeta(session.outName, session.contentType);
+      await saveUploadedAssetAsync(
+        session.outName,
+        resolved,
+        session.contentType,
+        session.receivedBytes
+      );
+      res.status(201).json({
+        url: resolveUploadedAssetUrl(
+          session.outName,
+          session.contentType,
+          completedBuf,
+          completedMeta?.ext || "png"
+        ),
+        size: session.receivedBytes,
+        mimeType: session.contentType
+      });
+    })
+  );
+  app.post(
+    "/api/owner/upload",
+    requireOwnerAuth,
+    rawBinaryParser,
+    asyncHandler(async (req, res) => {
+      const activeUploadDir = getStoragePaths().uploadDir;
+      if (!fs2.existsSync(activeUploadDir)) {
+        fs2.mkdirSync(activeUploadDir, { recursive: true });
+      }
+      if (Buffer.isBuffer(req.body)) {
+        const buf2 = req.body;
+        if (buf2.byteLength === 0) {
+          res.status(400).json({ error: "Image file data is required." });
+          return;
+        }
+        if (buf2.byteLength > MAX_UPLOAD_BYTES) {
+          res.status(413).json({ error: "Image must be 100 MB or smaller." });
+          return;
+        }
+        const rawHeaderName = String(req.headers["x-file-name"] || "avor-asset");
+        let headerFilename = rawHeaderName;
+        try {
+          headerFilename = decodeURIComponent(rawHeaderName);
+        } catch {
+          headerFilename = rawHeaderName;
+        }
+        const headerMime = String(req.headers["x-mime-type"] || req.headers["content-type"] || "");
+        const meta2 = resolveImageMeta(headerFilename, headerMime);
+        if (!meta2) {
+          res.status(400).json({
+            error: "Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC)."
+          });
+          return;
+        }
+        const outName2 = buildSafeUploadName(headerFilename, meta2.ext);
+        const resolved2 = path2.resolve(activeUploadDir, outName2);
+        if (!resolved2.startsWith(activeUploadDir + path2.sep)) {
+          res.status(400).json({ error: "Invalid upload path." });
+          return;
+        }
+        fs2.writeFileSync(resolved2, buf2);
+        await saveUploadedAssetAsync(outName2, resolved2, meta2.contentType, buf2.byteLength);
+        res.status(201).json({
+          url: resolveUploadedAssetUrl(outName2, meta2.contentType, buf2, meta2.ext),
+          size: buf2.byteLength,
+          mimeType: meta2.contentType
+        });
+        return;
+      }
+      const { filename, dataUrl } = readBodyObject(req);
+      if (!dataUrl || typeof dataUrl !== "string") {
+        res.status(400).json({ error: "Image file data is required." });
+        return;
+      }
+      const match = /^data:(image\/[a-zA-Z0-9.+_-]+);base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl);
+      if (!match) {
+        res.status(400).json({
+          error: "Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC)."
+        });
+        return;
+      }
+      const meta = resolveImageMeta(filename, match[1]);
+      if (!meta) {
+        res.status(400).json({ error: "Unsupported image format." });
+        return;
+      }
+      const buf = Buffer.from(match[2].replace(/\s+/g, ""), "base64");
+      if (buf.byteLength === 0) {
+        res.status(400).json({ error: "Image file appears empty." });
+        return;
+      }
+      if (buf.byteLength > MAX_UPLOAD_BYTES) {
+        res.status(413).json({ error: "Image must be 100 MB or smaller." });
+        return;
+      }
+      const outName = buildSafeUploadName(filename, meta.ext);
+      const resolved = path2.resolve(activeUploadDir, outName);
+      if (!resolved.startsWith(activeUploadDir + path2.sep)) {
+        res.status(400).json({ error: "Invalid upload path." });
+        return;
+      }
+      fs2.writeFileSync(resolved, buf);
+      await saveUploadedAssetAsync(outName, resolved, meta.contentType, buf.byteLength);
+      res.status(201).json({
+        url: resolveUploadedAssetUrl(outName, meta.contentType, buf, meta.ext),
+        size: buf.byteLength,
+        mimeType: meta.contentType
+      });
+    })
+  );
   app.patch(
     "/api/settings",
     requireOwnerAuth,
     asyncHandler(async (req, res) => {
       const data = await readStoreDataAsync();
       const incoming = readBodyObject(req);
-      const sanitizedSlides = Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0 ? incoming.heroSlides.map((slide, i) => ({
-        ...slide,
-        image: sanitizeImageUrl(slide.image) || data.settings.heroSlides[i]?.image || "/src/assets/images/hero_poprix_campaign_1796288216808.jpg"
-      })) : data.settings.heroSlides;
-      const sanitizedCategories = Array.isArray(incoming.categoryStripItems) && incoming.categoryStripItems.length > 0 ? incoming.categoryStripItems.map((cat, i) => ({
-        ...cat,
-        image: sanitizeImageUrl(cat.image) || data.settings.categoryStripItems[i]?.image || "/src/assets/images/product_polo_emerald_1796288216364.jpg"
-      })) : data.settings.categoryStripItems;
+      let sanitizedSlides = data.settings.heroSlides;
+      if (Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0) {
+        const nextSlides = [];
+        for (let i = 0; i < incoming.heroSlides.length; i++) {
+          const slide = incoming.heroSlides[i];
+          const rawImg = typeof slide.image === "string" ? slide.image.trim() : "";
+          const cleanImg = rawImg ? sanitizeImageUrl(rawImg) : void 0;
+          if (rawImg && !cleanImg) {
+            res.status(400).json({
+              error: `Invalid image URL for Hero Slide #${i + 1}. Please upload an image or paste a valid https:// URL.`
+            });
+            return;
+          }
+          nextSlides.push({
+            ...slide,
+            image: cleanImg || data.settings.heroSlides[i]?.image || "/src/assets/images/hero_poprix_campaign_1796288216808.jpg"
+          });
+        }
+        sanitizedSlides = nextSlides;
+      }
+      let sanitizedCategories = data.settings.categoryStripItems;
+      if (Array.isArray(incoming.categoryStripItems) && incoming.categoryStripItems.length > 0) {
+        const nextCats = [];
+        for (let i = 0; i < incoming.categoryStripItems.length; i++) {
+          const cat = incoming.categoryStripItems[i];
+          const rawImg = typeof cat.image === "string" ? cat.image.trim() : "";
+          const cleanImg = rawImg ? sanitizeImageUrl(rawImg) : void 0;
+          if (rawImg && !cleanImg) {
+            res.status(400).json({
+              error: `Invalid image URL for category "${cat.label || i + 1}". Please upload an image or paste a valid https:// URL.`
+            });
+            return;
+          }
+          nextCats.push({
+            ...cat,
+            image: cleanImg || data.settings.categoryStripItems[i]?.image || "/src/assets/images/product_polo_emerald_1796288216364.jpg"
+          });
+        }
+        sanitizedCategories = nextCats;
+      }
       const mergedSectionImages = { ...data.settings.sectionImages };
       if (incoming.sectionImages) {
         for (const key of Object.keys(mergedSectionImages)) {
-          const clean = sanitizeImageUrl(incoming.sectionImages[key]);
-          if (clean) mergedSectionImages[key] = clean;
+          const rawImg = incoming.sectionImages[key];
+          if (typeof rawImg === "string" && rawImg.trim()) {
+            const clean = sanitizeImageUrl(rawImg);
+            if (!clean) {
+              res.status(400).json({
+                error: `Invalid image URL for section "${key}". Please upload an image or paste a valid https:// URL.`
+              });
+              return;
+            }
+            mergedSectionImages[key] = clean;
+          }
         }
       }
       data.settings = {
@@ -3195,7 +3653,15 @@ function createApiApp() {
         ["XS", "S", "M", "L", "XL"],
         {}
       );
-      const safeMainImage = sanitizeImageUrl(body.image) || "/src/assets/images/product_polo_emerald_1796288216364.jpg";
+      const rawImage = typeof body.image === "string" ? body.image.trim() : "";
+      const parsedImage = rawImage ? sanitizeImageUrl(rawImage) : void 0;
+      if (rawImage && !parsedImage) {
+        res.status(400).json({
+          error: "Invalid product image URL. Please upload an image file or enter a valid https:// URL."
+        });
+        return;
+      }
+      const safeMainImage = parsedImage || "/src/assets/images/product_polo_emerald_1796288216364.jpg";
       const safeGallery = Array.isArray(body.galleryImages) ? body.galleryImages.map((u) => sanitizeImageUrl(u)).filter((u) => Boolean(u)) : void 0;
       const safeColors = sanitizeColors(body.colors) || [
         { name: "Jet Black", hex: "#000000", stock: 25 },
@@ -3256,7 +3722,15 @@ function createApiApp() {
       }
       const patch = readBodyObject(req);
       const current = data.products[index];
-      const safeImage = patch.image !== void 0 ? sanitizeImageUrl(patch.image) || current.image : current.image;
+      const rawPatchImage = typeof patch.image === "string" ? patch.image.trim() : "";
+      const parsedPatchImage = rawPatchImage ? sanitizeImageUrl(rawPatchImage) : void 0;
+      if (patch.image !== void 0 && rawPatchImage && !parsedPatchImage) {
+        res.status(400).json({
+          error: "Invalid product image URL. Please upload an image file or enter a valid https:// URL."
+        });
+        return;
+      }
+      const safeImage = patch.image !== void 0 ? parsedPatchImage || current.image : current.image;
       const safeGallery = patch.galleryImages !== void 0 ? Array.isArray(patch.galleryImages) ? patch.galleryImages.map((u) => sanitizeImageUrl(u)).filter((u) => Boolean(u)) : current.galleryImages : current.galleryImages;
       const { sizes, stockBySize } = patch.sizes !== void 0 || patch.stockBySize !== void 0 ? sanitizeSizesAndStock(
         patch.sizes ?? current.sizes,
@@ -3638,9 +4112,16 @@ function createApiApp() {
   );
   app.use((err, _req, res, next) => {
     console.error("[AVOR API Error]", err instanceof Error ? err.message : err);
-    if (err && typeof err === "object" && "type" in err && err.type === "entity.parse.failed") {
-      res.status(400).json({ error: "Malformed JSON request payload." });
-      return;
+    if (err && typeof err === "object" && "type" in err) {
+      const errType = err.type;
+      if (errType === "entity.parse.failed") {
+        res.status(400).json({ error: "Malformed JSON request payload." });
+        return;
+      }
+      if (errType === "entity.too.large") {
+        res.status(413).json({ error: "Image must be 100 MB or smaller." });
+        return;
+      }
     }
     if (res.headersSent) {
       next(err);

@@ -1824,7 +1824,7 @@
       "markupPercent": 145,
       "autoSyncInventory": true,
       "shippingDays": "5–9 Business Days (Air Express)",
-      "lastSyncedAt": "2026-12-15T17:59:56.848Z",
+      "lastSyncedAt": "2026-12-16T19:45:42.739Z",
       "catalogFeed": [
         {
           "supplierSku": "ALB-OW-902",
@@ -2129,5 +2129,5 @@
     }
   },
   "newsletterSubscribers": [],
-  "ownerSessionVersion": 17
+  "ownerSessionVersion": 19
 }

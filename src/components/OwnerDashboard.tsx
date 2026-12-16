@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -171,7 +171,12 @@ interface ImageAssetFieldProps {
   value: string;
   allowSvg?: boolean;
   onChange: (nextUrl: string) => void;
-  onUploadFile: (file: File, onProgress?: (pct: number) => void) => Promise<string | null>;
+  onCommittedUrl?: (nextUrl: string) => void | Promise<void>;
+  onUploadFile: (
+    file: File,
+    onProgress?: (pct: number) => void,
+    onError?: (msg: string) => void
+  ) => Promise<string | null>;
 }
 
 function ImageAssetField({
@@ -179,10 +184,12 @@ function ImageAssetField({
   value,
   allowSvg = false,
   onChange,
+  onCommittedUrl,
   onUploadFile,
 }: ImageAssetFieldProps) {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadError, setUploadError] = useState('');
   const [previewBroken, setPreviewBroken] = useState(false);
 
   useEffect(() => {
@@ -196,14 +203,22 @@ function ImageAssetField({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError('');
     setUploading(true);
     setUploadProgress(0);
-    const url = await onUploadFile(file, (pct) => setUploadProgress(pct));
+    const url = await onUploadFile(
+      file,
+      (pct) => setUploadProgress(pct),
+      (errMsg) => setUploadError(errMsg)
+    );
     setUploading(false);
     setUploadProgress(null);
     if (url) {
       setPreviewBroken(false);
       onChange(url);
+      if (onCommittedUrl) {
+        await onCommittedUrl(url);
+      }
     }
     e.target.value = '';
   };
@@ -231,7 +246,14 @@ function ImageAssetField({
             <select
               value={presetList.some((p) => p.url === value) ? value : '__custom__'}
               onChange={(e) => {
-                if (e.target.value !== '__custom__') onChange(e.target.value);
+                if (e.target.value !== '__custom__') {
+                  const nextUrl = e.target.value;
+                  setUploadError('');
+                  onChange(nextUrl);
+                  if (onCommittedUrl) {
+                    void onCommittedUrl(nextUrl);
+                  }
+                }
               }}
               aria-label={`${label} preset`}
               className="flex-1 min-w-[140px] px-2.5 py-1.5 text-xs bg-white border border-black/20 text-black"
@@ -246,7 +268,11 @@ function ImageAssetField({
               )}
             </select>
 
-            <label className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-black text-white text-[11px] font-semibold hover:bg-[#104934] transition-colors cursor-pointer shrink-0">
+            <label
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 bg-black text-white text-[11px] font-semibold transition-colors shrink-0 ${
+                uploading ? 'opacity-70 cursor-wait' : 'hover:bg-[#104934] cursor-pointer'
+              }`}
+            >
               <Upload className="w-3 h-3" />
               <span>
                 {uploading
@@ -257,6 +283,7 @@ function ImageAssetField({
               </span>
               <input
                 type="file"
+                disabled={uploading}
                 accept={ALL_IMAGE_ACCEPT}
                 onChange={handleFileChange}
                 className="hidden"
@@ -266,11 +293,15 @@ function ImageAssetField({
           <input
             type="text"
             value={value}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              setUploadError('');
+              onChange(e.target.value);
+            }}
             placeholder="Paste hosted https:// URL or upload any image up to 100 MB"
             className="w-full px-2.5 py-1 text-[11px] font-mono bg-white border border-black/20 text-black"
           />
-          {previewBroken && (
+          {uploadError && <p className="text-[11px] text-red-600 font-medium">{uploadError}</p>}
+          {!uploadError && previewBroken && (
             <p className="text-[11px] text-red-600">
               Could not preview this image URL — re-upload the image file or paste a valid URL.
             </p>
@@ -279,6 +310,13 @@ function ImageAssetField({
       </div>
     </div>
   );
+}
+
+function parseGalleryUrlList(raw: string): string[] {
+  return raw
+    .split(/\r?\n|,\s*(?=https?:\/\/|\/|uploads\/|svg:|data:image\/)/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
 }
 
 export function OwnerDashboard({
@@ -382,9 +420,35 @@ export function OwnerDashboard({
   });
 
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(settings);
+  const settingsDraftRef = useRef<StoreSettings>(settings);
+  settingsDraftRef.current = settingsDraft;
+  const lastSyncedSettingsJsonRef = useRef<string>(JSON.stringify(settings));
+  const [savingSettings, setSavingSettings] = useState(false);
+
   useEffect(() => {
-    setSettingsDraft(settings);
+    const incomingJson = JSON.stringify(settings);
+    if (incomingJson === lastSyncedSettingsJsonRef.current) return;
+    const isDraftClean =
+      JSON.stringify(settingsDraftRef.current) === lastSyncedSettingsJsonRef.current;
+    lastSyncedSettingsJsonRef.current = incomingJson;
+    if (isDraftClean) {
+      setSettingsDraft(settings);
+    }
   }, [settings]);
+
+  const persistCustomizerSettings = async (nextDraft: StoreSettings, msg: string) => {
+    setSettingsDraft(nextDraft);
+    setSavingSettings(true);
+    try {
+      await onUpdateSettings(nextDraft);
+      lastSyncedSettingsJsonRef.current = JSON.stringify(nextDraft);
+      notify(msg);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to save storefront banners.');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
   const [emailStatus, setEmailStatus] = useState<{
     configured: boolean;
     provider: string;
@@ -485,6 +549,11 @@ export function OwnerDashboard({
   };
 
   const [galleryUploading, setGalleryUploading] = useState(false);
+  const [uploadsInFlight, setUploadsInFlight] = useState(0);
+  const [productModalError, setProductModalError] = useState('');
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [feedModalError, setFeedModalError] = useState('');
+  const [savingFeed, setSavingFeed] = useState(false);
 
   const MAX_IMAGE_BYTES = 100 * 1024 * 1024; // 100 MB
   const DIRECT_UPLOAD_THRESHOLD = 3.5 * 1024 * 1024; // Files > 3.5 MB stream in 2 MB chunks
@@ -492,24 +561,31 @@ export function OwnerDashboard({
 
   const uploadAsset = async (
     file: File,
-    onProgress?: (pct: number) => void
+    onProgress?: (pct: number) => void,
+    onError?: (msg: string) => void
   ): Promise<string | null> => {
+    const reportErr = (msg: string) => {
+      setErrorMessage(msg);
+      onError?.(msg);
+    };
+
     if (file.size <= 0) {
-      setErrorMessage('Selected image file appears empty.');
+      reportErr('Selected image file appears empty.');
       return null;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      setErrorMessage('Image must be 100 MB or smaller.');
+      reportErr('Image must be 100 MB or smaller.');
       return null;
     }
     const looksLikeImage = file.type.startsWith('image/') || IMAGE_EXT_REGEX.test(file.name);
     if (!looksLikeImage) {
-      setErrorMessage(
+      reportErr(
         'Please select an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC).'
       );
       return null;
     }
 
+    setUploadsInFlight((c) => c + 1);
     try {
       const readResError = async (res: Response, fallback: string): Promise<string> => {
         const ct = res.headers.get('content-type') || '';
@@ -520,7 +596,7 @@ export function OwnerDashboard({
         return `${fallback} (HTTP ${res.status})`;
       };
 
-      // Small files upload in a single binary request
+      // Small/medium files upload in a single binary request
       if (file.size <= DIRECT_UPLOAD_THRESHOLD) {
         onProgress?.(25);
         const res = await fetch('/api/owner/upload', {
@@ -534,20 +610,16 @@ export function OwnerDashboard({
           body: file,
         });
         if (!res.ok) {
-          setErrorMessage(await readResError(res, 'Image upload failed'));
+          reportErr(await readResError(res, 'Image upload failed'));
           return null;
         }
         const body = (await res.json()) as { url?: string };
         if (!body?.url) {
-          setErrorMessage('Image upload failed.');
+          reportErr('Image upload failed.');
           return null;
         }
         onProgress?.(100);
-        notify(
-          activeTab === 'customizer'
-            ? `Uploaded image "${file.name}". Click "Publish Customizations Live" to apply to storefront.`
-            : `Uploaded image "${file.name}".`
-        );
+        notify(`Uploaded image "${file.name}".`);
         return body.url;
       }
 
@@ -565,7 +637,7 @@ export function OwnerDashboard({
         }),
       });
       if (!initRes.ok) {
-        setErrorMessage(await readResError(initRes, 'Could not initialize upload'));
+        reportErr(await readResError(initRes, 'Could not initialize upload'));
         return null;
       }
       const { uploadId, chunkSize } = (await initRes.json()) as {
@@ -591,7 +663,7 @@ export function OwnerDashboard({
           }
         );
         if (!chunkRes.ok) {
-          setErrorMessage(await readResError(chunkRes, 'Chunk upload failed'));
+          reportErr(await readResError(chunkRes, 'Chunk upload failed'));
           return null;
         }
         offset = end;
@@ -607,45 +679,41 @@ export function OwnerDashboard({
         body: JSON.stringify({ uploadId }),
       });
       if (!completeRes.ok) {
-        setErrorMessage(await readResError(completeRes, 'Could not finalize uploaded image'));
+        reportErr(await readResError(completeRes, 'Could not finalize uploaded image'));
         return null;
       }
       const completeBody = (await completeRes.json()) as { url?: string };
       if (!completeBody?.url) {
-        setErrorMessage('Image upload failed.');
+        reportErr('Image upload failed.');
         return null;
       }
       onProgress?.(100);
-      notify(
-        activeTab === 'customizer'
-          ? `Uploaded image "${file.name}". Click "Publish Customizations Live" to apply to storefront.`
-          : `Uploaded image "${file.name}".`
-      );
+      notify(`Uploaded image "${file.name}".`);
       return completeBody.url;
     } catch {
-      setErrorMessage('Failed to upload image file.');
+      reportErr('Failed to upload image file.');
       return null;
+    } finally {
+      setUploadsInFlight((c) => Math.max(0, c - 1));
     }
   };
 
   const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
+    setProductModalError('');
     setGalleryUploading(true);
     const uploadedUrls: string[] = [];
     for (const file of files) {
-      const url = await uploadAsset(file);
+      const url = await uploadAsset(file, undefined, (msg) => setProductModalError(msg));
       if (url) uploadedUrls.push(url);
     }
     if (uploadedUrls.length > 0) {
       setProdForm((f) => {
-        const existing = f.galleryImagesText
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
+        const existing = parseGalleryUrlList(f.galleryImagesText);
         return {
           ...f,
-          galleryImagesText: [...existing, ...uploadedUrls].join(', '),
+          galleryImagesText: [...existing, ...uploadedUrls].join('\n'),
         };
       });
     }
@@ -674,6 +742,7 @@ export function OwnerDashboard({
 
   const openNewProductModal = () => {
     setEditingProductId(null);
+    setProductModalError('');
     setNewSizeLabel('');
     setProdForm({
       title: '',
@@ -712,6 +781,7 @@ export function OwnerDashboard({
 
   const openEditProductModal = (product: Product) => {
     setEditingProductId(product.id);
+    setProductModalError('');
     setNewSizeLabel('');
     setProdForm({
       title: product.title,
@@ -732,7 +802,7 @@ export function OwnerDashboard({
       careInstructionsText: (product.careInstructions || []).join('\n'),
       description: product.description,
       image: product.image,
-      galleryImagesText: (product.galleryImages || []).join(', '),
+      galleryImagesText: (product.galleryImages || []).join('\n'),
       badgeText: product.badgeText || '',
       featured: product.featured ?? true,
       active: product.active,
@@ -752,18 +822,24 @@ export function OwnerDashboard({
 
   const handleProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prodForm.title.trim() || prodForm.price <= 0) {
-      setErrorMessage('Product title and a valid retail price are required.');
+    setProductModalError('');
+    if (uploadsInFlight > 0 || galleryUploading) {
+      setProductModalError('Please wait for your image upload to finish before saving.');
       return;
     }
-    const galleryImages = prodForm.galleryImagesText
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
+    if (!prodForm.title.trim()) {
+      setProductModalError('Product title is required.');
+      return;
+    }
+    if (!Number.isFinite(Number(prodForm.price)) || Number(prodForm.price) <= 0) {
+      setProductModalError('Valid retail price greater than 0 is required.');
+      return;
+    }
+    const galleryImages = parseGalleryUrlList(prodForm.galleryImagesText);
 
     const sizes = Object.keys(prodForm.stockBySize);
     if (sizes.length === 0) {
-      setErrorMessage('Add at least one size before publishing.');
+      setProductModalError('Add at least one size before publishing.');
       return;
     }
 
@@ -792,6 +868,7 @@ export function OwnerDashboard({
       }))
       .filter((row) => row.size.length > 0);
 
+    setSavingProduct(true);
     try {
       await onSaveProduct({
         id: editingProductId || undefined,
@@ -804,7 +881,7 @@ export function OwnerDashboard({
         collection: prodForm.collection.trim(),
         supplierName: prodForm.supplierName.trim() || 'AVOR Atelier Direct',
         supplierSku: prodForm.supplierSku.trim() || undefined,
-        costPrice: Number(prodForm.costPrice),
+        costPrice: Math.max(0, Number(prodForm.costPrice) || 0),
         price: Number(prodForm.price),
         compareAtPrice:
           prodForm.compareAtPrice > prodForm.price ? Number(prodForm.compareAtPrice) : undefined,
@@ -831,10 +908,14 @@ export function OwnerDashboard({
       notify(
         editingProductId
           ? 'Product details, inventory & size chart updated.'
-          : 'New product & size chart published to AVOR storefront.'
+          : 'New product published live to AVOR storefront.'
       );
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to save product.');
+      const msg = err instanceof Error ? err.message : 'Failed to save product.';
+      setProductModalError(msg);
+      setErrorMessage(msg);
+    } finally {
+      setSavingProduct(false);
     }
   };
 
@@ -912,14 +993,9 @@ export function OwnerDashboard({
   ];
 
   const sectionImageFields: { key: keyof SectionImages; label: string }[] = [
-    { key: 'focusBanner', label: 'Categories in Focus Left Editorial Banner' },
-    { key: 'denimBanner', label: 'New Denim Drop Banner & Dark Backdrop' },
-    { key: 'moodBasics', label: 'Shop The Mood — Fall Basics Card' },
-    { key: 'moodKnits', label: 'Shop The Mood — Knit Stories Card' },
-    { key: 'footwearBanner', label: 'Footwear Studio Dark Banner Backdrop' },
-    { key: 'promoBannerBg', label: 'Mid-Page Promo Banner Background' },
-    { key: 'womenSplit', label: 'Gender Split — Women Card' },
-    { key: 'juniorsSplit', label: 'Gender Split — Juniors Card' },
+    { key: 'focusBanner', label: 'Mid-Page Campaign Split Banner (Dark Section)' },
+    { key: 'moodKnits', label: 'Editorial Duo Left Card (Knitwear Showcase)' },
+    { key: 'footwearBanner', label: 'Editorial Duo Right Card (Footwear Showcase)' },
   ];
 
   return (
@@ -1275,40 +1351,45 @@ export function OwnerDashboard({
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await onUpdateSettings(settingsDraft);
-                notify('Storefront banners, images & theme published live.');
+                await persistCustomizerSettings(
+                  settingsDraft,
+                  'Storefront banners, images & theme published live.'
+                );
               }}
               className="space-y-6 max-w-5xl"
             >
-              {/* Sticky Top Publish Bar so uploaded banners are never left unpublished */}
+              {/* Sticky Top Publish Bar */}
               <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border border-black/15 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                 <div>
                   <p className="text-xs font-semibold text-black">
                     {JSON.stringify(settingsDraft) !== JSON.stringify(settings)
-                      ? 'Unpublished Banner / Theme Changes Ready'
+                      ? 'Unpublished Text / Layout Changes Ready'
                       : 'Website Banners & Theme Live'}
                   </p>
                   <p className="text-[11px] text-black/60">
-                    Upload any image format up to 100 MB, then click Publish to update the live storefront.
+                    Uploaded banner images auto-save live immediately. Click Publish after changing headlines or toggles.
                   </p>
                 </div>
                 <button
                   type="submit"
-                  className={`px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer shrink-0 ${
-                    JSON.stringify(settingsDraft) !== JSON.stringify(settings)
-                      ? 'bg-[#104934] text-white hover:bg-black'
-                      : 'bg-black text-white hover:bg-[#104934]'
+                  disabled={savingSettings}
+                  className={`px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors shrink-0 ${
+                    savingSettings
+                      ? 'bg-black/60 text-white cursor-wait'
+                      : JSON.stringify(settingsDraft) !== JSON.stringify(settings)
+                      ? 'bg-[#104934] text-white hover:bg-black cursor-pointer'
+                      : 'bg-black text-white hover:bg-[#104934] cursor-pointer'
                   }`}
                 >
-                  Publish Customizations Live
+                  {savingSettings ? 'Publishing...' : 'Publish Customizations Live'}
                 </button>
               </div>
 
-              {/* Brand Accent Palette */}
-              <div className="bg-white border border-black/15 p-6 space-y-4">
+              {/* Brand Accent Palette & Announcement Bar */}
+              <div className="bg-white border border-black/15 p-6 space-y-5">
                 <div>
                   <h2 className="text-sm font-semibold text-black">
-                    Storefront Accent Palette
+                    Top Announcement Bar &amp; Accent Palette
                   </h2>
                   <p className="text-xs text-black/60">
                     Strict monochrome jet black &amp; pure white canvas with signature Forest Emerald green accents.
@@ -1340,6 +1421,34 @@ export function OwnerDashboard({
                     );
                   })}
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-black/10">
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-medium text-black/75 mb-1">
+                      Top Announcement Strip Copy
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsDraft.announcementText}
+                      onChange={(e) =>
+                        setSettingsDraft((s) => ({ ...s, announcementText: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 text-xs border border-black/25"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-black/75 mb-1">
+                      Hero Eyebrow Tag
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsDraft.heroEyebrow}
+                      onChange={(e) =>
+                        setSettingsDraft((s) => ({ ...s, heroEyebrow: e.target.value }))
+                      }
+                      className="w-full px-3 py-2 text-xs border border-black/25"
+                    />
+                  </div>
+                </div>
               </div>
 
               {/* Hero Campaign Slides */}
@@ -1350,7 +1459,7 @@ export function OwnerDashboard({
                       Hero Campaign Slides ({settingsDraft.heroSlides.length})
                     </h2>
                     <p className="text-xs text-black/60">
-                      Upload or select full-bleed hero banners, headlines, and buttons.
+                      Upload or select full-bleed hero banners, headlines, and buttons. Uploaded images save live right away.
                     </p>
                   </div>
                   <button
@@ -1458,6 +1567,15 @@ export function OwnerDashboard({
                           next[idx] = { ...next[idx], image: url };
                           setSettingsDraft((s) => ({ ...s, heroSlides: next }));
                         }}
+                        onCommittedUrl={async (url) => {
+                          const current = settingsDraftRef.current;
+                          const nextSlides = [...current.heroSlides];
+                          nextSlides[idx] = { ...nextSlides[idx], image: url };
+                          await persistCustomizerSettings(
+                            { ...current, heroSlides: nextSlides },
+                            `Hero Slide #${idx + 1} banner updated live on storefront.`
+                          );
+                        }}
                       />
                     </div>
                   ))}
@@ -1500,20 +1618,29 @@ export function OwnerDashboard({
                           next[idx] = { ...next[idx], image: url };
                           setSettingsDraft((s) => ({ ...s, categoryStripItems: next }));
                         }}
+                        onCommittedUrl={async (url) => {
+                          const current = settingsDraftRef.current;
+                          const nextItems = [...(current.categoryStripItems || [])];
+                          nextItems[idx] = { ...nextItems[idx], image: url };
+                          await persistCustomizerSettings(
+                            { ...current, categoryStripItems: nextItems },
+                            `Updated "${nextItems[idx].label}" category photo live on storefront.`
+                          );
+                        }}
                       />
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Editorial Banners & Background Photos */}
+              {/* Editorial Banners & Section Visibility */}
               <div className="bg-white border border-black/15 p-6 space-y-4">
                 <div>
                   <h2 className="text-sm font-semibold text-black">
-                    Section Banners &amp; Dark Section Background Images
+                    Homepage Editorial Showcase Images
                   </h2>
                   <p className="text-xs text-black/60">
-                    Swap campaign images across Denim Drop, Footwear Studio, Mood Split, Promo Banner, and Women/Juniors cards.
+                    Change the live campaign split banner and bottom lookbook duo photos shown on the homepage.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1529,199 +1656,76 @@ export function OwnerDashboard({
                             sectionImages: { ...s.sectionImages, [key]: url },
                           }))
                         }
+                        onCommittedUrl={async (url) => {
+                          const current = settingsDraftRef.current;
+                          await persistCustomizerSettings(
+                            {
+                              ...current,
+                              sectionImages: { ...current.sectionImages, [key]: url },
+                            },
+                            `Updated "${label}" live on storefront.`
+                          );
+                        }}
                       />
                     </div>
                   ))}
                 </div>
-              </div>
 
-              {/* Mid-Page Promo Banner */}
-              <div className="bg-white border border-black/15 p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-sm font-semibold text-black">
-                      Special Price / Markdown Banner
-                    </h2>
-                    <p className="text-xs text-black/60">
-                      Full-width mid-page promotional callout banner.
-                    </p>
-                  </div>
-                  <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <div className="pt-4 border-t border-black/10 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <label className="flex items-center gap-2.5 p-3 bg-white border border-black/15 cursor-pointer">
                     <input
                       type="checkbox"
-                      checked={settingsDraft.promoBanner.enabled}
+                      checked={settingsDraft.announcementEnabled}
+                      onChange={(e) =>
+                        setSettingsDraft((s) => ({ ...s, announcementEnabled: e.target.checked }))
+                      }
+                      className="accent-[#104934]"
+                    />
+                    <span className="font-medium text-black">Show Top Announcement Bar</span>
+                  </label>
+                  <label className="flex items-center gap-2.5 p-3 bg-white border border-black/15 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settingsDraft.sectionVisibility.categoryStrip}
                       onChange={(e) =>
                         setSettingsDraft((s) => ({
                           ...s,
-                          promoBanner: { ...s.promoBanner, enabled: e.target.checked },
+                          sectionVisibility: {
+                            ...s.sectionVisibility,
+                            categoryStrip: e.target.checked,
+                          },
                         }))
                       }
                       className="accent-[#104934]"
                     />
-                    <span>Show Promo Banner</span>
+                    <span className="font-medium text-black">Show 6-Card Category Strip</span>
                   </label>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-medium text-black/75 mb-1">
-                      Eyebrow Tag
-                    </label>
+                  <label className="flex items-center gap-2.5 p-3 bg-white border border-black/15 cursor-pointer">
                     <input
-                      type="text"
-                      value={settingsDraft.promoBanner.badgeText}
+                      type="checkbox"
+                      checked={settingsDraft.sectionVisibility.newsletter}
                       onChange={(e) =>
                         setSettingsDraft((s) => ({
                           ...s,
-                          promoBanner: { ...s.promoBanner, badgeText: e.target.value },
-                        }))
-                      }
-                      className="w-full px-3 py-2 text-xs border border-black/25"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-black/75 mb-1">
-                      Headline
-                    </label>
-                    <input
-                      type="text"
-                      value={settingsDraft.promoBanner.headline}
-                      onChange={(e) =>
-                        setSettingsDraft((s) => ({
-                          ...s,
-                          promoBanner: { ...s.promoBanner, headline: e.target.value },
-                        }))
-                      }
-                      className="w-full px-3 py-2 text-xs border border-black/25"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-black/75 mb-1">
-                      Discount Offer Text
-                    </label>
-                    <input
-                      type="text"
-                      value={settingsDraft.promoBanner.subheadline}
-                      onChange={(e) =>
-                        setSettingsDraft((s) => ({
-                          ...s,
-                          promoBanner: { ...s.promoBanner, subheadline: e.target.value },
-                        }))
-                      }
-                      className="w-full px-3 py-2 text-xs border border-black/25"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Section Visibility Toggles */}
-              <div className="bg-white border border-black/15 p-6 space-y-5">
-                <div>
-                  <h2 className="text-sm font-semibold text-black">
-                    Homepage Sections &amp; Headings
-                  </h2>
-                  <p className="text-xs text-black/60">
-                    Toggle storefront modules on/off and customize section headings.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-                  {(
-                    [
-                      ['categoryStrip', 'Top 6-Card Category Strip'],
-                      ['categoriesInFocus', 'Categories in Focus Split'],
-                      ['denimDrop', 'New Denim Drop (Dark Band)'],
-                      ['shopTheMood', 'Shop The Mood Split'],
-                      ['footwearCapsule', 'Footwear Studio (Dark Band)'],
-                      ['mustHaves', 'Must-Haves Tabbed Grid'],
-                      ['promoBanner', 'Special Price Banner'],
-                      ['communityGrid', 'Community Lookbook Grid'],
-                      ['genderSplit', 'Women & Juniors Split'],
-                      ['newsletter', 'Newsletter Signup Bar'],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <label
-                      key={key}
-                      className="flex items-center gap-2.5 p-3 bg-white border border-black/15 cursor-pointer"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={settingsDraft.sectionVisibility[key]}
-                        onChange={(e) =>
-                          setSettingsDraft((s) => ({
-                            ...s,
-                            sectionVisibility: {
-                              ...s.sectionVisibility,
-                              [key]: e.target.checked,
-                            },
-                          }))
-                        }
-                        className="accent-[#104934]"
-                      />
-                      <span className="font-medium text-black">{label}</span>
-                    </label>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-black/15">
-                  <div>
-                    <label className="block text-[11px] font-medium text-black/75 mb-1">
-                      Categories in Focus Title
-                    </label>
-                    <input
-                      type="text"
-                      value={settingsDraft.sectionTitles.categoriesInFocus}
-                      onChange={(e) =>
-                        setSettingsDraft((s) => ({
-                          ...s,
-                          sectionTitles: {
-                            ...s.sectionTitles,
-                            categoriesInFocus: e.target.value,
+                          sectionVisibility: {
+                            ...s.sectionVisibility,
+                            newsletter: e.target.checked,
                           },
                         }))
                       }
-                      className="w-full px-3 py-2 text-xs border border-black/25"
+                      className="accent-[#104934]"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-black/75 mb-1">
-                      Denim Section Title
-                    </label>
-                    <input
-                      type="text"
-                      value={settingsDraft.sectionTitles.denimDrop}
-                      onChange={(e) =>
-                        setSettingsDraft((s) => ({
-                          ...s,
-                          sectionTitles: { ...s.sectionTitles, denimDrop: e.target.value },
-                        }))
-                      }
-                      className="w-full px-3 py-2 text-xs border border-black/25"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-black/75 mb-1">
-                      Must-Haves Section Title
-                    </label>
-                    <input
-                      type="text"
-                      value={settingsDraft.sectionTitles.mustHaves}
-                      onChange={(e) =>
-                        setSettingsDraft((s) => ({
-                          ...s,
-                          sectionTitles: { ...s.sectionTitles, mustHaves: e.target.value },
-                        }))
-                      }
-                      className="w-full px-3 py-2 text-xs border border-black/25"
-                    />
-                  </div>
+                    <span className="font-medium text-black">Show Newsletter Signup Bar</span>
+                  </label>
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="px-7 py-3 bg-black text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#104934] transition-colors cursor-pointer"
+                disabled={savingSettings}
+                className="px-7 py-3 bg-black text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#104934] disabled:opacity-60 transition-colors cursor-pointer"
               >
-                Publish Customizations Live
+                {savingSettings ? 'Publishing...' : 'Publish Customizations Live'}
               </button>
             </form>
           )}
@@ -1777,7 +1781,14 @@ export function OwnerDashboard({
                                 />
                               </div>
                               <div>
-                                <p className="font-semibold text-black">{product.title}</p>
+                                <p className="font-semibold text-black">
+                                  {product.title}
+                                  {!product.active && (
+                                    <span className="ml-2 text-[10px] font-medium uppercase tracking-wider text-black/45">
+                                      (Hidden)
+                                    </span>
+                                  )}
+                                </p>
                                 <p className="font-mono text-[11px] text-black/60">
                                   {product.sku} · {product.subCategory || product.category}
                                 </p>
@@ -2344,8 +2355,10 @@ export function OwnerDashboard({
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  await onUpdateSettings(settingsDraft);
-                  notify('Storefront pricing & email configuration saved.');
+                  await persistCustomizerSettings(
+                    settingsDraft,
+                    'Storefront pricing & email configuration saved.'
+                  );
                 }}
                 className="bg-white border border-black/15 p-6 space-y-6"
               >
@@ -2841,6 +2854,14 @@ export function OwnerDashboard({
             </div>
 
             <form onSubmit={handleProductSubmit} className="space-y-6">
+              {productModalError && (
+                <div
+                  role="alert"
+                  className="p-3.5 bg-red-50 border border-red-200 text-xs font-medium text-red-700"
+                >
+                  {productModalError}
+                </div>
+              )}
               {/* Section 1: Core Identity & Classification */}
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -3037,45 +3058,39 @@ export function OwnerDashboard({
 
                   {prodForm.galleryImagesText.trim() && (
                     <div className="flex flex-wrap gap-2">
-                      {prodForm.galleryImagesText
-                        .split(',')
-                        .map((s) => s.trim())
-                        .filter(Boolean)
-                        .map((imgUrl, idx) => (
-                          <div
-                            key={`${imgUrl}-${idx}`}
-                            className="relative w-14 h-16 bg-white border border-black/15 overflow-hidden group"
+                      {parseGalleryUrlList(prodForm.galleryImagesText).map((imgUrl, idx) => (
+                        <div
+                          key={`${idx}-${imgUrl.slice(0, 32)}`}
+                          className="relative w-14 h-16 bg-white border border-black/15 overflow-hidden group"
+                        >
+                          <StudioProductMedia src={imgUrl} alt={`Gallery angle ${idx + 1}`} variant="thumb" />
+                          <button
+                            type="button"
+                            aria-label={`Remove gallery image ${idx + 1}`}
+                            onClick={() =>
+                              setProdForm((f) => {
+                                const next = parseGalleryUrlList(f.galleryImagesText).filter(
+                                  (_, i) => i !== idx
+                                );
+                                return { ...f, galleryImagesText: next.join('\n') };
+                              })
+                            }
+                            className="absolute top-0.5 right-0.5 w-4 h-4 bg-black text-white flex items-center justify-center text-[10px] hover:bg-red-700 cursor-pointer"
                           >
-                            <StudioProductMedia src={imgUrl} alt={`Gallery angle ${idx + 1}`} variant="thumb" />
-                            <button
-                              type="button"
-                              aria-label={`Remove gallery image ${idx + 1}`}
-                              onClick={() =>
-                                setProdForm((f) => {
-                                  const next = f.galleryImagesText
-                                    .split(',')
-                                    .map((s) => s.trim())
-                                    .filter(Boolean)
-                                    .filter((_, i) => i !== idx);
-                                  return { ...f, galleryImagesText: next.join(', ') };
-                                })
-                              }
-                              className="absolute top-0.5 right-0.5 w-4 h-4 bg-black text-white flex items-center justify-center text-[10px] hover:bg-red-700 cursor-pointer"
-                            >
-                              <X className="w-2.5 h-2.5" />
-                            </button>
-                          </div>
-                        ))}
+                            <X className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   )}
 
-                  <input
-                    type="text"
+                  <textarea
+                    rows={2}
                     value={prodForm.galleryImagesText}
                     onChange={(e) =>
                       setProdForm((f) => ({ ...f, galleryImagesText: e.target.value }))
                     }
-                    placeholder="Or paste comma-separated image URLs (e.g. https://.../angle2.jpg, https://.../angle3.jpg)"
+                    placeholder="Or paste gallery image URLs (one per line or comma-separated)"
                     className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-black/20 text-black"
                   />
                 </div>
@@ -3123,9 +3138,12 @@ export function OwnerDashboard({
                     <input
                       type="number"
                       min={0}
-                      value={prodForm.costPrice}
+                      value={prodForm.costPrice || ''}
                       onChange={(e) =>
-                        setProdForm((f) => ({ ...f, costPrice: Number(e.target.value) }))
+                        setProdForm((f) => ({
+                          ...f,
+                          costPrice: e.target.value === '' ? 0 : Number(e.target.value),
+                        }))
                       }
                       className="w-full px-3 py-2 text-sm bg-white border border-black/25"
                     />
@@ -3138,9 +3156,12 @@ export function OwnerDashboard({
                       type="number"
                       min={1}
                       required
-                      value={prodForm.price}
+                      value={prodForm.price || ''}
                       onChange={(e) =>
-                        setProdForm((f) => ({ ...f, price: Number(e.target.value) }))
+                        setProdForm((f) => ({
+                          ...f,
+                          price: e.target.value === '' ? 0 : Number(e.target.value),
+                        }))
                       }
                       className="w-full px-3 py-2 text-sm bg-white border border-black/25 font-semibold"
                     />
@@ -3152,9 +3173,12 @@ export function OwnerDashboard({
                     <input
                       type="number"
                       min={0}
-                      value={prodForm.compareAtPrice}
+                      value={prodForm.compareAtPrice || ''}
                       onChange={(e) =>
-                        setProdForm((f) => ({ ...f, compareAtPrice: Number(e.target.value) }))
+                        setProdForm((f) => ({
+                          ...f,
+                          compareAtPrice: e.target.value === '' ? 0 : Number(e.target.value),
+                        }))
                       }
                       className="w-full px-3 py-2 text-sm bg-white border border-black/25"
                     />
@@ -3579,19 +3603,38 @@ export function OwnerDashboard({
                 </div>
               </div>
 
+              {productModalError && (
+                <div
+                  role="alert"
+                  className="p-3 bg-red-50 border border-red-200 text-xs font-medium text-red-700"
+                >
+                  {productModalError}
+                </div>
+              )}
+
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-black/10">
                 <button
                   type="button"
+                  disabled={savingProduct}
                   onClick={() => setProductModalOpen(false)}
-                  className="px-4 py-2.5 text-xs font-semibold border border-black/25 text-black cursor-pointer"
+                  className="px-4 py-2.5 text-xs font-semibold border border-black/25 text-black cursor-pointer disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 text-xs font-semibold bg-black text-white hover:bg-[#104934] transition-colors cursor-pointer"
+                  disabled={savingProduct}
+                  className="px-6 py-2.5 text-xs font-semibold bg-black text-white hover:bg-[#104934] disabled:opacity-60 transition-colors cursor-pointer"
                 >
-                  {editingProductId ? 'Save Changes' : 'Publish to Storefront'}
+                  {savingProduct
+                    ? editingProductId
+                      ? 'Saving Changes...'
+                      : 'Publishing Product...'
+                    : uploadsInFlight > 0 || galleryUploading
+                    ? 'Waiting for Image Upload...'
+                    : editingProductId
+                    ? 'Save Changes'
+                    : 'Publish to Storefront'}
                 </button>
               </div>
             </form>
@@ -3779,10 +3822,27 @@ export function OwnerDashboard({
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (!feedForm.title.trim()) return;
-              await onAddFeedItemToDropshipper(feedModalProvider.id, feedForm);
-              notify(`Linked SKU "${feedForm.title.toUpperCase()}" to ${feedModalProvider.name}.`);
-              setFeedModalProvider(null);
+              setFeedModalError('');
+              if (uploadsInFlight > 0) {
+                setFeedModalError('Please wait for image upload to finish before saving SKU.');
+                return;
+              }
+              if (!feedForm.title.trim()) {
+                setFeedModalError('Product title is required.');
+                return;
+              }
+              setSavingFeed(true);
+              try {
+                await onAddFeedItemToDropshipper(feedModalProvider.id, feedForm);
+                notify(`Linked SKU "${feedForm.title.toUpperCase()}" to ${feedModalProvider.name}.`);
+                setFeedModalProvider(null);
+              } catch (err) {
+                setFeedModalError(
+                  err instanceof Error ? err.message : 'Could not save SKU to supplier feed.'
+                );
+              } finally {
+                setSavingFeed(false);
+              }
             }}
             className="bg-white border border-black/15 w-full max-w-lg p-6 space-y-4 my-6"
           >
@@ -3797,13 +3857,25 @@ export function OwnerDashboard({
               </div>
               <button
                 type="button"
-                onClick={() => setFeedModalProvider(null)}
+                onClick={() => {
+                  setFeedModalError('');
+                  setFeedModalProvider(null);
+                }}
                 aria-label="Close SKU link modal"
                 className="p-1 text-black/60 hover:text-black cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {feedModalError && (
+              <div
+                role="alert"
+                className="p-3 bg-red-50 border border-red-200 text-xs font-medium text-red-700"
+              >
+                {feedModalError}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
@@ -3835,9 +3907,12 @@ export function OwnerDashboard({
                   type="number"
                   min={100}
                   required
-                  value={feedForm.supplierCost}
+                  value={feedForm.supplierCost || ''}
                   onChange={(e) =>
-                    setFeedForm((f) => ({ ...f, supplierCost: Number(e.target.value) }))
+                    setFeedForm((f) => ({
+                      ...f,
+                      supplierCost: e.target.value === '' ? 0 : Number(e.target.value),
+                    }))
                   }
                   className="w-full px-2.5 py-2 text-xs border border-black/25 tabular-nums"
                 />
@@ -3910,16 +3985,21 @@ export function OwnerDashboard({
             <div className="flex justify-end gap-2 pt-2 border-t border-black/10">
               <button
                 type="button"
-                onClick={() => setFeedModalProvider(null)}
-                className="px-4 py-2 text-xs font-semibold border border-black/25 cursor-pointer"
+                disabled={savingFeed}
+                onClick={() => {
+                  setFeedModalError('');
+                  setFeedModalProvider(null);
+                }}
+                className="px-4 py-2 text-xs font-semibold border border-black/25 cursor-pointer disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 text-xs font-semibold bg-[#104934] text-white hover:bg-black cursor-pointer"
+                disabled={savingFeed}
+                className="px-5 py-2 text-xs font-semibold bg-[#104934] text-white hover:bg-black disabled:opacity-60 cursor-pointer"
               >
-                Save SKU to Feed
+                {savingFeed ? 'Saving SKU...' : 'Save SKU to Feed'}
               </button>
             </div>
           </form>

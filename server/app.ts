@@ -45,7 +45,15 @@ const FALLBACK_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 
 function getSessionSecret(): string {
   const configured = (process.env.OWNER_SESSION_SECRET || '').trim();
-  return configured || FALLBACK_SESSION_SECRET;
+  if (configured) return configured;
+  const envPass = (process.env.OWNER_PASSCODE || '').trim();
+  if (envPass) {
+    return crypto
+      .createHmac('sha256', 'avor-session-key-derivation-v1')
+      .update(envPass)
+      .digest('hex');
+  }
+  return FALLBACK_SESSION_SECRET;
 }
 
 export function hashPasscode(passcode: string): string {
@@ -235,7 +243,7 @@ export function sanitizeImageUrl(url?: string): string | undefined {
   if (/^uploads\/[a-zA-Z0-9._-]+$/i.test(trimmed)) return `/${trimmed}`;
   if (/^svg:[a-z0-9-]+$/i.test(trimmed)) return trimmed;
   if (
-    /^data:image\/(png|jpeg|jpg|webp|gif|avif|bmp|x-icon|vnd\.microsoft\.icon|heic|heif|apng);base64,[A-Za-z0-9+/=\s]+$/i.test(
+    /^data:image\/(png|jpeg|jpg|webp|gif|avif|bmp|x-icon|vnd\.microsoft\.icon|heic|heif|apng|tiff?);base64,[A-Za-z0-9+/=\s]+$/i.test(
       trimmed
     )
   ) {
@@ -602,6 +610,18 @@ export function createApiApp(): Express {
 
   const resolveStorageMode = (): 'cloud_kv' | 'persistent' | 'ephemeral' =>
     hasCloudKvConfigured() ? 'cloud_kv' : isEphemeral ? 'ephemeral' : 'persistent';
+
+  const resolveUploadedAssetUrl = (
+    outName: string,
+    contentType: string,
+    buf: Buffer,
+    ext: string
+  ): string => {
+    if (isEphemeral && !hasCloudKvConfigured() && buf.byteLength <= 450 * 1024 && ext !== 'svg') {
+      return `data:${contentType};base64,${buf.toString('base64')}`;
+    }
+    return `/uploads/${outName}`;
+  };
 
   // Public Storefront payload (strips sensitive owner data, ownerEmail & supplier costs)
   app.get(
@@ -982,6 +1002,8 @@ export function createApiApp(): Express {
       }
 
       fs.renameSync(session.stagingPath, resolved);
+      const completedBuf = fs.readFileSync(resolved);
+      const completedMeta = resolveImageMeta(session.outName, session.contentType);
       await saveUploadedAssetAsync(
         session.outName,
         resolved,
@@ -990,7 +1012,12 @@ export function createApiApp(): Express {
       );
 
       res.status(201).json({
-        url: `/uploads/${session.outName}`,
+        url: resolveUploadedAssetUrl(
+          session.outName,
+          session.contentType,
+          completedBuf,
+          completedMeta?.ext || 'png'
+        ),
         size: session.receivedBytes,
         mimeType: session.contentType,
       });
@@ -1044,7 +1071,7 @@ export function createApiApp(): Express {
         fs.writeFileSync(resolved, buf);
         await saveUploadedAssetAsync(outName, resolved, meta.contentType, buf.byteLength);
         res.status(201).json({
-          url: `/uploads/${outName}`,
+          url: resolveUploadedAssetUrl(outName, meta.contentType, buf, meta.ext),
           size: buf.byteLength,
           mimeType: meta.contentType,
         });
@@ -1088,7 +1115,7 @@ export function createApiApp(): Express {
       fs.writeFileSync(resolved, buf);
       await saveUploadedAssetAsync(outName, resolved, meta.contentType, buf.byteLength);
       res.status(201).json({
-        url: `/uploads/${outName}`,
+        url: resolveUploadedAssetUrl(outName, meta.contentType, buf, meta.ext),
         size: buf.byteLength,
         mimeType: meta.contentType,
       });
@@ -1103,33 +1130,68 @@ export function createApiApp(): Express {
       const data = await readStoreDataAsync();
       const incoming = readBodyObject<StoreSettings>(req);
 
-      const sanitizedSlides =
-        Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0
-          ? incoming.heroSlides.map((slide, i) => ({
-              ...slide,
-              image:
-                sanitizeImageUrl(slide.image) ||
-                data.settings.heroSlides[i]?.image ||
-                '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
-            }))
-          : data.settings.heroSlides;
+      let sanitizedSlides = data.settings.heroSlides;
+      if (Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0) {
+        const nextSlides = [];
+        for (let i = 0; i < incoming.heroSlides.length; i++) {
+          const slide = incoming.heroSlides[i];
+          const rawImg = typeof slide.image === 'string' ? slide.image.trim() : '';
+          const cleanImg = rawImg ? sanitizeImageUrl(rawImg) : undefined;
+          if (rawImg && !cleanImg) {
+            res.status(400).json({
+              error: `Invalid image URL for Hero Slide #${i + 1}. Please upload an image or paste a valid https:// URL.`,
+            });
+            return;
+          }
+          nextSlides.push({
+            ...slide,
+            image:
+              cleanImg ||
+              data.settings.heroSlides[i]?.image ||
+              '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+          });
+        }
+        sanitizedSlides = nextSlides;
+      }
 
-      const sanitizedCategories =
-        Array.isArray(incoming.categoryStripItems) && incoming.categoryStripItems.length > 0
-          ? incoming.categoryStripItems.map((cat, i) => ({
-              ...cat,
-              image:
-                sanitizeImageUrl(cat.image) ||
-                data.settings.categoryStripItems[i]?.image ||
-                '/src/assets/images/product_polo_emerald_1796288216364.jpg',
-            }))
-          : data.settings.categoryStripItems;
+      let sanitizedCategories = data.settings.categoryStripItems;
+      if (Array.isArray(incoming.categoryStripItems) && incoming.categoryStripItems.length > 0) {
+        const nextCats = [];
+        for (let i = 0; i < incoming.categoryStripItems.length; i++) {
+          const cat = incoming.categoryStripItems[i];
+          const rawImg = typeof cat.image === 'string' ? cat.image.trim() : '';
+          const cleanImg = rawImg ? sanitizeImageUrl(rawImg) : undefined;
+          if (rawImg && !cleanImg) {
+            res.status(400).json({
+              error: `Invalid image URL for category "${cat.label || i + 1}". Please upload an image or paste a valid https:// URL.`,
+            });
+            return;
+          }
+          nextCats.push({
+            ...cat,
+            image:
+              cleanImg ||
+              data.settings.categoryStripItems[i]?.image ||
+              '/src/assets/images/product_polo_emerald_1796288216364.jpg',
+          });
+        }
+        sanitizedCategories = nextCats;
+      }
 
       const mergedSectionImages = { ...data.settings.sectionImages };
       if (incoming.sectionImages) {
         for (const key of Object.keys(mergedSectionImages) as (keyof StoreSettings['sectionImages'])[]) {
-          const clean = sanitizeImageUrl(incoming.sectionImages[key]);
-          if (clean) mergedSectionImages[key] = clean;
+          const rawImg = incoming.sectionImages[key];
+          if (typeof rawImg === 'string' && rawImg.trim()) {
+            const clean = sanitizeImageUrl(rawImg);
+            if (!clean) {
+              res.status(400).json({
+                error: `Invalid image URL for section "${key}". Please upload an image or paste a valid https:// URL.`,
+              });
+              return;
+            }
+            mergedSectionImages[key] = clean;
+          }
         }
       }
 
@@ -1455,8 +1517,16 @@ export function createApiApp(): Express {
       {}
     );
 
+    const rawImage = typeof body.image === 'string' ? body.image.trim() : '';
+    const parsedImage = rawImage ? sanitizeImageUrl(rawImage) : undefined;
+    if (rawImage && !parsedImage) {
+      res.status(400).json({
+        error: 'Invalid product image URL. Please upload an image file or enter a valid https:// URL.',
+      });
+      return;
+    }
     const safeMainImage =
-      sanitizeImageUrl(body.image) || '/src/assets/images/product_polo_emerald_1796288216364.jpg';
+      parsedImage || '/src/assets/images/product_polo_emerald_1796288216364.jpg';
     const safeGallery = Array.isArray(body.galleryImages)
       ? body.galleryImages
           .map((u) => sanitizeImageUrl(u))
@@ -1530,8 +1600,16 @@ export function createApiApp(): Express {
 
     const patch = readBodyObject<Product>(req);
     const current = data.products[index];
+    const rawPatchImage = typeof patch.image === 'string' ? patch.image.trim() : '';
+    const parsedPatchImage = rawPatchImage ? sanitizeImageUrl(rawPatchImage) : undefined;
+    if (patch.image !== undefined && rawPatchImage && !parsedPatchImage) {
+      res.status(400).json({
+        error: 'Invalid product image URL. Please upload an image file or enter a valid https:// URL.',
+      });
+      return;
+    }
     const safeImage =
-      patch.image !== undefined ? sanitizeImageUrl(patch.image) || current.image : current.image;
+      patch.image !== undefined ? parsedPatchImage || current.image : current.image;
     const safeGallery =
       patch.galleryImages !== undefined
         ? Array.isArray(patch.galleryImages)

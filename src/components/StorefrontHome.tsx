@@ -177,8 +177,12 @@ export function StorefrontHome({
   const bestSellerProducts = useMemo(() => {
     const active = products.filter((p) => p.active);
     if (bestSellerTab === 'All') {
-      const signature = active.filter((p) => !newArrivalsProducts.some((n) => n.id === p.id));
-      return (signature.length >= 4 ? signature : active).slice(0, 4);
+      const notInNew = active.filter((p) => !newArrivalsProducts.some((n) => n.id === p.id));
+      const featuredFirst = [
+        ...notInNew.filter((p) => p.featured !== false),
+        ...notInNew.filter((p) => p.featured === false),
+      ];
+      return (featuredFirst.length >= 4 ? featuredFirst : active).slice(0, 4);
     }
     const matched = active.filter((p) => p.subCategory === bestSellerTab);
     return (matched.length > 0 ? matched : active).slice(0, 4);
@@ -724,6 +728,13 @@ export function StorefrontHome({
                       src={sectionImages.moodKnits}
                       alt="AVOR Merino Knitwear"
                       referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (!img.dataset.fallbackApplied) {
+                          img.dataset.fallbackApplied = '1';
+                          img.src = '/src/assets/images/product_knit_sweater_1796288219661.jpg';
+                        }
+                      }}
                       className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                     />
                   </div>
@@ -738,6 +749,13 @@ export function StorefrontHome({
                       src={sectionImages.footwearBanner}
                       alt="AVOR Leather Footwear"
                       referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (!img.dataset.fallbackApplied) {
+                          img.dataset.fallbackApplied = '1';
+                          img.src = '/src/assets/images/footwear_chelsea_boots_1796292611596.jpg';
+                        }
+                      }}
                       className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                     />
                   </div>

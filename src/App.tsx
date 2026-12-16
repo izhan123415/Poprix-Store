@@ -568,12 +568,12 @@ export default function App() {
     if (contentType.includes('application/json')) {
       try {
         const body = (await res.json()) as { error?: string };
-        return body.error || fallback;
+        return body.error || `${fallback} (HTTP ${res.status})`;
       } catch {
-        return fallback;
+        return `${fallback} (HTTP ${res.status})`;
       }
     }
-    return fallback;
+    return `${fallback} (HTTP ${res.status})`;
   };
 
   const handleSaveProduct = async (product: Partial<Product> & { id?: string }) => {
@@ -586,6 +586,15 @@ export default function App() {
     if (!res.ok) {
       throw new Error(await readErrorMessage(res, 'Failed to save product.'));
     }
+    const saved = (await res.json()) as Product;
+    if (saved?.id) {
+      setStoreData((prev) => ({
+        ...prev,
+        products: isEdit
+          ? prev.products.map((p) => (p.id === saved.id ? saved : p))
+          : [saved, ...prev.products.filter((p) => p.id !== saved.id)],
+      }));
+    }
     if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
@@ -594,6 +603,10 @@ export default function App() {
     if (!res.ok) {
       throw new Error(await readErrorMessage(res, 'Failed to delete product.'));
     }
+    setStoreData((prev) => ({
+      ...prev,
+      products: prev.products.filter((p) => p.id !== productId),
+    }));
     if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
@@ -775,6 +788,10 @@ export default function App() {
     });
     if (!res.ok) {
       throw new Error(await readErrorMessage(res, 'Failed to save store settings.'));
+    }
+    const savedSettings = (await res.json()) as StoreSettings;
+    if (savedSettings?.storeName) {
+      setStoreData((prev) => ({ ...prev, settings: savedSettings }));
     }
     if (ownerToken) await fetchOwnerStore(ownerToken);
   };

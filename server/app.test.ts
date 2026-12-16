@@ -1018,3 +1018,168 @@ test('resolveImageMeta and upload endpoints support all image formats, chunked u
     else process.env.OWNER_EMAIL = prevEmail;
   }
 });
+
+test('Product image validation, data-URI gallery preservation, banner settings updates, and deterministic passcode token signing work end-to-end', async () => {
+  const prevPass = process.env.OWNER_PASSCODE;
+  const prevEmail = process.env.OWNER_EMAIL;
+  const prevSecret = process.env.OWNER_SESSION_SECRET;
+  process.env.OWNER_PASSCODE = 'DeterministicTestPass#2026';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
+  delete process.env.OWNER_SESSION_SECRET;
+
+  const appA = createApiApp();
+  const appB = createApiApp();
+  const srvA = http.createServer(appA);
+  const srvB = http.createServer(appB);
+  await Promise.all([
+    new Promise<void>((resolve) => srvA.listen(0, '127.0.0.1', resolve)),
+    new Promise<void>((resolve) => srvB.listen(0, '127.0.0.1', resolve)),
+  ]);
+
+  let createdProductId: string | null = null;
+  let originalSettings: Record<string, unknown> | null = null;
+  let ownerToken = '';
+
+  try {
+    const urlA = `http://127.0.0.1:${(srvA.address() as AddressInfo).port}`;
+    const urlB = `http://127.0.0.1:${(srvB.address() as AddressInfo).port}`;
+
+    // Login on instance A and verify token works on separate instance B even without OWNER_SESSION_SECRET
+    const loginRes = await fetch(`${urlA}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'avorclo252@gmail.com',
+        passcode: 'DeterministicTestPass#2026',
+      }),
+    });
+    assert.equal(loginRes.status, 200);
+    ownerToken = ((await loginRes.json()) as { token: string }).token;
+
+    const verifyOnB = await fetch(`${urlB}/api/owner/store`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    assert.equal(verifyOnB.status, 200);
+
+    const storePre = (await verifyOnB.json()) as {
+      settings: {
+        categoryStripItems: Array<{ label: string; subCategory: string; image: string }>;
+        sectionImages: { focusBanner: string; moodKnits: string; footwearBanner: string };
+      };
+    };
+    originalSettings = JSON.parse(JSON.stringify(storePre.settings));
+
+    // Reject invalid product image URL with HTTP 400
+    const badProdRes = await fetch(`${urlB}/api/products`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${ownerToken}`,
+      },
+      body: JSON.stringify({
+        title: 'INVALID IMAGE PROD',
+        price: 4900,
+        image: 'ftp://invalid-scheme/photo.png',
+      }),
+    });
+    assert.equal(badProdRes.status, 400);
+
+    // Create product with valid data:image/png;base64 main + gallery images
+    const tinyPngDataUri = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+    const goodProdRes = await fetch(`${urlB}/api/products`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${ownerToken}`,
+      },
+      body: JSON.stringify({
+        title: 'TEST UPLOADED DATAURI JACKET',
+        category: 'Men',
+        subCategory: 'Outerwear',
+        price: 7990,
+        image: tinyPngDataUri,
+        galleryImages: [tinyPngDataUri, '/uploads/sample-angle-2.webp'],
+      }),
+    });
+    assert.equal(goodProdRes.status, 201);
+    const created = (await goodProdRes.json()) as {
+      id: string;
+      image: string;
+      galleryImages?: string[];
+    };
+    createdProductId = created.id;
+    assert.equal(created.image, tinyPngDataUri);
+    assert.deepEqual(created.galleryImages, [tinyPngDataUri, '/uploads/sample-angle-2.webp']);
+
+    // Reject invalid banner image URL with HTTP 400 in PATCH /api/settings
+    const badBannerRes = await fetch(`${urlB}/api/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${ownerToken}`,
+      },
+      body: JSON.stringify({
+        sectionImages: { focusBanner: 'javascript:alert(1)' },
+      }),
+    });
+    assert.equal(badBannerRes.status, 400);
+
+    // Update categoryStripItems and sectionImages cleanly and verify GET /api/store reflects them
+    const updatedCats = storePre.settings.categoryStripItems.map((c, i) =>
+      i === 0 ? { ...c, image: tinyPngDataUri } : c
+    );
+    const goodSettingsRes = await fetch(`${urlB}/api/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${ownerToken}`,
+      },
+      body: JSON.stringify({
+        categoryStripItems: updatedCats,
+        sectionImages: { focusBanner: tinyPngDataUri },
+      }),
+    });
+    assert.equal(goodSettingsRes.status, 200);
+
+    const publicStoreRes = await fetch(`${urlA}/api/store`);
+    const publicStoreJson = (await publicStoreRes.json()) as {
+      settings: {
+        categoryStripItems: Array<{ image: string }>;
+        sectionImages: { focusBanner: string };
+      };
+    };
+    assert.equal(publicStoreJson.settings.categoryStripItems[0].image, tinyPngDataUri);
+    assert.equal(publicStoreJson.settings.sectionImages.focusBanner, tinyPngDataUri);
+  } finally {
+    const portA = (srvA.address() as AddressInfo | null)?.port;
+    if (portA && ownerToken) {
+      if (createdProductId) {
+        await fetch(`http://127.0.0.1:${portA}/api/products/${createdProductId}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${ownerToken}` },
+        }).catch(() => {});
+      }
+      if (originalSettings) {
+        await fetch(`http://127.0.0.1:${portA}/api/settings`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${ownerToken}`,
+          },
+          body: JSON.stringify(originalSettings),
+        }).catch(() => {});
+      }
+    }
+    await Promise.all([
+      new Promise<void>((resolve) => srvA.close(() => resolve())),
+      new Promise<void>((resolve) => srvB.close(() => resolve())),
+    ]);
+    if (prevPass === undefined) delete process.env.OWNER_PASSCODE;
+    else process.env.OWNER_PASSCODE = prevPass;
+    if (prevEmail === undefined) delete process.env.OWNER_EMAIL;
+    else process.env.OWNER_EMAIL = prevEmail;
+    if (prevSecret === undefined) delete process.env.OWNER_SESSION_SECRET;
+    else process.env.OWNER_SESSION_SECRET = prevSecret;
+  }
+});
+
