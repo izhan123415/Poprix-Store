@@ -65,7 +65,7 @@ export function resolveStoreSupportEmail(settings?: Partial<StoreSettings>): str
 
 export function sanitizeColorHex(hex?: string): string {
   const cleaned = String(hex || '').trim();
-  return /^#[0-9a-fA-F]{3,8}$/.test(cleaned) ? cleaned : '#000000';
+  return /^#[0-9a-fA-F]{3,8}$/.test(cleaned) ? cleaned : '#3A2C26';
 }
 
 function getConfiguredSmtpUser(): string {
@@ -194,7 +194,7 @@ function wrapAtelierLayout(opts: {
   const safeSupport = escapeHtml(opts.supportEmail);
   const safeFooterNote = escapeHtml(
     opts.footerNote ||
-      'Dispatched from AVOR Contemporary Atelier · Client Concierge exclusively via email.'
+      "Dispatched from AVOR Women's Fashion Atelier · Client Concierge exclusively via email."
   );
 
   return `<!DOCTYPE html>
@@ -204,21 +204,21 @@ function wrapAtelierLayout(opts: {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${safeHeading}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f4f4f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#000000;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f4f2;padding:32px 14px;">
+<body style="margin:0;padding:0;background-color:#F9F7F3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#3A2C26;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;padding:32px 14px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border:1px solid #D7C2A8;">
           <!-- Header -->
           <tr>
-            <td style="background-color:#000000;padding:28px 32px;">
+            <td style="background-color:#3A2C26;padding:28px 32px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td align="left" style="color:#ffffff;font-size:24px;font-weight:700;letter-spacing:0.28em;">
-                    AVOR
+                  <td align="left" style="color:#F9F7F3;font-size:24px;font-weight:700;letter-spacing:0.26em;font-family:Georgia,'Times New Roman',serif;">
+                    AVOR <span style="display:block;font-size:9px;letter-spacing:0.3em;font-weight:500;color:#D9A7A7;margin-top:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">WOMEN&rsquo;S FASHION</span>
                   </td>
                   <td align="right" style="vertical-align:middle;">
-                    <span style="display:inline-block;background-color:#104934;color:#ffffff;font-size:10px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;padding:6px 12px;">
+                    <span style="display:inline-block;background-color:#8B6F63;color:#F9F7F3;font-size:10px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;padding:6px 12px;">
                       ${safeEyebrow}
                     </span>
                   </td>
@@ -230,10 +230,10 @@ function wrapAtelierLayout(opts: {
           <!-- Hero Intro -->
           <tr>
             <td style="padding:36px 32px 24px 32px;">
-              <h1 style="margin:0 0 12px 0;font-size:26px;line-height:1.25;font-weight:600;color:#000000;letter-spacing:-0.01em;">
+              <h1 style="margin:0 0 12px 0;font-size:26px;line-height:1.25;font-weight:600;color:#3A2C26;letter-spacing:-0.01em;font-family:Georgia,'Times New Roman',serif;">
                 ${safeHeading}
               </h1>
-              <p style="margin:0;font-size:14px;line-height:1.65;color:#333333;">
+              <p style="margin:0;font-size:14px;line-height:1.65;color:#5A4A42;">
                 ${safeLead}
               </p>
             </td>
@@ -248,14 +248,14 @@ function wrapAtelierLayout(opts: {
 
           <!-- Concierge Footer -->
           <tr>
-            <td style="background-color:#000000;padding:26px 32px;color:#ffffff;">
-              <p style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#d9d9d9;">
-                Questions regarding sizing, delivery, or your order? Write directly to our atelier concierge:
+            <td style="background-color:#3A2C26;padding:26px 32px;color:#F9F7F3;">
+              <p style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#D7C2A8;">
+                Questions regarding stitched sizing, unstitched fabric cuts, delivery, or your order? Write directly to our atelier concierge:
               </p>
               <p style="margin:0 0 14px 0;font-size:13px;font-weight:600;">
-                <a href="mailto:${safeSupport}" style="color:#ffffff;text-decoration:underline;">${safeSupport}</a>
+                <a href="mailto:${safeSupport}" style="color:#F9F7F3;text-decoration:underline;">${safeSupport}</a>
               </p>
-              <p style="margin:0;font-size:11px;line-height:1.5;color:#8c8c8c;">
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#C2ACA0;">
                 ${safeFooterNote}
               </p>
             </td>
@@ -270,8 +270,62 @@ function wrapAtelierLayout(opts: {
 
 function formatPaymentLabel(method: Order['paymentMethod']): string {
   if (method === 'cod') return 'Cash on Delivery (COD)';
+  if (method === 'bank_transfer') return 'Direct Bank Transfer (IBAN / Raast)';
   if (method === 'card') return 'Credit / Debit Card';
   return 'Digital Wallet';
+}
+
+function buildBankTransferSummaryHtml(order: Order, settings: StoreSettings): string {
+  if (order.paymentMethod !== 'bank_transfer') return '';
+  const bank = settings.bankAccount;
+  const hasBankInfo = Boolean(bank && (bank.iban?.trim() || bank.accountNumber?.trim()));
+  if (!hasBankInfo && !order.paymentReference) return '';
+
+  return `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#EFE7DA;border:1px solid #D7C2A8;padding:16px 20px;margin-bottom:20px;">
+      <tr>
+        <td>
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#3A2C26;">
+            Direct Bank Transfer / IBAN Details
+          </p>
+          ${
+            bank?.bankName
+              ? `<p style="margin:0 0 3px 0;font-size:13px;color:#3A2C26;"><strong>Bank:</strong> ${escapeHtml(
+                  bank.bankName
+                )}</p>`
+              : ''
+          }
+          ${
+            bank?.accountTitle
+              ? `<p style="margin:0 0 3px 0;font-size:13px;color:#3A2C26;"><strong>Account Title:</strong> ${escapeHtml(
+                  bank.accountTitle
+                )}</p>`
+              : ''
+          }
+          ${
+            bank?.accountNumber
+              ? `<p style="margin:0 0 3px 0;font-size:13px;color:#3A2C26;font-family:monospace;"><strong>Account No:</strong> ${escapeHtml(
+                  bank.accountNumber
+                )}</p>`
+              : ''
+          }
+          ${
+            bank?.iban
+              ? `<p style="margin:0 0 3px 0;font-size:13px;color:#3A2C26;font-family:monospace;"><strong>IBAN:</strong> ${escapeHtml(
+                  bank.iban
+                )}</p>`
+              : ''
+          }
+          ${
+            order.paymentReference
+              ? `<p style="margin:6px 0 0 0;font-size:12px;color:#8B6F63;"><strong>Submitted Transaction Reference:</strong> ${escapeHtml(
+                  order.paymentReference
+                )}</p>`
+              : ''
+          }
+        </td>
+      </tr>
+    </table>`;
 }
 
 export function buildCustomerOrderEmail(
@@ -288,14 +342,14 @@ export function buildCustomerOrderEmail(
       const swatch = sanitizeColorHex(item.colorHex);
       return `
       <tr>
-        <td style="padding:14px 0;border-bottom:1px solid #ececec;">
-          <p style="margin:0 0 5px 0;font-size:13px;font-weight:600;color:#000000;letter-spacing:0.01em;">${escapeHtml(item.title)}</p>
-          <p style="margin:0;font-size:12px;color:#555555;">
+        <td style="padding:14px 0;border-bottom:1px solid #EFEAE2;">
+          <p style="margin:0 0 5px 0;font-size:13px;font-weight:600;color:#3A2C26;letter-spacing:0.01em;">${escapeHtml(item.title)}</p>
+          <p style="margin:0;font-size:12px;color:#6E5A51;">
             <span style="display:inline-block;width:9px;height:9px;border-radius:999px;background-color:${swatch};vertical-align:middle;margin-right:6px;"></span>
-            ${escapeHtml(item.colorName)} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)} &middot; <span style="font-family:monospace;font-size:11px;color:#777777;">${escapeHtml(item.sku)}</span>
+            ${escapeHtml(item.colorName)} &middot; ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)} &middot; <span style="font-family:monospace;font-size:11px;color:#8B6F63;">${escapeHtml(item.sku)}</span>
           </p>
         </td>
-        <td align="right" style="padding:14px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
+        <td align="right" style="padding:14px 0;border-bottom:1px solid #EFEAE2;font-size:13px;font-weight:600;color:#3A2C26;white-space:nowrap;">
           ${escapeHtml(lineTotal)}
         </td>
       </tr>`;
@@ -307,8 +361,8 @@ export function buildCustomerOrderEmail(
   const discountHtml =
     order.discountAmount > 0
       ? `<tr>
-          <td style="padding:5px 0;font-size:13px;color:#104934;">Promo (${escapeHtml(order.discountCode || settings.promoCode)})</td>
-          <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#104934;">-${escapeHtml(
+          <td style="padding:5px 0;font-size:13px;color:#8B6F63;">Promo (${escapeHtml(order.discountCode || settings.promoCode)})</td>
+          <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#8B6F63;">-${escapeHtml(
             formatMoney(order.discountAmount, symbol, code)
           )}</td>
         </tr>`
@@ -324,34 +378,39 @@ export function buildCustomerOrderEmail(
     .join(', ');
 
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:20px 22px;margin-bottom:20px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:20px 22px;margin-bottom:20px;">
       <tr>
         <td>
-          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#8B6F63;">
             Order Reference
           </p>
-          <p style="margin:0;font-size:20px;font-weight:700;color:#000000;font-family:monospace;">
+          <p style="margin:0;font-size:20px;font-weight:700;color:#3A2C26;font-family:monospace;">
             #${escapeHtml(order.orderNumber)}
           </p>
-          <p style="margin:6px 0 0 0;font-size:12px;color:#444444;">
-            Payment: ${escapeHtml(formatPaymentLabel(order.paymentMethod))} &middot; Estimated Delivery: 2&ndash;4 Working Days
+          <p style="margin:6px 0 0 0;font-size:12px;color:#6E5A51;">
+            Payment: ${escapeHtml(formatPaymentLabel(order.paymentMethod))}${
+              order.paymentReference
+                ? ` &middot; Ref: ${escapeHtml(order.paymentReference)}`
+                : ''
+            } &middot; Estimated Delivery: 2&ndash;4 Working Days
           </p>
         </td>
       </tr>
     </table>
+    ${buildBankTransferSummaryHtml(order, settings)}
 
     <!-- Atelier Fulfillment Progress -->
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;background-color:#fafafa;padding:14px 16px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;background-color:#FBF9F6;padding:14px 16px;">
       <tr>
-        <td width="33%" style="font-size:11px;font-weight:700;color:#104934;">&#10003; Order Placed</td>
-        <td width="34%" align="center" style="font-size:11px;font-weight:600;color:#000000;">Atelier Inspection</td>
-        <td width="33%" align="right" style="font-size:11px;color:#777777;">Express Dispatch</td>
+        <td width="33%" style="font-size:11px;font-weight:700;color:#8B6F63;">&#10003; Order Placed</td>
+        <td width="34%" align="center" style="font-size:11px;font-weight:600;color:#3A2C26;">Atelier Inspection</td>
+        <td width="33%" align="right" style="font-size:11px;color:#8B6F63;">Express Dispatch</td>
       </tr>
       <tr>
         <td colspan="3" style="padding-top:8px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#e5e5e5;height:3px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#EAE2D6;height:3px;">
             <tr>
-              <td width="40%" style="background-color:#104934;height:3px;"></td>
+              <td width="40%" style="background-color:#D9A7A7;height:3px;"></td>
               <td width="60%" style="height:3px;"></td>
             </tr>
           </table>
@@ -359,30 +418,30 @@ export function buildCustomerOrderEmail(
       </tr>
     </table>
 
-    <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#000000;">
-      Garments Selected
+    <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#3A2C26;">
+      Suits &amp; Ensembles Selected
     </p>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:20px;">
       ${itemsRowsHtml}
     </table>
 
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#fafafa;padding:16px 20px;margin-bottom:24px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;padding:16px 20px;margin-bottom:24px;">
       <tr>
-        <td style="padding:5px 0;font-size:13px;color:#555555;">Subtotal</td>
-        <td align="right" style="padding:5px 0;font-size:13px;color:#000000;">${escapeHtml(
+        <td style="padding:5px 0;font-size:13px;color:#6E5A51;">Subtotal</td>
+        <td align="right" style="padding:5px 0;font-size:13px;color:#3A2C26;">${escapeHtml(
           formatMoney(order.subtotal, symbol, code)
         )}</td>
       </tr>
       ${discountHtml}
       <tr>
-        <td style="padding:5px 0;font-size:13px;color:#555555;">Express Delivery</td>
-        <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#104934;">${escapeHtml(
+        <td style="padding:5px 0;font-size:13px;color:#6E5A51;">Express Delivery</td>
+        <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#8B6F63;">${escapeHtml(
           shippingLabel
         )}</td>
       </tr>
       <tr>
-        <td style="padding:12px 0 0 0;border-top:1px solid #e5e5e5;font-size:15px;font-weight:700;color:#000000;">Total</td>
-        <td align="right" style="padding:12px 0 0 0;border-top:1px solid #e5e5e5;font-size:16px;font-weight:700;color:#000000;">${escapeHtml(
+        <td style="padding:12px 0 0 0;border-top:1px solid #D7C2A8;font-size:15px;font-weight:700;color:#3A2C26;">Total</td>
+        <td align="right" style="padding:12px 0 0 0;border-top:1px solid #D7C2A8;font-size:16px;font-weight:700;color:#3A2C26;">${escapeHtml(
           formatMoney(order.total, symbol, code)
         )}</td>
       </tr>
@@ -390,18 +449,18 @@ export function buildCustomerOrderEmail(
 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;">
       <tr>
-        <td style="padding:16px 20px;background-color:#f8f8f8;">
-          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+        <td style="padding:16px 20px;background-color:#F9F7F3;">
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#8B6F63;">
             Delivery Destination
           </p>
-          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(
+          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#3A2C26;">${escapeHtml(
             order.customer.fullName
           )}</p>
-          <p style="margin:0 0 3px 0;font-size:13px;color:#444444;">${escapeHtml(
+          <p style="margin:0 0 3px 0;font-size:13px;color:#5A4A42;">${escapeHtml(
             order.customer.address
           )}</p>
-          <p style="margin:0 0 3px 0;font-size:13px;color:#444444;">${locationLine}</p>
-          <p style="margin:6px 0 0 0;font-size:12px;color:#666666;">Order Updates Email: ${escapeHtml(
+          <p style="margin:0 0 3px 0;font-size:13px;color:#5A4A42;">${locationLine}</p>
+          <p style="margin:6px 0 0 0;font-size:12px;color:#8B6F63;">Order Updates Email: ${escapeHtml(
             order.customer.email
           )}</p>
         </td>
@@ -410,10 +469,10 @@ export function buildCustomerOrderEmail(
 
     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
       <tr>
-        <td style="background-color:#104934;padding:13px 26px;">
+        <td style="background-color:#8B6F63;padding:13px 26px;">
           <a href="mailto:${escapeHtml(supportEmail)}?subject=Order%20%23${encodeURIComponent(
     order.orderNumber
-  )}" style="color:#ffffff;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;display:inline-block;">
+  )}" style="color:#F9F7F3;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;display:inline-block;">
             Reply to AVOR Concierge
           </a>
         </td>
@@ -424,7 +483,7 @@ export function buildCustomerOrderEmail(
   const html = wrapAtelierLayout({
     eyebrow: 'Order Confirmed',
     heading: `Thank you for your order, ${order.customer.fullName}.`,
-    lead: 'We sincerely appreciate your patronage. Your selected AVOR garments have been reserved and queued for atelier inspection and express dispatch. Dispatch details will arrive here via email.',
+    lead: "We sincerely appreciate your patronage. Your selected AVOR women's ensembles have been reserved and queued for atelier inspection and express dispatch. Dispatch details will arrive here via email.",
     bodyHtml,
     supportEmail,
   });
@@ -474,13 +533,13 @@ export function buildOwnerOrderEmail(
     .map(
       (item) => `
       <tr>
-        <td style="padding:10px 0;border-bottom:1px solid #ececec;font-size:13px;color:#000000;">
+        <td style="padding:10px 0;border-bottom:1px solid #EFEAE2;font-size:13px;color:#3A2C26;">
           <strong>${escapeHtml(item.title)}</strong><br />
-          <span style="font-size:11px;color:#555555;">SKU: ${escapeHtml(item.sku)} &middot; ${escapeHtml(
+          <span style="font-size:11px;color:#6E5A51;">SKU: ${escapeHtml(item.sku)} &middot; ${escapeHtml(
         item.colorName
-      )} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}</span>
+      )} &middot; ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}</span>
         </td>
-        <td align="right" style="padding:10px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
+        <td align="right" style="padding:10px 0;border-bottom:1px solid #EFEAE2;font-size:13px;font-weight:600;color:#3A2C26;white-space:nowrap;">
           ${escapeHtml(formatMoney(item.price * item.quantity, symbol, code))}
         </td>
       </tr>`
@@ -488,40 +547,47 @@ export function buildOwnerOrderEmail(
     .join('');
 
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;color:#ffffff;padding:18px 20px;margin-bottom:22px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#3A2C26;color:#F9F7F3;padding:18px 20px;margin-bottom:22px;">
       <tr>
         <td width="33%">
-          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Order Total</p>
-          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">${escapeHtml(
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#D7C2A8;">Order Total</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#F9F7F3;">${escapeHtml(
             formatMoney(order.total, symbol, code)
           )}</p>
         </td>
         <td width="33%">
-          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Gross Profit</p>
-          <p style="margin:0;font-size:18px;font-weight:700;color:#4ade80;">${escapeHtml(
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#D7C2A8;">Gross Profit</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#D9A7A7;">${escapeHtml(
             formatMoney(order.grossProfit, symbol, code)
           )}</p>
         </td>
         <td width="34%">
-          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Payment</p>
-          <p style="margin:0;font-size:13px;font-weight:700;color:#ffffff;">${escapeHtml(
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#D7C2A8;">Payment</p>
+          <p style="margin:0;font-size:13px;font-weight:700;color:#F9F7F3;">${escapeHtml(
             formatPaymentLabel(order.paymentMethod)
           )}</p>
+          ${
+            order.paymentReference
+              ? `<p style="margin:4px 0 0 0;font-size:11px;color:#D7C2A8;font-family:monospace;">Ref: ${escapeHtml(
+                  order.paymentReference
+                )}</p>`
+              : ''
+          }
         </td>
       </tr>
     </table>
 
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:16px 20px;margin-bottom:22px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:16px 20px;margin-bottom:22px;">
       <tr>
         <td>
-          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#104934;">Customer &amp; Delivery Destination</p>
-          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#8B6F63;">Customer &amp; Delivery Destination</p>
+          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#3A2C26;">${escapeHtml(
             order.customer.fullName
           )}</p>
-          <p style="margin:0 0 3px 0;font-size:13px;color:#333333;">Email: <a href="mailto:${escapeHtml(
+          <p style="margin:0 0 3px 0;font-size:13px;color:#5A4A42;">Email: <a href="mailto:${escapeHtml(
             order.customer.email
-          )}" style="color:#104934;font-weight:600;">${escapeHtml(order.customer.email)}</a></p>
-          <p style="margin:0;font-size:13px;color:#444444;">
+          )}" style="color:#8B6F63;font-weight:600;">${escapeHtml(order.customer.email)}</a></p>
+          <p style="margin:0;font-size:13px;color:#5A4A42;">
             ${escapeHtml(order.customer.address)}, ${escapeHtml(order.customer.city)}${
     order.customer.postalCode ? `, ${escapeHtml(order.customer.postalCode)}` : ''
   }, ${escapeHtml(order.customer.country)}
@@ -536,10 +602,10 @@ export function buildOwnerOrderEmail(
 
     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
       <tr>
-        <td style="background-color:#000000;padding:12px 22px;">
+        <td style="background-color:#3A2C26;padding:12px 22px;">
           <a href="mailto:${escapeHtml(order.customer.email)}?subject=Your%20AVOR%20Order%20%23${encodeURIComponent(
     order.orderNumber
-  )}" style="color:#ffffff;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;">
+  )}" style="color:#F9F7F3;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;">
             Email Customer Directly
           </a>
         </td>
@@ -550,7 +616,7 @@ export function buildOwnerOrderEmail(
   const html = wrapAtelierLayout({
     eyebrow: 'New Store Order',
     heading: `Order #${order.orderNumber} Received`,
-    lead: `A new customer order was just completed on AVOR for ${formatMoney(
+    lead: `A new customer order was just completed on AVOR Women's Fashion for ${formatMoney(
       order.total,
       symbol,
       code
@@ -590,15 +656,15 @@ export function buildContactInquiryOwnerEmail(
 ): EmailTemplatePayload {
   const ownerEmail = resolveStoreOwnerEmail(settings);
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:20px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:18px 20px;margin-bottom:20px;">
       <tr>
         <td>
-          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">Client Details</p>
-          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(payload.name)}</p>
-          <p style="margin:0 0 4px 0;font-size:13px;color:#104934;">${escapeHtml(payload.email)}</p>
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#8B6F63;">Client Details</p>
+          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#3A2C26;">${escapeHtml(payload.name)}</p>
+          <p style="margin:0 0 4px 0;font-size:13px;color:#8B6F63;">${escapeHtml(payload.email)}</p>
           ${
             payload.orderNumber
-              ? `<p style="margin:4px 0 0 0;font-size:12px;color:#444444;">Order Reference: #${escapeHtml(
+              ? `<p style="margin:4px 0 0 0;font-size:12px;color:#5A4A42;">Order Reference: #${escapeHtml(
                   payload.orderNumber
                 )}</p>`
               : ''
@@ -606,7 +672,7 @@ export function buildContactInquiryOwnerEmail(
         </td>
       </tr>
     </table>
-    <div style="background-color:#fafafa;padding:18px 20px;font-size:14px;line-height:1.65;color:#111111;white-space:pre-wrap;">${escapeHtml(
+    <div style="background-color:#FBF9F6;padding:18px 20px;font-size:14px;line-height:1.65;color:#3A2C26;white-space:pre-wrap;">${escapeHtml(
       payload.message
     )}</div>
   `;
@@ -616,7 +682,7 @@ export function buildContactInquiryOwnerEmail(
     html: wrapAtelierLayout({
       eyebrow: 'Client Inquiry',
       heading: `New message from ${payload.name}`,
-      lead: 'A client submitted a concierge inquiry from the AVOR storefront. Hit reply to respond directly via email.',
+      lead: "A client submitted a concierge inquiry from the AVOR Women's Fashion storefront. Hit reply to respond directly via email.",
       bodyHtml,
       supportEmail: ownerEmail,
     }),
@@ -630,15 +696,15 @@ export function buildContactInquiryCustomerEmail(
 ): EmailTemplatePayload {
   const supportEmail = resolveStoreSupportEmail(settings);
   const bodyHtml = `
-    <div style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:18px;">
-      <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+    <div style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:18px 20px;margin-bottom:18px;">
+      <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#8B6F63;">
         Your Message Summary
       </p>
-      <p style="margin:0;font-size:13px;line-height:1.6;color:#333333;">
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#3A2C26;">
         ${escapeHtml(payload.message)}
       </p>
     </div>
-    <p style="margin:0;font-size:13px;line-height:1.6;color:#444444;">
+    <p style="margin:0;font-size:13px;line-height:1.6;color:#5A4A42;">
       Our client care desk responds to all inquiries within 4 business hours (Monday–Saturday).
     </p>
   `;
@@ -665,47 +731,47 @@ export function buildNewsletterWelcomeEmail(
   const discountPct = settings.promoDiscountPercent || 10;
 
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;color:#ffffff;padding:22px 24px;margin-bottom:22px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#3A2C26;color:#F9F7F3;padding:22px 24px;margin-bottom:22px;">
       <tr>
         <td align="center">
-          <p style="margin:0 0 6px 0;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#a3a3a3;">
+          <p style="margin:0 0 6px 0;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#D7C2A8;">
             Private Client Privilege
           </p>
-          <p style="margin:0 0 6px 0;font-size:24px;font-weight:700;letter-spacing:0.16em;color:#ffffff;">
+          <p style="margin:0 0 6px 0;font-size:24px;font-weight:700;letter-spacing:0.16em;color:#F9F7F3;">
             ${escapeHtml(promoCode)}
           </p>
-          <p style="margin:0;font-size:12px;color:#4ade80;">
-            Enjoy ${escapeHtml(discountPct)}% off your first AVOR selection at checkout
+          <p style="margin:0;font-size:12px;color:#D9A7A7;">
+            Enjoy ${escapeHtml(discountPct)}% off your first AVOR stitched or unstitched selection at checkout
           </p>
         </td>
       </tr>
     </table>
-    <p style="margin:0;font-size:13px;line-height:1.65;color:#444444;">
-      Registered email: <strong>${escapeHtml(subscriberEmail)}</strong>. You will receive private previews of seasonal tailoring drops, heavyweight knitwear releases, and limited archival editions.
+    <p style="margin:0;font-size:13px;line-height:1.65;color:#5A4A42;">
+      Registered email: <strong>${escapeHtml(subscriberEmail)}</strong>. You will receive private previews of festive luxury pret drops, embroidered three-piece lawn editions, and seasonal releases.
     </p>
   `;
 
   return {
-    subject: `Welcome to AVOR Atelier — ${discountPct}% Privilege Inside`,
+    subject: `Welcome to AVOR Women's Fashion — ${discountPct}% Privilege Inside`,
     html: wrapAtelierLayout({
       eyebrow: 'Private Circle',
       heading: 'Thank you for joining AVOR.',
-      lead: 'Welcome to our contemporary house. Your email is confirmed for early access to capsule drops and editorial releases.',
+      lead: "Welcome to our women's fashion house. Your email is confirmed for early access to stitched couture and unstitched seasonal releases.",
       bodyHtml,
       supportEmail,
     }),
-    text: `Thank you for joining AVOR (${subscriberEmail}). Use code ${promoCode} for ${discountPct}% off at checkout. Support: ${supportEmail}`,
+    text: `Thank you for joining AVOR Women's Fashion (${subscriberEmail}). Use code ${promoCode} for ${discountPct}% off at checkout. Support: ${supportEmail}`,
   };
 }
 
 export function buildTestEmail(recipient: string, settings: StoreSettings): EmailTemplatePayload {
   const bodyHtml = `
-    <div style="background-color:#f6f9f7;padding:18px 20px;font-size:13px;line-height:1.65;color:#222222;">
+    <div style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:18px 20px;font-size:13px;line-height:1.65;color:#3A2C26;">
       <p style="margin:0 0 8px 0;"><strong>Store Inbox:</strong> ${escapeHtml(recipient)}</p>
       <p style="margin:0 0 8px 0;"><strong>Order Alerts:</strong> ${
         settings.orderAlertsEnabled ? 'Enabled' : 'Paused'
       }</p>
-      <p style="margin:0;">Customer thank-you receipts and owner order notifications are live and styled in the AVOR editorial template.</p>
+      <p style="margin:0;">Customer thank-you receipts and owner order notifications are live and styled in the AVOR Women's Fashion template.</p>
     </div>
   `;
 

@@ -20,10 +20,10 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
     ensureSpace(44);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(13);
-    doc.setTextColor(17, 17, 17);
+    doc.setTextColor(58, 44, 38);
     doc.text(`${num}. ${title}`, margin, y);
     y += 8;
-    doc.setDrawColor(215, 215, 210);
+    doc.setDrawColor(215, 194, 168);
     doc.line(margin, y, pageWidth - margin, y);
     y += 18;
   };
@@ -31,12 +31,12 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
   const addBullet = (lead: string, body: string) => {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
-    doc.setTextColor(16, 73, 52);
+    doc.setTextColor(139, 111, 99);
     const fullText = `${lead}: `;
     const lines = doc.splitTextToSize(`${fullText}${body}`, maxWidth - 14);
     ensureSpace(lines.length * 14 + 6);
     doc.text('•', margin + 2, y);
-    doc.setTextColor(17, 17, 17);
+    doc.setTextColor(58, 44, 38);
     doc.text(lines, margin + 14, y);
     y += lines.length * 14 + 5;
   };
@@ -44,30 +44,34 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
   const addParagraph = (text: string) => {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
-    doc.setTextColor(60, 60, 56);
+    doc.setTextColor(78, 62, 54);
     const lines = doc.splitTextToSize(text, maxWidth);
     ensureSpace(lines.length * 14 + 8);
     doc.text(lines, margin, y);
     y += lines.length * 14 + 8;
   };
 
-  // Header Banner
-  doc.setFillColor(37, 39, 32);
+  // Header Banner — Espresso Ink & Champagne Beige
+  doc.setFillColor(58, 44, 38);
   doc.rect(0, 0, pageWidth, 108, 'F');
-  doc.setTextColor(247, 245, 240);
+  doc.setTextColor(249, 247, 243);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(22);
-  doc.text('AVOR', margin, 48);
+  doc.text("AVOR WOMEN'S FASHION", margin, 48);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.text('OFFICIAL OWNER OPERATIONS & STOREFRONT PLAYBOOK', margin, 68);
-  doc.setTextColor(165, 139, 101);
-  doc.text(`Owner Account: ${settings.ownerEmail || 'Configured Owner Account'}   |   Store Base: ${settings.currencyCode}`, margin, 86);
+  doc.setTextColor(217, 167, 167);
+  doc.text(
+    `Owner Account: ${settings.ownerEmail || 'Configured Owner Account'}   |   Store Base: ${settings.currencyCode}`,
+    margin,
+    86
+  );
 
   y = 138;
 
   addParagraph(
-    'Welcome to your AVOR Storefront & Owner Operations Studio. Customer browsers never see any Owner controls. This handover playbook covers accessing your private /owner backend, editing banners and products, syncing Alibaba.com & Daraz.pk feeds, managing All-Pakistan orders, and activating live Gmail/Resend email delivery.'
+    "Welcome to your AVOR Women's Fashion Storefront & Owner Operations Studio. Customer browsers never see any Owner controls. This handover playbook covers accessing your private /owner backend, updating hero & collection banners, managing Stitched Pret & Unstitched 2-Pc / 3-Pc suits, syncing Daraz.pk & Alibaba feeds, and verifying live Gmail/Resend alerts."
   );
 
   addSectionTitle('01', 'Private Owner Backend Handover & Login');
@@ -87,31 +91,31 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
   addSectionTitle('02', 'Website Customizer (Banners, Photos & Theme)');
   addBullet(
     'Edit Banners & Homepage Photos',
-    'Open Website Customizer -> click "Upload" next to Hero Campaign Slides, Top 6-Card Category Strip, Section Banners, or Gender Split cards, OR paste any hosted https:// image URL and click "Publish Customizations Live".'
+    'Open Website Customizer -> click "Upload" next to Hero Campaign Slides, Top 6-Card Category Strip, or Section Banners (Stitched / Unstitched / Dupattas), OR paste any hosted https:// image URL and publish live.'
   );
   addBullet(
-    'Switch Accent Theme & Sections',
-    'Choose Forest Emerald (#104934) or Jet Black (#000000), edit announcement copy or markdown banner text, and toggle homepage sections on/off without touching code.'
+    'Brand Palette & Sections',
+    'Switch between Taupe Brown (#8B6F63), Espresso Ink (#3A2C26), Blush Pink (#D9A7A7), and Champagne Beige (#D7C2A8), edit announcement copy or markdown banner text, and toggle homepage sections without touching code.'
   );
 
-  addSectionTitle('03', 'Products, Size Charts, Inventory & Pricing');
+  addSectionTitle('03', 'Stitched Pret & Unstitched Suit Catalog');
   addBullet(
-    'Complete A-to-Z Product Editor',
-    'Go to Products & Pricing -> "+ Add Product". Configure Title, SKU, Department, Sub-Category, Gender, Pricing, Colorways, Sizes & Per-Size Stock, Fabric, Fit, Care Protocol, and Custom Size Charts.'
+    'Complete A-to-Z Dress & Suit Editor',
+    'Go to Products & Pricing -> "+ Add Product". Configure Title, SKU, Department (Stitched, Unstitched, Luxury Pret, Formals), Pricing, Colorways, Sizes & Per-Size Stock, Fabric, Fit, Care Protocol, and Custom Size / Yardage Charts.'
   );
   addBullet(
-    'Per-Size Inventory & Size Guide',
-    'Apply 1-click Apparel, Denim, or Footwear size chart templates or add custom columns. Inventory deducts automatically on checkout across all Pakistan & international orders.'
+    '1-Click Stitched & Unstitched Templates',
+    'Apply Women Stitched Kameez/Trouser (XS–XL) or Unstitched 3-Piece / 2-Piece Fabric Yardage (Shirt 3.0m, Trouser 2.5m, Dupatta 2.5m) presets cleanly. Inventory deducts automatically on checkout.'
   );
 
   addSectionTitle('04', 'Alibaba.com, Daraz.pk & Nationwide Pakistan Fulfillment');
   addBullet(
-    'Connect Marketplaces & Suppliers',
-    'Open Alibaba · Daraz · Sync to connect Alibaba.com Wholesale & Dropship, Daraz.pk Seller Center & Mall Sync, CJ Dropshipping, Spocket, or Pakistan National Express Hub (150+ cities).'
+    'Connect Marketplaces & Boutiques',
+    "Open Alibaba · Daraz · Sync to connect Daraz.pk Women's Fashion Seller Center, Alibaba Luxury Silk & Pret Sourcing, CJ Women's Boutique Global, or Pakistan National Women's Atelier Hub (150+ cities)."
   );
   addBullet(
     'Link SKUs, Import & Export CSV',
-    'Use "+ Link Product / SKU" to map custom Alibaba or Daraz items with automatic retail markup, click "Import to Store" to publish live, or click "Export Catalog CSV" for bulk Daraz/Shopify uploads.'
+    'Use "+ Link Product / SKU" to map custom supplier suits with automatic retail markup, click "Import to Store" to publish live, or click "Export Catalog CSV" for bulk uploads.'
   );
   addBullet(
     'All-Pakistan COD & Express Orders',
@@ -128,10 +132,13 @@ export function buildAvorOwnerGuidePdf(settings: StoreSettings): jsPDF {
     'Open Store & Email to inspect environment readiness, preview the HTML Customer Receipt and Owner Alert, click "Send Sample Order Email", or click "Send / Resend" next to any order in the Orders tab.'
   );
 
-  // Footer
   doc.setFontSize(8.5);
-  doc.setTextColor(130, 130, 125);
-  doc.text('AVOR Atelier Handover Playbook  ·  Nationwide Pakistan & Global Operations', margin, pageHeight - 28);
+  doc.setTextColor(139, 111, 99);
+  doc.text(
+    "AVOR Women's Fashion Handover Playbook  ·  Nationwide Pakistan & Global Operations",
+    margin,
+    pageHeight - 28
+  );
 
   return doc;
 }

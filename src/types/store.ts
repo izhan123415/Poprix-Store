@@ -1,19 +1,26 @@
-export type ProductCategory = 'New Arrivals' | 'Men' | 'Women' | 'Juniors' | 'Accessories';
+export type ProductCategory =
+  | 'New Arrivals'
+  | 'Stitched'
+  | 'Unstitched'
+  | 'Luxury Pret'
+  | 'Formals'
+  | 'Accessories';
 export type StoreCategoryFilter = ProductCategory | 'All' | 'Clothing' | 'Sale';
 
 export type ProductSubCategory =
-  | 'T-Shirts'
-  | 'Polos'
-  | 'Shirts'
-  | 'Sweatshirts & Hoodies'
-  | 'Sweaters'
-  | 'Outerwear'
-  | 'Denim'
-  | 'Trousers'
-  | 'Footwear'
-  | 'Accessories';
+  | '3-Piece Stitched'
+  | '2-Piece Stitched'
+  | '3-Piece Unstitched'
+  | '2-Piece Unstitched'
+  | 'Luxury Pret'
+  | 'Festive Formals'
+  | 'Co-Ords & Kurtis'
+  | 'Lawn & Cotton'
+  | 'Silk & Organza'
+  | 'Velvet'
+  | 'Dupattas & Shawls';
 
-export type ProductGender = 'MEN' | 'WOMEN' | 'JUNIORS' | 'UNISEX';
+export type ProductGender = 'WOMEN';
 
 export type SupportedCurrency = 'PKR' | 'USD' | 'GBP' | 'AED' | 'SAR' | 'CAD';
 
@@ -39,8 +46,12 @@ export interface ProductSizeChartRow {
   length?: string;
   shoulder?: string;
   waist?: string;
+  hip?: string;
   sleeve?: string;
   footLength?: string;
+  shirtCut?: string;
+  trouserCut?: string;
+  dupattaCut?: string;
 }
 
 export interface Product {
@@ -133,13 +144,22 @@ export interface CustomerInfo {
   country: string;
 }
 
-export type PaymentMethod = 'cod' | 'card' | 'wallet';
+export type PaymentMethod = 'cod' | 'bank_transfer' | 'card' | 'wallet';
 export type FulfillmentStatus =
   | 'pending'
   | 'processing'
   | 'sent_to_dropshipper'
   | 'in_transit'
   | 'delivered';
+
+export interface BankAccountSettings {
+  enabled: boolean;
+  bankName: string;
+  accountTitle: string;
+  accountNumber: string;
+  iban: string;
+  instructions: string;
+}
 
 export interface Order {
   id: string;
@@ -155,7 +175,8 @@ export interface Order {
   totalCost: number;
   grossProfit: number;
   paymentMethod: PaymentMethod;
-  paymentStatus: 'paid' | 'pending_cod';
+  paymentStatus: 'paid' | 'pending_cod' | 'pending_transfer';
+  paymentReference?: string;
   fulfillmentStatus: FulfillmentStatus;
   emailDelivery?: {
     configured: boolean;
@@ -216,13 +237,15 @@ export interface StoreSettings {
   freeShippingThreshold: number;
   standardShippingRate: number;
   codEnabled: boolean;
+  bankAccount?: BankAccountSettings;
+  settingsUpdatedAt?: string;
   promoCode: string;
   promoDiscountPercent: number;
   heroEyebrow: string;
   heroTitle: string;
   heroSubtitle: string;
   heroCtaLabel: string;
-  accentColor: '#000000' | '#104934' | '#252720' | '#111111';
+  accentColor: '#8B6F63' | '#3A2C26' | '#D9A7A7' | '#D7C2A8';
   ownerEmail: string;
   supportEmail: string;
   orderAlertsEnabled: boolean;

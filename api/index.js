@@ -52,10 +52,16 @@ function getStoragePaths() {
     isEphemeral: true
   };
 }
+var IMG_HERO = "/src/assets/images/hero_womens_couture_1797526561879.jpg";
+var IMG_STITCHED_IVORY = "/src/assets/images/stitched_luxury_pret_1797526561347.jpg";
+var IMG_STITCHED_BLUSH = "/src/assets/images/stitched_blush_formal_1797526563596.jpg";
+var IMG_STITCHED_TAUPE = "/src/assets/images/stitched_taupe_coord_1797526562394.jpg";
+var IMG_UNSTITCHED_LAWN = "/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg";
+var IMG_UNSTITCHED_CHIFFON = "/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg";
 var DEFAULT_SETTINGS = {
   storeName: "AVOR",
   announcementEnabled: true,
-  announcementText: "All-Pakistan Express & COD (150+ Cities) \xB7 Complimentary Shipping Above Rs. 10,000 \xB7 Code AVOR10",
+  announcementText: "Stitched Pret & Unstitched Suits \xB7 Nationwide COD \xB7 Code AVOR10",
   currencyCode: "PKR",
   currencySymbol: "Rs. ",
   freeShippingThreshold: 1e4,
@@ -63,11 +69,11 @@ var DEFAULT_SETTINGS = {
   codEnabled: true,
   promoCode: "AVOR10",
   promoDiscountPercent: 10,
-  heroEyebrow: "Autumn / Winter 2026",
-  heroTitle: "Artisanal Tailoring",
-  heroSubtitle: "Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.",
-  heroCtaLabel: "SHOP NOW",
-  accentColor: "#104934",
+  heroEyebrow: "Women's Couture 2026",
+  heroTitle: "Grace in Every Thread",
+  heroSubtitle: "Hand-finished stitched luxury pret, festive chiffon formals, and three-piece embroidered unstitched lawn suites.",
+  heroCtaLabel: "EXPLORE COLLECTION",
+  accentColor: "#8B6F63",
   ownerEmail: "avorclo252@gmail.com",
   supportEmail: "avorclo252@gmail.com",
   orderAlertsEnabled: true,
@@ -75,81 +81,83 @@ var DEFAULT_SETTINGS = {
   heroSlides: [
     {
       id: "slide_1",
-      title: "Artisanal Tailoring",
-      subtitle: "Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.",
-      ctaLabel: "SHOP NOW",
-      image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-      targetFilter: "All"
+      title: "Grace in Every Thread",
+      subtitle: "Stitched three-piece raw silk pret and delicate zari embroidery designed for the modern Pakistani wardrobe.",
+      ctaLabel: "SHOP STITCHED PRET",
+      image: IMG_HERO,
+      targetFilter: "3-Piece Stitched"
     },
     {
       id: "slide_2",
-      title: "The Winter Knitwear Edit",
-      subtitle: "Fine-gauge merino wool & architectural outerwear.",
-      ctaLabel: "SHOP NOW",
-      image: "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-      targetFilter: "Sweaters"
+      title: "The Unstitched Lawn Edit",
+      subtitle: "Three-piece embroidered Swiss lawn and organza dupatta suites ready for your signature bespoke silhouette.",
+      ctaLabel: "SHOP UNSTITCHED",
+      image: IMG_UNSTITCHED_LAWN,
+      targetFilter: "3-Piece Unstitched"
     }
   ],
   categoryStripItems: [
     {
-      label: "Men's Collection",
-      subCategory: "Polos",
-      targetCategory: "Men",
-      image: "/src/assets/images/product_polo_emerald_1796288216364.jpg"
+      label: "Stitched Suits",
+      subCategory: "3-Piece Stitched",
+      targetCategory: "Stitched",
+      image: IMG_STITCHED_IVORY
     },
     {
-      label: "Women's Collection",
-      subCategory: "Sweaters",
-      targetCategory: "Women",
-      image: "/src/assets/images/product_knit_sweater_1796288219661.jpg"
+      label: "Unstitched 3-Pc",
+      subCategory: "3-Piece Unstitched",
+      targetCategory: "Unstitched",
+      image: IMG_UNSTITCHED_LAWN
     },
     {
-      label: "New Arrivals",
-      subCategory: "Shirts",
-      targetCategory: "New Arrivals",
-      image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg"
+      label: "Luxury Pret",
+      subCategory: "Luxury Pret",
+      targetCategory: "Luxury Pret",
+      image: IMG_HERO
     },
     {
-      label: "Casual Wear",
-      subCategory: "Sweatshirts & Hoodies",
-      image: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg"
+      label: "Festive Formals",
+      subCategory: "Festive Formals",
+      targetCategory: "Formals",
+      image: IMG_STITCHED_BLUSH
     },
     {
-      label: "Winter Collection",
-      subCategory: "Outerwear",
-      image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg"
+      label: "Co-Ords & Kurtis",
+      subCategory: "Co-Ords & Kurtis",
+      targetCategory: "Stitched",
+      image: IMG_STITCHED_TAUPE
     },
     {
-      label: "Accessories",
-      subCategory: "Accessories",
+      label: "Dupattas & Shawls",
+      subCategory: "Dupattas & Shawls",
       targetCategory: "Accessories",
-      image: "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg"
+      image: IMG_UNSTITCHED_CHIFFON
     }
   ],
   sectionImages: {
-    focusBanner: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
-    denimBanner: "/src/assets/images/product_denim_cargo_1796288218944.jpg",
-    moodBasics: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
-    moodKnits: "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-    footwearBanner: "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg",
-    promoBannerBg: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-    womenSplit: "/src/assets/images/denim_balloon_vintage_1796292611470.jpg",
-    juniorsSplit: "/src/assets/images/product_polo_emerald_1796288216364.jpg"
+    focusBanner: IMG_STITCHED_BLUSH,
+    denimBanner: IMG_UNSTITCHED_LAWN,
+    moodBasics: IMG_STITCHED_TAUPE,
+    moodKnits: IMG_UNSTITCHED_LAWN,
+    footwearBanner: IMG_UNSTITCHED_CHIFFON,
+    promoBannerBg: IMG_HERO,
+    womenSplit: IMG_STITCHED_IVORY,
+    juniorsSplit: IMG_STITCHED_TAUPE
   },
   promoBanner: {
     enabled: true,
-    headline: "NEW STYLES AT SPECIAL PRICES",
-    subheadline: "FLAT 50% & 30% OFF",
-    badgeText: "LIMITED SEASONAL MARKDOWN"
+    headline: "SEASONAL STITCHED & UNSTITCHED PRIVILEGES",
+    subheadline: "UP TO 20% OFF",
+    badgeText: "AVOR WOMEN'S ATELIER EDIT"
   },
   sectionTitles: {
-    categoriesInFocus: "Categories in Focus",
-    denimDrop: "New Denim Drop",
-    denimSubtitle: "New fits and fresh washes to switch up your rotation.",
-    shopTheMood: "Shop The Mood",
-    footwear: "Footwear",
-    mustHaves: "Must-Haves",
-    community: "COMMUNITY"
+    categoriesInFocus: "Stitched Pret & Formals",
+    denimDrop: "Unstitched 3-Piece Edit",
+    denimSubtitle: "Embroidered Swiss lawn, silk, and pure chiffon suites crafted for tailored perfection.",
+    shopTheMood: "Artisanal Craft",
+    footwear: "Chiffon & Organza Suits",
+    mustHaves: "Signature Wardrobe",
+    community: "ATELIER JOURNAL"
   },
   sectionVisibility: {
     categoryStrip: true,
@@ -166,927 +174,421 @@ var DEFAULT_SETTINGS = {
 };
 var SEED_PRODUCTS = [
   {
-    id: "prod_jacket_03",
-    slug: "suede-overlay-jacket",
-    sku: "AVR-OW-301",
-    title: "SUEDE OVERLAY JACKET",
-    subtitle: "RELAXED FIT | MEN",
-    category: "Men",
-    subCategory: "Outerwear",
-    gender: "MEN",
-    collection: "Artisanal Outerwear",
-    price: 21990,
-    compareAtPrice: 24990,
-    costPrice: 9400,
-    description: "Cut in a clean boxy silhouette with tonal suede shoulder overlays, matte gunmetal hardware, and satin cupro lining for transitional weather.",
-    fabric: "65% Virgin Wool Melton, 35% Brushed Micro-Suede Trim",
-    fit: `Relaxed Fit \xB7 Model is 6'1" wearing size M`,
-    modelInfo: "Model height 186cm / Chest 98cm / Wears Size M",
+    id: "prod_st_noor_01",
+    slug: "noor-ivory-raw-silk-3pc-pret",
+    sku: "AVR-ST-101",
+    title: "NOOR IVORY 3-PC RAW SILK PRET",
+    subtitle: "3-PIECE STITCHED | WOMEN",
+    category: "Stitched",
+    subCategory: "3-Piece Stitched",
+    gender: "WOMEN",
+    collection: "Luxury Pret",
+    price: 14990,
+    compareAtPrice: 17990,
+    costPrice: 6400,
+    description: "Finely tailored ivory pure raw silk kameez with champagne tilla and pearl resham neckline embroidery, paired with a straight flared trouser and gold-bordered organza dupatta.",
+    fabric: "100% Pure Raw Silk Shirt & Trouser \xB7 Woven Organza Dupatta",
+    fit: "Tailored A-Line Stitched Kameez \xB7 Ready to Wear",
+    modelInfo: `Model is 5'7" (170cm) wearing size S`,
+    careInstructions: [
+      "Dry clean recommended for silk and metallic zari work",
+      "Steam press on reverse side using low silk setting",
+      "Store folded in breathable cotton garment bag"
+    ],
+    sizes: ["XS", "S", "M", "L", "XL"],
+    colors: [
+      { name: "Ivory Cream", hex: "#F9F7F3", stock: 22 },
+      { name: "Champagne Beige", hex: "#D7C2A8", stock: 16 }
+    ],
+    stockBySize: { XS: 6, S: 12, M: 10, L: 6, XL: 4 },
+    sizeChartNote: "Ready-to-wear Stitched garment measurements in inches",
+    sizeChart: [
+      { size: "XS", chest: '36"', length: '41.0"', shoulder: '13.8"', waist: '28"', sleeve: '20.5"' },
+      { size: "S", chest: '38"', length: '42.0"', shoulder: '14.3"', waist: '30"', sleeve: '21.0"' },
+      { size: "M", chest: '40"', length: '43.0"', shoulder: '14.8"', waist: '32"', sleeve: '21.5"' },
+      { size: "L", chest: '43"', length: '44.0"', shoulder: '15.5"', waist: '35"', sleeve: '22.0"' },
+      { size: "XL", chest: '46"', length: '44.5"', shoulder: '16.2"', waist: '38"', sleeve: '22.5"' }
+    ],
+    image: IMG_STITCHED_IVORY,
+    galleryImages: [IMG_STITCHED_IVORY, IMG_HERO, IMG_STITCHED_BLUSH, IMG_UNSTITCHED_CHIFFON],
+    badgeText: "New Arrival",
+    featured: true,
+    active: true,
+    supplierName: "Pakistan National Women's Atelier Hub",
+    dropshipperId: "ds_local_pakistan",
+    supplierSku: "PAK-ST-101",
+    createdAt: "2026-12-01T10:00:00.000Z"
+  },
+  {
+    id: "prod_st_zariya_02",
+    slug: "zariya-blush-chiffon-3pc-formal",
+    sku: "AVR-FM-204",
+    title: "ZARIYA BLUSH CHIFFON 3-PC FORMAL",
+    subtitle: "3-PIECE STITCHED | FESTIVE FORMAL",
+    category: "Formals",
+    subCategory: "Festive Formals",
+    gender: "WOMEN",
+    collection: "Festive Edit 26",
+    price: 18490,
+    compareAtPrice: 21990,
+    costPrice: 8200,
+    description: "Dusty blush crinkle chiffon peshwas-cut shirt embellished with delicate sequin vines, silk lining, matching raw silk culottes, and a scalloped embroidered chiffon dupatta.",
+    fabric: "Pure Crinkle Chiffon \xB7 Silk Undershirt \xB7 Raw Silk Trouser",
+    fit: "Flared Festive Fit \xB7 Ready to Wear",
+    modelInfo: `Model is 5'8" (173cm) wearing size S`,
     careInstructions: [
       "Specialist dry clean only",
-      "Brush suede panels gently with soft garment brush",
-      "Store on wide-shouldered wooden hanger"
-    ],
-    sizes: ["S", "M", "L", "XL"],
-    colors: [
-      { name: "Jet Black", hex: "#000000", stock: 18 },
-      { name: "Forest Emerald", hex: "#104934", stock: 12 }
-    ],
-    stockBySize: { XS: 0, S: 7, M: 11, L: 8, XL: 4 },
-    sizeChartNote: "Garment flat measurements in inches (relaxed boxy cut)",
-    sizeChart: [
-      { size: "S", chest: '42"', length: '26.5"', shoulder: '19.0"', sleeve: '24.5"' },
-      { size: "M", chest: '44"', length: '27.5"', shoulder: '19.8"', sleeve: '25.0"' },
-      { size: "L", chest: '46"', length: '28.5"', shoulder: '20.5"', sleeve: '25.5"' },
-      { size: "XL", chest: '49"', length: '29.5"', shoulder: '21.5"', sleeve: '26.2"' }
-    ],
-    image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
-    galleryImages: [
-      "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
-      "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-      "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-      "/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg"
-    ],
-    badgeText: "In Focus",
-    featured: true,
-    active: true,
-    supplierName: "Spocket EU Atelier",
-    dropshipperId: "ds_spocket",
-    supplierSku: "SPK-BLZ-908",
-    createdAt: "2026-11-22T10:00:00.000Z"
-  },
-  {
-    id: "prod_overshirt_06",
-    slug: "textured-wool-shacket",
-    sku: "AVR-OW-601",
-    title: "TEXTURED WOOL SHACKET",
-    subtitle: "RELAXED FIT | MEN",
-    category: "Men",
-    subCategory: "Outerwear",
-    gender: "MEN",
-    collection: "Court Heritage",
-    price: 10990,
-    compareAtPrice: 12990,
-    costPrice: 4300,
-    description: "Structured day-to-evening overshirt featuring dual bellowed chest pockets, horn-finish matte buttons, and crisp topstitching.",
-    fabric: "70% Brushed Cotton Twill, 30% Carded Wool",
-    fit: "Relaxed Layering Fit \xB7 Easy over knits",
-    modelInfo: "Model height 180cm / Wears Size M",
-    careInstructions: [
-      "Dry clean or cold delicate hand wash",
-      "Steam press on medium wool setting"
+      "Do not wring or tumble dry over hand-worked sequins"
     ],
     sizes: ["XS", "S", "M", "L", "XL"],
     colors: [
-      { name: "Jet Black", hex: "#000000", stock: 21 },
-      { name: "Forest Emerald", hex: "#104934", stock: 17 }
+      { name: "Blush Pink", hex: "#D9A7A7", stock: 18 },
+      { name: "Taupe Brown", hex: "#8B6F63", stock: 10 }
     ],
-    stockBySize: { XS: 6, S: 10, M: 12, L: 6, XL: 4 },
-    sizeChartNote: "Garment flat measurements in inches",
+    stockBySize: { XS: 4, S: 9, M: 8, L: 5, XL: 2 },
+    sizeChartNote: "Stitched formal dress flat measurements in inches",
     sizeChart: [
-      { size: "XS", chest: '39"', length: '27.0"', shoulder: '17.8"', sleeve: '24.0"' },
-      { size: "S", chest: '41"', length: '28.0"', shoulder: '18.5"', sleeve: '24.5"' },
-      { size: "M", chest: '43"', length: '29.0"', shoulder: '19.3"', sleeve: '25.2"' },
-      { size: "L", chest: '45"', length: '30.0"', shoulder: '20.0"', sleeve: '25.8"' },
-      { size: "XL", chest: '48"', length: '31.0"', shoulder: '21.0"', sleeve: '26.5"' }
+      { size: "XS", chest: '36"', length: '44.0"', shoulder: '13.8"', waist: '28"', sleeve: '21.0"' },
+      { size: "S", chest: '38"', length: '45.0"', shoulder: '14.3"', waist: '30"', sleeve: '21.5"' },
+      { size: "M", chest: '40"', length: '46.0"', shoulder: '14.8"', waist: '32"', sleeve: '22.0"' },
+      { size: "L", chest: '43"', length: '46.5"', shoulder: '15.5"', waist: '35"', sleeve: '22.5"' },
+      { size: "XL", chest: '46"', length: '47.0"', shoulder: '16.2"', waist: '38"', sleeve: '23.0"' }
     ],
-    image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-    galleryImages: [
-      "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-      "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
-      "/src/assets/images/product_polo_emerald_1796288216364.jpg",
-      "/src/assets/images/denim_straight_indigo_1796292610560.jpg"
-    ],
+    image: IMG_STITCHED_BLUSH,
+    galleryImages: [IMG_STITCHED_BLUSH, IMG_HERO, IMG_STITCHED_IVORY, IMG_UNSTITCHED_CHIFFON],
+    badgeText: "Festive Edit",
     featured: true,
     active: true,
-    supplierName: "AVOR Atelier Direct",
-    createdAt: "2026-11-26T10:00:00.000Z"
+    supplierName: "Pakistan National Women's Atelier Hub",
+    dropshipperId: "ds_local_pakistan",
+    supplierSku: "PAK-FM-204",
+    createdAt: "2026-12-02T10:00:00.000Z"
   },
   {
-    id: "prod_jacket_faux_07",
-    slug: "faux-fur-collared-bomber",
-    sku: "AVR-OW-318",
-    title: "FAUX-FUR COLLARED BOMBER",
-    subtitle: "RELAXED FIT | WOMEN",
-    category: "Women",
-    subCategory: "Outerwear",
+    id: "prod_un_mahira_03",
+    slug: "mahira-swiss-lawn-3pc-unstitched",
+    sku: "AVR-UN-305",
+    title: "MAHIRA SWISS LAWN 3-PC UNSTITCHED",
+    subtitle: "3-PIECE UNSTITCHED | EMBROIDERED LAWN",
+    category: "Unstitched",
+    subCategory: "3-Piece Unstitched",
     gender: "WOMEN",
-    collection: "Winter Tailoring",
-    price: 16990,
-    compareAtPrice: 19990,
-    costPrice: 6900,
-    description: "Cropped architectural flight jacket with detachable plush collar, dropped sleeves, and storm-flap front closure.",
-    fabric: "100% Brushed Matte Twill Shell \xB7 Quilted Lining",
-    fit: "Relaxed Cropped Fit \xB7 True to size",
-    modelInfo: "Model height 174cm / Wears Size S",
+    collection: "Summer & Festive Lawn",
+    price: 6990,
+    compareAtPrice: 8490,
+    costPrice: 2850,
+    description: "Air-jet woven ivory Swiss lawn unstitched dress length featuring botanical neckline and daman embroidery, dyed cambric trouser, and a contrasting blush chiffon dupatta.",
+    fabric: "100% Extra-Fine Swiss Voile Lawn \xB7 Pure Chiffon Dupatta",
+    fit: "Unstitched 3-Piece Dress Material (Tailorable XS\u2013XXL)",
+    modelInfo: "Full 8.0-meter three-piece unstitched fabric suite",
     careInstructions: [
-      "Spot clean or dry clean only",
-      "Remove collar before steaming"
+      "Wash cold separately before stitching",
+      "Dry in shade to protect pastel resham dyes"
     ],
-    sizes: ["XS", "S", "M", "L"],
+    sizes: ["3-PC UNSTITCHED"],
     colors: [
-      { name: "Jet Black", hex: "#000000", stock: 16 },
-      { name: "Pure White", hex: "#FFFFFF", stock: 10 }
+      { name: "Ivory & Blush", hex: "#F9F7F3", stock: 34 },
+      { name: "Blush Rose", hex: "#D9A7A7", stock: 24 }
     ],
-    stockBySize: { XS: 6, S: 9, M: 8, L: 5, XL: 0 },
-    sizeChartNote: "Cropped outerwear measurements in inches",
+    stockBySize: { "3-PC UNSTITCHED": 58 },
+    sizeChartNote: "Unstitched fabric lengths & cut specifications (meters)",
     sizeChart: [
-      { size: "XS", chest: '38"', length: '21.5"', shoulder: '17.0"', sleeve: '23.0"' },
-      { size: "S", chest: '40"', length: '22.2"', shoulder: '17.8"', sleeve: '23.5"' },
-      { size: "M", chest: '42"', length: '23.0"', shoulder: '18.5"', sleeve: '24.0"' },
-      { size: "L", chest: '44.5"', length: '24.0"', shoulder: '19.3"', sleeve: '24.5"' }
+      {
+        size: "3-PC UNSTITCHED",
+        shirtCut: "3.0m Embroidered Front & Printed Back",
+        trouserCut: "2.5m Dyed Cotton Cambric",
+        dupattaCut: "2.5m Embroidered Crinkle Chiffon"
+      }
     ],
-    image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
-    galleryImages: [
-      "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
-      "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-      "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-      "/src/assets/images/denim_balloon_vintage_1796292611470.jpg"
-    ],
-    badgeText: "New",
+    image: IMG_UNSTITCHED_LAWN,
+    galleryImages: [IMG_UNSTITCHED_LAWN, IMG_UNSTITCHED_CHIFFON, IMG_STITCHED_IVORY, IMG_HERO],
+    badgeText: "New Arrival",
     featured: true,
     active: true,
-    supplierName: "AVOR Atelier Direct",
-    createdAt: "2026-11-27T10:00:00.000Z"
+    supplierName: "Daraz.pk Women's Fashion & Unstitched",
+    dropshipperId: "ds_daraz",
+    supplierSku: "DRZ-WM-305",
+    createdAt: "2026-12-03T10:00:00.000Z"
   },
   {
-    id: "prod_hoodie_02",
-    slug: "heavyweight-boxy-fleece-hoodie",
-    sku: "AVR-HD-209",
-    title: "HEAVYWEIGHT BOXY FLEECE HOODIE",
-    subtitle: "BOXY FIT | UNISEX",
-    category: "New Arrivals",
-    subCategory: "Sweatshirts & Hoodies",
-    gender: "UNISEX",
-    collection: "Monolith Street",
+    id: "prod_st_mehar_04",
+    slug: "mehar-taupe-2pc-coord-kurti",
+    sku: "AVR-ST-114",
+    title: "MEHAR TAUPE 2-PC CO-ORD KURTI",
+    subtitle: "2-PIECE STITCHED | EVERYDAY PRET",
+    category: "Stitched",
+    subCategory: "Co-Ords & Kurtis",
+    gender: "WOMEN",
+    collection: "Contemporary Pret",
     price: 7490,
     compareAtPrice: 8990,
-    costPrice: 2950,
-    description: "Engineered for structure and warmth with 480gsm enzyme-washed brushed fleece. Features a double-lined architectural hood without metal aglets.",
-    fabric: "85% Organic Ring-Spun Cotton, 15% Recycled Poly Fleece (480 GSM)",
-    fit: "Boxy Oversized Fit \xB7 Drop Shoulder",
-    modelInfo: "Model height 183cm / Chest 94cm / Wears Size L",
-    careInstructions: [
-      "Cold gentle wash with mild detergent",
-      "Dry flat on towel to preserve boxy shoulder shape"
-    ],
+    costPrice: 3100,
+    description: "Elevated warm-taupe two-piece cotton jacquard co-ord featuring pintuck cuff sleeves, mother-of-pearl placket buttons, and wide-leg cropped trousers.",
+    fabric: "100% Breathable Jacquard Cambric Cotton",
+    fit: "Relaxed Everyday Pret Fit \xB7 Ready to Wear",
+    modelInfo: `Model is 5'6" (168cm) wearing size S`,
+    careInstructions: ["Cold machine wash gentle cycle", "Warm iron on reverse"],
     sizes: ["XS", "S", "M", "L", "XL"],
     colors: [
-      { name: "Jet Black", hex: "#000000", stock: 40 },
-      { name: "Forest Emerald", hex: "#104934", stock: 22 },
-      { name: "Pure White", hex: "#FFFFFF", stock: 15 }
+      { name: "Taupe Brown", hex: "#8B6F63", stock: 26 },
+      { name: "Espresso Ink", hex: "#3A2C26", stock: 18 }
     ],
-    stockBySize: { XS: 6, S: 18, M: 22, L: 20, XL: 11 },
-    sizeChartNote: "Unisex boxy drop-shoulder measurements in inches",
+    stockBySize: { XS: 6, S: 12, M: 14, L: 8, XL: 4 },
+    sizeChartNote: "2-Piece Stitched Kurti & Trouser measurements in inches",
     sizeChart: [
-      { size: "XS", chest: '42"', length: '25.5"', shoulder: '20.5"', sleeve: '22.5"' },
-      { size: "S", chest: '44"', length: '26.5"', shoulder: '21.5"', sleeve: '23.0"' },
-      { size: "M", chest: '46"', length: '27.5"', shoulder: '22.5"', sleeve: '23.8"' },
-      { size: "L", chest: '48"', length: '28.5"', shoulder: '23.5"', sleeve: '24.5"' },
-      { size: "XL", chest: '51"', length: '29.5"', shoulder: '24.5"', sleeve: '25.2"' }
+      { size: "XS", chest: '36"', length: '36.5"', shoulder: '13.8"', waist: '27"', sleeve: '20.0"' },
+      { size: "S", chest: '38"', length: '37.5"', shoulder: '14.3"', waist: '29"', sleeve: '20.5"' },
+      { size: "M", chest: '40"', length: '38.5"', shoulder: '14.8"', waist: '31"', sleeve: '21.0"' },
+      { size: "L", chest: '43"', length: '39.5"', shoulder: '15.5"', waist: '34"', sleeve: '21.5"' },
+      { size: "XL", chest: '46"', length: '40.0"', shoulder: '16.2"', waist: '37"', sleeve: '22.0"' }
     ],
-    image: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
-    galleryImages: [
-      "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
-      "/src/assets/images/product_denim_cargo_1796288218944.jpg",
-      "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-      "/src/assets/images/footwear_court_sneakers_1796292611873.jpg"
-    ],
+    image: IMG_STITCHED_TAUPE,
+    galleryImages: [IMG_STITCHED_TAUPE, IMG_STITCHED_IVORY, IMG_HERO, IMG_UNSTITCHED_LAWN],
     badgeText: "Best Seller",
     featured: true,
     active: true,
-    supplierName: "AVOR Atelier Direct",
-    createdAt: "2026-11-20T10:00:00.000Z"
+    supplierName: "Pakistan National Women's Atelier Hub",
+    createdAt: "2026-12-04T10:00:00.000Z"
   },
   {
-    id: "prod_knit_05",
-    slug: "merino-ribbed-crewneck-knit",
-    sku: "AVR-KN-518",
-    title: "MERINO RIBBED CREWNECK KNIT",
-    subtitle: "RELAXED FIT | WOMEN",
-    category: "Women",
-    subCategory: "Sweaters",
+    id: "prod_un_alizeh_05",
+    slug: "alizeh-organza-zari-3pc-unstitched",
+    sku: "AVR-UN-410",
+    title: "ALIZEH ORGANZA & ZARI 3-PC UNSTITCHED",
+    subtitle: "3-PIECE UNSTITCHED | LUXURY FORMAL",
+    category: "Unstitched",
+    subCategory: "Silk & Organza",
     gender: "WOMEN",
-    collection: "Atelier Knitwear",
-    price: 8990,
-    compareAtPrice: 10990,
-    costPrice: 3650,
-    description: "Ultra-soft fine-gauge merino wool crewneck designed for effortless layering across seasons with saddle shoulders.",
-    fabric: "100% Extra-Fine Australian Merino Wool (12-Gauge Knit)",
-    fit: "Relaxed Tailored Fit \xB7 Architectural drape",
-    modelInfo: "Model height 175cm / Bust 84cm / Wears Size S",
-    careInstructions: [
-      "Hand wash cold with wool detergent",
-      "Dry flat away from heat"
-    ],
-    sizes: ["XS", "S", "M", "L"],
+    collection: "Festive Unstitched",
+    price: 11490,
+    compareAtPrice: 13490,
+    costPrice: 4800,
+    description: "Champagne taupe embroidered silk organza three-piece unstitched ensemble complete with antique kora border patti, raw silk trouser length, and jacquard zari dupatta.",
+    fabric: "Pure Silk Organza Shirt & Dupatta \xB7 Raw Silk Trouser",
+    fit: "Unstitched 3-Piece Formal Suite",
+    modelInfo: "Includes embroidered front, back, sleeves & organza borders",
+    careInstructions: ["Dry clean recommended after stitching", "Steam lightly on low heat"],
+    sizes: ["3-PC UNSTITCHED"],
     colors: [
-      { name: "Optic White", hex: "#FFFFFF", stock: 24 },
-      { name: "Forest Emerald", hex: "#104934", stock: 18 },
-      { name: "Jet Black", hex: "#000000", stock: 12 }
+      { name: "Champagne Beige", hex: "#D7C2A8", stock: 22 },
+      { name: "Taupe Brown", hex: "#8B6F63", stock: 16 }
     ],
-    stockBySize: { XS: 10, S: 16, M: 18, L: 10, XL: 0 },
-    sizeChartNote: "Knitwear flat measurements in inches (natural stretch)",
+    stockBySize: { "3-PC UNSTITCHED": 38 },
+    sizeChartNote: "Formal Unstitched suite fabric lengths",
     sizeChart: [
-      { size: "XS", chest: '37"', length: '24.0"', shoulder: '16.5"', sleeve: '23.0"' },
-      { size: "S", chest: '39"', length: '24.8"', shoulder: '17.2"', sleeve: '23.5"' },
-      { size: "M", chest: '41"', length: '25.6"', shoulder: '18.0"', sleeve: '24.0"' },
-      { size: "L", chest: '43.5"', length: '26.5"', shoulder: '18.8"', sleeve: '24.6"' }
+      {
+        size: "3-PC UNSTITCHED",
+        shirtCut: "3.25m Embroidered Organza + Borders",
+        trouserCut: "2.5m Pure Raw Silk",
+        dupattaCut: "2.5m Woven Zari Organza"
+      }
     ],
-    image: "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-    galleryImages: [
-      "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-      "/src/assets/images/denim_balloon_vintage_1796292611470.jpg",
-      "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-      "/src/assets/images/footwear_penny_loafers_1796292610944.jpg"
-    ],
-    badgeText: "New Season",
+    image: IMG_UNSTITCHED_CHIFFON,
+    galleryImages: [IMG_UNSTITCHED_CHIFFON, IMG_UNSTITCHED_LAWN, IMG_STITCHED_BLUSH, IMG_HERO],
+    badgeText: "Festive Edit",
     featured: true,
     active: true,
-    supplierName: "Spocket EU Atelier",
-    dropshipperId: "ds_spocket",
-    supplierSku: "SPK-MRN-412",
-    createdAt: "2026-11-25T10:00:00.000Z"
+    supplierName: "Alibaba Luxury Silk & Pret Sourcing",
+    dropshipperId: "ds_alibaba",
+    supplierSku: "ALB-WM-410",
+    createdAt: "2026-12-05T10:00:00.000Z"
   },
   {
-    id: "prod_polo_01",
-    slug: "heritage-pique-knit-polo",
-    sku: "AVR-PL-104",
-    title: "HERITAGE PIQU\xC9 KNIT POLO",
-    subtitle: "TAILORED FIT | MEN",
-    category: "Men",
-    subCategory: "Polos",
-    gender: "MEN",
-    collection: "Court Heritage",
-    price: 5490,
-    compareAtPrice: 6990,
-    costPrice: 2150,
-    description: "Cut in a crisp structured silhouette from breathable 240gsm double-knit petit piqu\xE9 cotton. Finished with mother-of-pearl two-hole buttons.",
-    fabric: "100% Combed Long-Staple Egyptian Cotton (240 GSM)",
-    fit: `Tailored Regular Fit \xB7 Model is 6'1" wearing size M`,
-    modelInfo: "Model height 185cm / Chest 96cm / Wears Size M",
-    careInstructions: [
-      "Machine wash cold (30\xB0C) on gentle cycle",
-      "Reshape while damp and dry flat"
-    ],
+    id: "prod_st_sahira_06",
+    slug: "sahira-champagne-atelier-pret",
+    sku: "AVR-LP-122",
+    title: "SAHIRA CHAMPAGNE 3-PC LUXURY PRET",
+    subtitle: "3-PIECE STITCHED | LUXURY PRET",
+    category: "Luxury Pret",
+    subCategory: "Luxury Pret",
+    gender: "WOMEN",
+    collection: "Couture 26",
+    price: 16490,
+    costPrice: 7100,
+    description: "Signature ivory and champagne heritage long kameez tailored with cutwork lace inserts, wide-cut draped trousers, and hand-tasseled net-organza dupatta.",
+    fabric: "Katan Silk Shirt & Trouser \xB7 Silk Organza Dupatta",
+    fit: "Classic Longline Pret Silhouette",
+    modelInfo: `Model is 5'7" wearing size S`,
+    careInstructions: ["Specialist dry clean only", "Store hanging or neatly folded in tissue"],
     sizes: ["XS", "S", "M", "L", "XL"],
     colors: [
-      { name: "Forest Emerald", hex: "#104934", stock: 34 },
-      { name: "Jet Black", hex: "#000000", stock: 26 },
-      { name: "Pure White", hex: "#FFFFFF", stock: 19 }
+      { name: "Champagne Beige", hex: "#D7C2A8", stock: 16 },
+      { name: "Ivory Cream", hex: "#F9F7F3", stock: 18 }
     ],
-    stockBySize: { XS: 8, S: 16, M: 24, L: 18, XL: 13 },
-    sizeChartNote: "Tailored piqu\xE9 shirt measurements in inches",
+    stockBySize: { XS: 4, S: 10, M: 10, L: 6, XL: 4 },
+    sizeChartNote: "Luxury Pret long kameez flat measurements in inches",
     sizeChart: [
-      { size: "XS", chest: '37"', length: '26.5"', shoulder: '16.8"' },
-      { size: "S", chest: '39"', length: '27.5"', shoulder: '17.5"' },
-      { size: "M", chest: '41"', length: '28.5"', shoulder: '18.3"' },
-      { size: "L", chest: '43.5"', length: '29.5"', shoulder: '19.1"' },
-      { size: "XL", chest: '46"', length: '30.5"', shoulder: '20.0"' }
+      { size: "XS", chest: '36"', length: '44.5"', shoulder: '13.8"', waist: '28"', sleeve: '21.0"' },
+      { size: "S", chest: '38"', length: '45.5"', shoulder: '14.3"', waist: '30"', sleeve: '21.5"' },
+      { size: "M", chest: '40"', length: '46.5"', shoulder: '14.8"', waist: '32"', sleeve: '22.0"' },
+      { size: "L", chest: '43"', length: '47.0"', shoulder: '15.5"', waist: '35"', sleeve: '22.5"' },
+      { size: "XL", chest: '46"', length: '47.5"', shoulder: '16.2"', waist: '38"', sleeve: '23.0"' }
     ],
-    image: "/src/assets/images/product_polo_emerald_1796288216364.jpg",
-    galleryImages: [
-      "/src/assets/images/product_polo_emerald_1796288216364.jpg",
-      "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-      "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-      "/src/assets/images/footwear_penny_loafers_1796292610944.jpg"
-    ],
-    badgeText: "Signature Drop",
+    image: IMG_HERO,
+    galleryImages: [IMG_HERO, IMG_STITCHED_IVORY, IMG_STITCHED_BLUSH, IMG_UNSTITCHED_CHIFFON],
+    badgeText: "Signature",
     featured: true,
     active: true,
-    supplierName: "AVOR Atelier Direct",
-    createdAt: "2026-11-18T10:00:00.000Z"
+    supplierName: "Pakistan National Women's Atelier Hub",
+    createdAt: "2026-12-06T10:00:00.000Z"
   },
   {
-    id: "prod_denim_04",
-    slug: "baggy-fit-utility-jeans",
-    sku: "AVR-DN-405",
-    title: "BAGGY FIT JEANS",
-    subtitle: "BAGGY FIT | MEN",
+    id: "prod_st_ayesha_07",
+    slug: "ayesha-rose-silk-2pc-stitched",
+    sku: "AVR-ST-135",
+    title: "AYESHA ROSE SILK 2-PC STITCHED",
+    subtitle: "2-PIECE STITCHED | WOMEN",
     category: "New Arrivals",
-    subCategory: "Denim",
-    gender: "MEN",
-    collection: "New Denim Drop",
-    price: 6990,
-    compareAtPrice: 8490,
-    costPrice: 2800,
-    description: "Relaxed baggy-leg denim cut from 13.5oz indigo twill with enzyme stone-wash fading, reinforced carpenter stitching, and steel tack buttons.",
-    fabric: "100% Rope-Dyed Indigo Cotton Denim (13.5 oz)",
-    fit: "Baggy Fit \xB7 Mid-rise waist",
-    modelInfo: 'Model height 182cm / Waist 31" / Wears Size M (32)',
-    careInstructions: [
-      "Wash cold sparingly inside out",
-      "Hang dry in shade to retain indigo depth"
-    ],
-    sizes: ["XS", "S", "M", "L", "XL"],
-    colors: [
-      { name: "Vintage Indigo", hex: "#284566", stock: 29 },
-      { name: "Jet Black", hex: "#000000", stock: 16 }
-    ],
-    stockBySize: { XS: 5, S: 11, M: 14, L: 9, XL: 6 },
-    sizeChartNote: "Denim waist & outseam measurements in inches",
-    sizeChart: [
-      { size: "XS", waist: '28"', length: '40.5"' },
-      { size: "S", waist: '30"', length: '41.0"' },
-      { size: "M", waist: '32"', length: '41.5"' },
-      { size: "L", waist: '34"', length: '42.0"' },
-      { size: "XL", waist: '36"', length: '42.5"' }
-    ],
-    image: "/src/assets/images/product_denim_cargo_1796288218944.jpg",
-    galleryImages: [
-      "/src/assets/images/product_denim_cargo_1796288218944.jpg",
-      "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-      "/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg",
-      "/src/assets/images/footwear_court_sneakers_1796292611873.jpg"
-    ],
-    featured: true,
-    active: true,
-    supplierName: "AVOR Atelier Direct",
-    createdAt: "2026-11-24T10:00:00.000Z"
-  },
-  {
-    id: "prod_denim_straight",
-    slug: "straight-fit-vintage-jeans",
-    sku: "AVR-DN-412",
-    title: "STRAIGHT FIT JEANS",
-    subtitle: "STRAIGHT FIT | MEN",
-    category: "Men",
-    subCategory: "Denim",
-    gender: "MEN",
-    collection: "New Denim Drop",
-    price: 6990,
-    costPrice: 2700,
-    description: "Classic straight-cut rigid denim washed down to an authentic mid-blue patina with tonal five-pocket rivets.",
-    fabric: "100% Ring-Spun Rigid Cotton Denim (13 oz)",
-    fit: "Straight Fit \xB7 Regular Rise",
-    modelInfo: "Model height 184cm / Wears Size 32",
-    careInstructions: ["Wash inside out cold", "Line dry"],
-    sizes: ["S", "M", "L", "XL"],
-    colors: [
-      { name: "Mid Stone Blue", hex: "#4B6B8A", stock: 22 },
-      { name: "Deep Indigo", hex: "#1F3047", stock: 18 },
-      { name: "Jet Black", hex: "#000000", stock: 14 }
-    ],
-    stockBySize: { XS: 0, S: 10, M: 16, L: 14, XL: 8 },
-    sizeChartNote: "Denim waist & outseam measurements in inches",
-    sizeChart: [
-      { size: "S", waist: '30"', length: '40.5"' },
-      { size: "M", waist: '32"', length: '41.0"' },
-      { size: "L", waist: '34"', length: '41.5"' },
-      { size: "XL", waist: '36"', length: '42.0"' }
-    ],
-    image: "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-    galleryImages: [
-      "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-      "/src/assets/images/product_denim_cargo_1796288218944.jpg",
-      "/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg",
-      "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg"
-    ],
-    featured: true,
-    active: true,
-    supplierName: "Pakistan National Express Hub",
-    createdAt: "2026-11-28T10:00:00.000Z"
-  },
-  {
-    id: "prod_denim_relaxed",
-    slug: "relaxed-fit-charcoal-jeans",
-    sku: "AVR-DN-418",
-    title: "RELAXED FIT JEANS",
-    subtitle: "RELAXED FIT | MEN",
-    category: "Men",
-    subCategory: "Denim",
-    gender: "MEN",
-    collection: "New Denim Drop",
-    price: 6990,
-    costPrice: 2750,
-    description: "Roomy through the seat and thigh with a clean fall over sneakers or Chelsea boots. Enzyme-washed finish.",
-    fabric: "99% Cotton, 1% Comfort Elastane Twill",
-    fit: "Relaxed Fit \xB7 Slight Taper",
-    modelInfo: "Model height 183cm / Wears Size 32",
-    careInstructions: ["Machine wash cold", "Do not bleach"],
-    sizes: ["S", "M", "L", "XL"],
-    colors: [
-      { name: "Jet Black", hex: "#000000", stock: 20 },
-      { name: "Raw Indigo", hex: "#233142", stock: 15 }
-    ],
-    stockBySize: { XS: 0, S: 8, M: 14, L: 12, XL: 6 },
-    sizeChartNote: "Denim waist & outseam measurements in inches",
-    sizeChart: [
-      { size: "S", waist: '30"', length: '41.0"' },
-      { size: "M", waist: '32"', length: '41.5"' },
-      { size: "L", waist: '34"', length: '42.0"' },
-      { size: "XL", waist: '36"', length: '42.5"' }
-    ],
-    image: "/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg",
-    galleryImages: [
-      "/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg",
-      "/src/assets/images/product_denim_cargo_1796288218944.jpg",
-      "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-      "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg"
-    ],
-    featured: true,
-    active: true,
-    supplierName: "AVOR Atelier Direct",
-    createdAt: "2026-11-28T11:00:00.000Z"
-  },
-  {
-    id: "prod_denim_balloon",
-    slug: "balloon-fit-wide-jeans",
-    sku: "AVR-DN-424",
-    title: "BALLOON FIT JEANS",
-    subtitle: "BALLOON FIT | WOMEN",
-    category: "Women",
-    subCategory: "Denim",
+    subCategory: "2-Piece Stitched",
     gender: "WOMEN",
-    collection: "New Denim Drop",
-    price: 7290,
-    costPrice: 2900,
-    description: "High-waisted architectural balloon silhouette with curved side seams and tapered ankle hem in light vintage wash.",
-    fabric: "100% Organic Cotton Denim (12.5 oz)",
-    fit: "Balloon Fit \xB7 High Rise",
-    modelInfo: "Model height 173cm / Wears Size S",
-    careInstructions: ["Cold wash inside out", "Dry flat"],
-    sizes: ["XS", "S", "M", "L"],
-    colors: [
-      { name: "Ice Vintage Blue", hex: "#7D9AB5", stock: 24 },
-      { name: "Pure White", hex: "#FFFFFF", stock: 12 }
-    ],
-    stockBySize: { XS: 7, S: 12, M: 10, L: 7, XL: 0 },
-    sizeChartNote: "High-rise women denim measurements in inches",
-    sizeChart: [
-      { size: "XS", waist: '25"', length: '39.5"' },
-      { size: "S", waist: '27"', length: '40.0"' },
-      { size: "M", waist: '29"', length: '40.5"' },
-      { size: "L", waist: '31"', length: '41.0"' }
-    ],
-    image: "/src/assets/images/denim_balloon_vintage_1796292611470.jpg",
-    galleryImages: [
-      "/src/assets/images/denim_balloon_vintage_1796292611470.jpg",
-      "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-      "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-      "/src/assets/images/footwear_court_sneakers_1796292611873.jpg"
-    ],
-    featured: true,
-    active: true,
-    supplierName: "AVOR Atelier Direct",
-    createdAt: "2026-11-28T12:00:00.000Z"
-  },
-  {
-    id: "prod_foot_chelsea",
-    slug: "faux-leather-chelsea-boots",
-    sku: "AVR-FT-701",
-    title: "FAUX LEATHER CHELSEA BOOTS",
-    subtitle: "MEN | FOOTWEAR",
-    category: "Accessories",
-    subCategory: "Footwear",
-    gender: "MEN",
-    collection: "Footwear Capsule",
-    price: 8990,
-    compareAtPrice: 10990,
-    costPrice: 3600,
-    description: "Sleek almond-toe Chelsea boots featuring elastic side gussets, cushioned memory foam footbed, and lugged crepe rubber outsole.",
-    fabric: "Matte Grain Faux Leather \xB7 Vulcanized Lug Sole",
-    fit: "True to EU/UK Sizing",
-    modelInfo: "Heel height 3.2cm \xB7 Pull-tab entry",
-    careInstructions: ["Wipe clean with damp cloth", "Store with shoe trees"],
-    sizes: ["40", "41", "42", "43", "44"],
-    colors: [
-      { name: "Jet Black", hex: "#000000", stock: 25 },
-      { name: "Forest Emerald", hex: "#104934", stock: 12 }
-    ],
-    stockBySize: { "40": 6, "41": 10, "42": 14, "43": 10, "44": 5 },
-    sizeChartNote: "European footwear insole length (CM)",
-    sizeChart: [
-      { size: "40", footLength: "25.5 cm" },
-      { size: "41", footLength: "26.2 cm" },
-      { size: "42", footLength: "26.9 cm" },
-      { size: "43", footLength: "27.6 cm" },
-      { size: "44", footLength: "28.3 cm" }
-    ],
-    image: "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg",
-    galleryImages: [
-      "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg",
-      "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
-      "/src/assets/images/footwear_court_sneakers_1796292611873.jpg",
-      "/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg"
-    ],
-    badgeText: "New Drop",
-    featured: true,
-    active: true,
-    supplierName: "AVOR Footwear Lab",
-    createdAt: "2026-11-29T09:00:00.000Z"
-  },
-  {
-    id: "prod_foot_sneaker",
-    slug: "multi-piece-low-top-sneakers",
-    sku: "AVR-FT-702",
-    title: "MULTI-PIECE LOW-TOP SNEAKERS",
-    subtitle: "MEN | FOOTWEAR",
-    category: "Accessories",
-    subCategory: "Footwear",
-    gender: "UNISEX",
-    collection: "Footwear Capsule",
+    collection: "Contemporary Pret",
     price: 9490,
+    compareAtPrice: 11490,
     costPrice: 3900,
-    description: "Court-inspired paneled trainers crafted with tonal overlays, perforated vamp, and cupsole rubber traction.",
-    fabric: "Nubuck & Smooth Vegan Leather Upper \xB7 Rubber Cupsole",
-    fit: "True to size \xB7 Wide toe box comfort",
-    modelInfo: "Includes tonal & white spare laces",
-    careInstructions: ["Use suede eraser on overlays", "Air dry only"],
-    sizes: ["40", "41", "42", "43", "44"],
+    description: "Fluid dusty rose viscose silk shirt adorned with tonal resham sleeve cuffs and straight cropped trousers tailored for intimate dinners and Eid gatherings.",
+    fabric: "Viscose Raw Silk Blend \xB7 Soft Breathable Finish",
+    fit: "Straight Classic Kameez Fit",
+    modelInfo: `Model is 5'6" wearing size S`,
+    careInstructions: ["Hand wash cold with mild silk wash or dry clean"],
+    sizes: ["XS", "S", "M", "L"],
     colors: [
-      { name: "Pure White", hex: "#FFFFFF", stock: 26 },
-      { name: "Jet Black", hex: "#000000", stock: 20 },
-      { name: "Forest Emerald", hex: "#104934", stock: 14 }
+      { name: "Blush Pink", hex: "#D9A7A7", stock: 22 },
+      { name: "Ivory Cream", hex: "#F9F7F3", stock: 14 }
     ],
-    stockBySize: { "40": 8, "41": 12, "42": 14, "43": 8, "44": 4 },
-    sizeChartNote: "European footwear insole length (CM)",
+    stockBySize: { XS: 6, S: 12, M: 10, L: 8 },
+    sizeChartNote: "Stitched 2-Piece measurements in inches",
     sizeChart: [
-      { size: "40", footLength: "25.5 cm" },
-      { size: "41", footLength: "26.2 cm" },
-      { size: "42", footLength: "26.9 cm" },
-      { size: "43", footLength: "27.6 cm" },
-      { size: "44", footLength: "28.3 cm" }
+      { size: "XS", chest: '36"', length: '39.5"', shoulder: '13.8"', waist: '28"', sleeve: '20.5"' },
+      { size: "S", chest: '38"', length: '40.5"', shoulder: '14.3"', waist: '30"', sleeve: '21.0"' },
+      { size: "M", chest: '40"', length: '41.5"', shoulder: '14.8"', waist: '32"', sleeve: '21.5"' },
+      { size: "L", chest: '43"', length: '42.5"', shoulder: '15.5"', waist: '35"', sleeve: '22.0"' }
     ],
-    image: "/src/assets/images/footwear_court_sneakers_1796292611873.jpg",
-    galleryImages: [
-      "/src/assets/images/footwear_court_sneakers_1796292611873.jpg",
-      "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg",
-      "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
-      "/src/assets/images/product_denim_cargo_1796288218944.jpg"
-    ],
+    image: IMG_STITCHED_BLUSH,
+    galleryImages: [IMG_STITCHED_BLUSH, IMG_STITCHED_TAUPE, IMG_STITCHED_IVORY, IMG_UNSTITCHED_LAWN],
+    badgeText: "New Arrival",
     featured: true,
     active: true,
-    supplierName: "AVOR Footwear Lab",
-    createdAt: "2026-11-29T10:00:00.000Z"
+    supplierName: "Pakistan National Women's Atelier Hub",
+    createdAt: "2026-12-07T10:00:00.000Z"
   },
   {
-    id: "prod_foot_loafer",
-    slug: "faux-leather-penny-loafers",
-    sku: "AVR-FT-703",
-    title: "FAUX LEATHER LOAFERS",
-    subtitle: "MEN | FOOTWEAR",
-    category: "Accessories",
-    subCategory: "Footwear",
-    gender: "MEN",
-    collection: "Footwear Capsule",
-    price: 7990,
-    costPrice: 3100,
-    description: "Minimalist penny loafer with hand-stitched apron toe and stacked contrast welt sole designed for tailored trousers or relaxed denim.",
-    fabric: "Polished Faux Calfskin \xB7 Breathable Microfiber Lining",
-    fit: "True to size",
-    modelInfo: "Slip-on construction \xB7 Stacked 2.5cm heel",
-    careInstructions: ["Buff with dry microfiber cloth"],
-    sizes: ["40", "41", "42", "43", "44"],
+    id: "prod_un_gul_08",
+    slug: "gul-rose-cambric-2pc-unstitched",
+    sku: "AVR-UN-320",
+    title: "GUL ROSE CAMBRIC 2-PC UNSTITCHED",
+    subtitle: "2-PIECE UNSTITCHED | PRINTED LAWN & CAMBRIC",
+    category: "Unstitched",
+    subCategory: "2-Piece Unstitched",
+    gender: "WOMEN",
+    collection: "Daily Luxe",
+    price: 4990,
+    compareAtPrice: 5990,
+    costPrice: 1950,
+    description: "Refined botanical floral printed lawn shirt fabric paired with matching dyed cambric trouser length and embroidered neckline motif patti.",
+    fabric: "100% Combed Fine Cotton Lawn & Cambric",
+    fit: "Unstitched 2-Piece Suit (Shirt + Trouser)",
+    modelInfo: "5.5 meters unstitched crisp summer cotton",
+    careInstructions: ["Machine wash cold before tailoring", "Iron on medium cotton setting"],
+    sizes: ["2-PC UNSTITCHED"],
     colors: [
-      { name: "Jet Black", hex: "#000000", stock: 22 },
-      { name: "Oxblood Espresso", hex: "#3B231E", stock: 18 }
+      { name: "Blush Pink", hex: "#D9A7A7", stock: 30 },
+      { name: "Ivory Cream", hex: "#F9F7F3", stock: 25 }
     ],
-    stockBySize: { "40": 5, "41": 9, "42": 12, "43": 9, "44": 5 },
-    sizeChartNote: "European footwear insole length (CM)",
+    stockBySize: { "2-PC UNSTITCHED": 55 },
+    sizeChartNote: "Unstitched 2-Piece fabric cut length",
     sizeChart: [
-      { size: "40", footLength: "25.5 cm" },
-      { size: "41", footLength: "26.2 cm" },
-      { size: "42", footLength: "26.9 cm" },
-      { size: "43", footLength: "27.6 cm" },
-      { size: "44", footLength: "28.3 cm" }
+      {
+        size: "2-PC UNSTITCHED",
+        shirtCut: "3.0m Printed & Embroidered Shirt",
+        trouserCut: "2.5m Dyed Cotton Trouser"
+      }
     ],
-    image: "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
-    galleryImages: [
-      "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
-      "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg",
-      "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-      "/src/assets/images/product_polo_emerald_1796288216364.jpg"
-    ],
+    image: IMG_UNSTITCHED_LAWN,
+    galleryImages: [IMG_UNSTITCHED_LAWN, IMG_STITCHED_TAUPE, IMG_UNSTITCHED_CHIFFON, IMG_STITCHED_IVORY],
+    badgeText: "Daily Luxe",
     featured: true,
     active: true,
-    supplierName: "AVOR Footwear Lab",
-    createdAt: "2026-11-29T11:00:00.000Z"
+    supplierName: "Daraz.pk Women's Fashion & Unstitched",
+    createdAt: "2026-12-08T10:00:00.000Z"
   },
   {
-    id: "prod_foot_moctoe",
-    slug: "suede-moc-toe-boots",
-    sku: "AVR-FT-704",
-    title: "SUEDE MOC-TOE SHOES",
-    subtitle: "MEN | FOOTWEAR",
-    category: "Accessories",
-    subCategory: "Footwear",
-    gender: "MEN",
-    collection: "Footwear Capsule",
-    price: 9290,
-    costPrice: 3750,
-    description: "Heritage moc-toe derby finished in brushed suede with waxed tonal laces and cushioned gum-rubber outsole.",
-    fabric: "Brushed Split Suede Upper \xB7 Natural Gum Sole",
-    fit: "Relaxed Everyday Fit",
-    modelInfo: "Contrast stitched apron collar",
-    careInstructions: ["Spray with suede protector before wear"],
-    sizes: ["40", "41", "42", "43", "44"],
-    colors: [
-      { name: "Jet Black", hex: "#000000", stock: 19 },
-      { name: "Forest Emerald", hex: "#104934", stock: 15 }
-    ],
-    stockBySize: { "40": 4, "41": 8, "42": 11, "43": 7, "44": 4 },
-    sizeChartNote: "European footwear insole length (CM)",
-    sizeChart: [
-      { size: "40", footLength: "25.5 cm" },
-      { size: "41", footLength: "26.2 cm" },
-      { size: "42", footLength: "26.9 cm" },
-      { size: "43", footLength: "27.6 cm" },
-      { size: "44", footLength: "28.3 cm" }
-    ],
-    image: "/src/assets/images/footwear_court_sneakers_1796292611873.jpg",
-    featured: false,
-    active: false,
-    supplierName: "AVOR Footwear Lab",
-    createdAt: "2026-11-29T12:00:00.000Z"
-  },
-  {
-    id: "prod_tee_08",
-    slug: "heavyweight-boxy-crew-tee",
-    sku: "AVR-TS-108",
-    title: "HEAVYWEIGHT BOXY CREW TEE",
-    subtitle: "RELAXED FIT | MEN",
-    category: "New Arrivals",
-    subCategory: "T-Shirts",
-    gender: "UNISEX",
-    collection: "Fall Basics",
-    price: 2990,
-    compareAtPrice: 3690,
-    costPrice: 1050,
-    description: "Essential 280gsm heavyweight jersey t-shirt featuring a thick 1-inch ribbed crew collar and slightly dropped shoulder.",
-    fabric: "100% Combed Ring-Spun Cotton (280 GSM)",
-    fit: "Boxy Relaxed Fit",
-    modelInfo: "Model height 182cm / Wears Size M",
-    careInstructions: ["Machine wash cold", "Tumble dry low"],
-    sizes: ["XS", "S", "M", "L", "XL"],
-    colors: [
-      { name: "Pure White", hex: "#FFFFFF", stock: 42 },
-      { name: "Jet Black", hex: "#000000", stock: 50 },
-      { name: "Forest Emerald", hex: "#104934", stock: 30 }
-    ],
-    stockBySize: { XS: 12, S: 25, M: 35, L: 28, XL: 15 },
-    sizeChartNote: "Boxy heavy cotton tee measurements in inches",
-    sizeChart: [
-      { size: "XS", chest: '40"', length: '26.0"', shoulder: '19.0"' },
-      { size: "S", chest: '42"', length: '27.0"', shoulder: '19.8"' },
-      { size: "M", chest: '44"', length: '28.0"', shoulder: '20.5"' },
-      { size: "L", chest: '46.5"', length: '29.0"', shoulder: '21.3"' },
-      { size: "XL", chest: '49"', length: '30.0"', shoulder: '22.0"' }
-    ],
-    image: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
-    galleryImages: [
-      "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
-      "/src/assets/images/product_polo_emerald_1796288216364.jpg",
-      "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-      "/src/assets/images/footwear_court_sneakers_1796292611873.jpg"
-    ],
-    badgeText: "Essential",
-    featured: true,
-    active: true,
-    supplierName: "Pakistan National Express Hub",
-    createdAt: "2026-11-30T08:00:00.000Z"
-  },
-  {
-    id: "prod_trouser_09",
-    slug: "pleated-wide-tailored-trousers",
-    sku: "AVR-TR-502",
-    title: "PLEATED WIDE TAILORED TROUSERS",
-    subtitle: "RELAXED FIT | WOMEN",
-    category: "Women",
-    subCategory: "Trousers",
-    gender: "UNISEX",
-    collection: "Must-Haves",
-    price: 6490,
-    costPrice: 2550,
-    description: "Double-pleated tailored trousers in fluid wrinkle-resistant suiting twill with concealed hook-and-bar waist closure.",
-    fabric: "64% Recycled Poly, 32% Viscose, 4% Elastane",
-    fit: "Relaxed Wide Leg \xB7 Clean front drape",
-    modelInfo: "Model height 176cm / Wears Size S",
-    careInstructions: ["Cold gentle wash", "Steam press"],
-    sizes: ["XS", "S", "M", "L", "XL"],
-    colors: [
-      { name: "Jet Black", hex: "#000000", stock: 32 },
-      { name: "Pure White", hex: "#FFFFFF", stock: 28 }
-    ],
-    stockBySize: { XS: 8, S: 14, M: 16, L: 12, XL: 6 },
-    sizeChartNote: "Tailored trouser waist & length in inches",
-    sizeChart: [
-      { size: "XS", waist: '27"', length: '40.0"' },
-      { size: "S", waist: '29"', length: '40.5"' },
-      { size: "M", waist: '31"', length: '41.0"' },
-      { size: "L", waist: '33"', length: '41.5"' },
-      { size: "XL", waist: '35"', length: '42.0"' }
-    ],
-    image: "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-    galleryImages: [
-      "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-      "/src/assets/images/denim_balloon_vintage_1796292611470.jpg",
-      "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
-      "/src/assets/images/hero_poprix_campaign_1796288216808.jpg"
-    ],
-    featured: true,
-    active: true,
-    supplierName: "AVOR Atelier Direct",
-    createdAt: "2026-11-30T09:00:00.000Z"
-  },
-  {
-    id: "prod_belt_10",
-    slug: "full-grain-bridle-leather-belt",
-    sku: "AVR-AC-901",
-    title: "FULL-GRAIN BRIDLE LEATHER BELT",
-    subtitle: "UNISEX | ACCESSORIES",
-    category: "Accessories",
-    subCategory: "Accessories",
-    gender: "UNISEX",
-    collection: "Must-Haves",
-    price: 3490,
-    costPrice: 1250,
-    description: "Hand-finished 32mm vegetable-tanned leather belt fitted with a brushed solid brass roller buckle.",
-    fabric: "100% Full-Grain Bridle Leather",
-    fit: "Standard Waist Sizing",
-    modelInfo: "Width 3.2cm \xB7 5 adjustment holes",
-    careInstructions: ["Condition periodically with leather balm"],
+    id: "prod_st_hoor_09",
+    slug: "hoor-espresso-embroidered-velvet",
+    sku: "AVR-FM-220",
+    title: "HOOR ESPRESSO EMBROIDERED VELVET 3-PC",
+    subtitle: "3-PIECE STITCHED | WINTER FORMAL",
+    category: "Formals",
+    subCategory: "Velvet",
+    gender: "WOMEN",
+    collection: "Evening Couture",
+    price: 19990,
+    costPrice: 8800,
+    description: "Opulent micro-velvet espresso and champagne zari embroidered winter suit finished with silk piping, straight trousers, and gossamer zari organza shawl.",
+    fabric: "9000 Micro-Velvet Shirt \xB7 Raw Silk Trouser \xB7 Organza Shawl",
+    fit: "Structured Formal Silhouette \xB7 Ready to Wear",
+    modelInfo: `Model is 5'7" wearing size S`,
+    careInstructions: ["Dry clean only", "Steam velvet from the interior side"],
     sizes: ["S", "M", "L", "XL"],
     colors: [
-      { name: "Jet Black", hex: "#000000", stock: 45 },
-      { name: "Espresso Brown", hex: "#4A3124", stock: 38 }
+      { name: "Espresso Ink", hex: "#3A2C26", stock: 16 },
+      { name: "Taupe Brown", hex: "#8B6F63", stock: 12 }
     ],
-    stockBySize: { XS: 0, S: 15, M: 25, L: 20, XL: 12 },
-    sizeChartNote: "Recommended waist fit by belt size (inches)",
+    stockBySize: { S: 8, M: 10, L: 6, XL: 4 },
+    sizeChartNote: "Stitched velvet dress flat measurements in inches",
     sizeChart: [
-      { size: "S", waist: '28\u201330"', length: '38.0"' },
-      { size: "M", waist: '31\u201333"', length: '40.0"' },
-      { size: "L", waist: '34\u201336"', length: '42.0"' },
-      { size: "XL", waist: '37\u201339"', length: '44.0"' }
+      { size: "S", chest: '38"', length: '43.0"', shoulder: '14.3"', waist: '30"', sleeve: '21.5"' },
+      { size: "M", chest: '40"', length: '44.0"', shoulder: '14.8"', waist: '32"', sleeve: '22.0"' },
+      { size: "L", chest: '43"', length: '45.0"', shoulder: '15.5"', waist: '35"', sleeve: '22.5"' },
+      { size: "XL", chest: '46"', length: '45.5"', shoulder: '16.2"', waist: '38"', sleeve: '23.0"' }
     ],
-    image: "/src/assets/images/product_denim_cargo_1796288218944.jpg",
-    galleryImages: [
-      "/src/assets/images/product_denim_cargo_1796288218944.jpg",
-      "/src/assets/images/footwear_chelsea_boots_1796292611596.jpg",
-      "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
-      "/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg"
-    ],
+    image: IMG_STITCHED_TAUPE,
+    galleryImages: [IMG_STITCHED_TAUPE, IMG_UNSTITCHED_CHIFFON, IMG_HERO, IMG_STITCHED_BLUSH],
+    badgeText: "Couture",
     featured: true,
     active: true,
-    supplierName: "Spocket EU Atelier",
-    createdAt: "2026-11-30T10:00:00.000Z"
+    supplierName: "Pakistan National Women's Atelier Hub",
+    createdAt: "2026-12-09T10:00:00.000Z"
   },
   {
-    id: "prod_junior_11",
-    slug: "junior-varsity-fleece-hoodie",
-    sku: "AVR-JR-801",
-    title: "JUNIOR VARSITY FLEECE HOODIE",
-    subtitle: "RELAXED FIT | JUNIORS",
-    category: "Juniors",
-    subCategory: "Sweatshirts & Hoodies",
-    gender: "JUNIORS",
-    collection: "Juniors Drop",
-    price: 4490,
-    costPrice: 1650,
-    description: "Soft brushed cotton-fleece hoodie sized specifically for Juniors with reinforced elbows and kangaroo pocket.",
-    fabric: "80% Combed Cotton, 20% Polyester Fleece (360 GSM)",
-    fit: "Relaxed Youth Fit (Ages 8\u201314)",
-    modelInfo: "Ages 10\u201312 wearing Size M",
-    careInstructions: ["Machine wash cold", "Tumble dry low"],
-    sizes: ["S", "M", "L", "XL"],
+    id: "prod_acc_shawl_10",
+    slug: "zari-weave-organza-dupatta",
+    sku: "AVR-AC-501",
+    title: "ZARI WEAVE ORGANZA DUPATTA",
+    subtitle: "2.5 METERS | DUPATTAS & SHAWLS",
+    category: "Accessories",
+    subCategory: "Dupattas & Shawls",
+    gender: "WOMEN",
+    collection: "Atelier Finishing",
+    price: 3990,
+    costPrice: 1550,
+    description: "Sheer hand-loomed champagne zari organza dupatta edged with blush resham scalloped borders to elevate stitched or unstitched ensembles.",
+    fabric: "Pure Silk Organza with Metallic Zari Border",
+    fit: "Full Generous Drape (2.5m x 1.1m)",
+    modelInfo: "Ready-to-drape hand-finished kiran edging",
+    careInstructions: ["Dry clean only", "Store flat wrapped in tissue"],
+    sizes: ["ONE SIZE"],
     colors: [
-      { name: "Forest Emerald", hex: "#104934", stock: 18 },
-      { name: "Jet Black", hex: "#000000", stock: 24 }
+      { name: "Champagne Beige", hex: "#D7C2A8", stock: 30 },
+      { name: "Blush Pink", hex: "#D9A7A7", stock: 24 }
     ],
-    stockBySize: { XS: 0, S: 10, M: 14, L: 12, XL: 6 },
-    sizeChartNote: "Juniors sizing in inches (ages 8\u201314)",
-    sizeChart: [
-      { size: "S", chest: '34"', length: '21.5"', shoulder: '15.0"' },
-      { size: "M", chest: '36"', length: '22.5"', shoulder: '16.0"' },
-      { size: "L", chest: '38"', length: '24.0"', shoulder: '17.0"' },
-      { size: "XL", chest: '40"', length: '25.5"', shoulder: '18.0"' }
-    ],
-    image: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
-    galleryImages: [
-      "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
-      "/src/assets/images/product_polo_emerald_1796288216364.jpg",
-      "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-      "/src/assets/images/footwear_court_sneakers_1796292611873.jpg"
-    ],
-    badgeText: "Juniors",
+    stockBySize: { "ONE SIZE": 54 },
+    sizeChartNote: "Generous boutique dupatta dimensions",
+    sizeChart: [{ size: "ONE SIZE", dupattaCut: '2.5m Length \xD7 43" Width' }],
+    image: IMG_UNSTITCHED_CHIFFON,
+    galleryImages: [IMG_UNSTITCHED_CHIFFON, IMG_STITCHED_IVORY, IMG_UNSTITCHED_LAWN, IMG_HERO],
+    badgeText: "Atelier",
     featured: true,
     active: true,
-    supplierName: "AVOR Atelier Direct",
-    createdAt: "2026-11-30T11:00:00.000Z"
+    supplierName: "Pakistan National Women's Atelier Hub",
+    createdAt: "2026-12-10T10:00:00.000Z"
   }
 ];
 var SEED_DROPSHIPPERS = [
   {
-    id: "ds_spocket",
-    name: "Spocket EU & US Luxury",
-    region: "Europe & North America",
-    specialty: "Tailored Outerwear, Merino Knitwear & Boutique Basics",
-    status: "connected",
-    apiEndpoint: "https://api.spocket.co/v2/avor-sync",
-    apiKeyMasked: "spk_live_\u2022\u2022\u2022\u2022\u2022\u202294a2",
-    markupPercent: 135,
-    autoSyncInventory: true,
-    shippingDays: "3\u20135 Business Days",
-    lastSyncedAt: "2026-12-02T18:40:00.000Z",
-    catalogFeed: [
-      {
-        supplierSku: "SPK-TRN-771",
-        title: "DOUBLE-BREASTED TECHNICAL TRENCH",
-        category: "Women",
-        subCategory: "Outerwear",
-        gender: "WOMEN",
-        collection: "Winter Tailoring",
-        supplierCost: 7800,
-        suggestedRetail: 18490,
-        fabric: "Water-Repellent Gabardine Cotton",
-        fit: "Relaxed Draped Tailoring",
-        sizes: ["XS", "S", "M", "L"],
-        colors: [
-          { name: "Sandstone Khaki", hex: "#C2B39B", stock: 25 },
-          { name: "Jet Black", hex: "#000000", stock: 18 }
-        ],
-        image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
-        stockAvailable: 43
-      },
-      {
-        supplierSku: "SPK-LTH-224",
-        title: "HERITAGE TWILL DAD CAP",
-        category: "Accessories",
-        subCategory: "Accessories",
-        gender: "UNISEX",
-        collection: "Court Heritage",
-        supplierCost: 950,
-        suggestedRetail: 2490,
-        fabric: "100% Brushed Chino Cotton Twill",
-        fit: "Adjustable Strap One-Size",
-        sizes: ["ONE SIZE"],
-        colors: [
-          { name: "Forest Emerald", hex: "#104934", stock: 50 },
-          { name: "Jet Black", hex: "#000000", stock: 45 }
-        ],
-        image: "/src/assets/images/product_polo_emerald_1796288216364.jpg",
-        stockAvailable: 95
-      }
-    ]
-  },
-  {
-    id: "ds_cj",
-    name: "CJ Dropshipping Global",
-    region: "Global Express Warehouses",
-    specialty: "High-Street Streetwear, Fleece Hoodies & Cargo Silhouettes",
-    status: "disconnected",
-    apiEndpoint: "https://developers.cjdropshipping.com/api2.0/v1",
-    apiKeyMasked: "",
-    markupPercent: 140,
-    autoSyncInventory: true,
-    shippingDays: "5\u20138 Business Days",
-    lastSyncedAt: null,
-    catalogFeed: [
-      {
-        supplierSku: "CJ-STR-501",
-        title: "ACID-WASH HEAVY BOXY TEE",
-        category: "New Arrivals",
-        subCategory: "T-Shirts",
-        gender: "UNISEX",
-        collection: "Monolith Street",
-        supplierCost: 1350,
-        suggestedRetail: 3490,
-        fabric: "280gsm Heavyweight Combed Jersey",
-        fit: "Oversized Drop-Shoulder",
-        sizes: ["XS", "S", "M", "L", "XL"],
-        colors: [
-          { name: "Jet Black", hex: "#000000", stock: 60 },
-          { name: "Crisp White", hex: "#FFFFFF", stock: 55 }
-        ],
-        image: "/src/assets/images/product_oversized_hoodie_1796288217124.jpg",
-        stockAvailable: 115
-      },
-      {
-        supplierSku: "CJ-CRG-812",
-        title: "CRISP POPLIN ARCHITECTURAL SHIRT",
-        category: "Men",
-        subCategory: "Shirts",
-        gender: "MEN",
-        collection: "Winter Tailoring",
-        supplierCost: 2400,
-        suggestedRetail: 5990,
-        fabric: "100% Mercerized Long-Staple Poplin",
-        fit: "Relaxed Tailored Fit",
-        sizes: ["S", "M", "L", "XL"],
-        colors: [
-          { name: "Crisp White", hex: "#FFFFFF", stock: 34 },
-          { name: "Jet Black", hex: "#000000", stock: 42 }
-        ],
-        image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
-        stockAvailable: 76
-      }
-    ]
-  },
-  {
     id: "ds_daraz",
-    name: "Daraz.pk Seller Center & Mall Sync",
+    name: "Daraz.pk Women's Fashion & Unstitched",
     region: "All-Pakistan Marketplace & DEX (150+ Cities)",
-    specialty: "Sync AVOR Catalog with Daraz.pk Seller Center & Nationwide Daraz Express COD",
+    specialty: "Sync AVOR Women Stitched Pret & Unstitched Lawn Catalog with Nationwide COD",
     status: "connected",
     apiEndpoint: "https://api.sellercenter.daraz.pk/rest",
     apiKeyMasked: "drz_pk_\u2022\u2022\u2022\u2022\u2022\u2022882c",
@@ -1096,128 +598,163 @@ var SEED_DROPSHIPPERS = [
     lastSyncedAt: "2026-12-10T09:15:00.000Z",
     catalogFeed: [
       {
-        supplierSku: "DRZ-KN-401",
-        title: "MERINO BLEND FINE KNIT CREWNECK",
-        category: "Men",
-        subCategory: "Sweaters",
-        gender: "MEN",
-        collection: "Winter Tailoring",
-        supplierCost: 2650,
-        suggestedRetail: 5990,
-        fabric: "60% Combed Cotton, 40% Fine Merino Wool",
-        fit: "Tailored Regular Fit",
-        sizes: ["S", "M", "L", "XL"],
+        supplierSku: "DRZ-WM-401",
+        title: "SANA IVORY SWISS LAWN 3-PC UNSTITCHED",
+        category: "Unstitched",
+        subCategory: "3-Piece Unstitched",
+        gender: "WOMEN",
+        collection: "Festive Lawn",
+        supplierCost: 2750,
+        suggestedRetail: 6490,
+        fabric: "100% Swiss Voile Lawn \xB7 Chiffon Dupatta",
+        fit: "Unstitched 3-Piece (Shirt 3m \xB7 Trouser 2.5m \xB7 Dupatta 2.5m)",
+        sizes: ["3-PC UNSTITCHED"],
         colors: [
-          { name: "Jet Black", hex: "#000000", stock: 38 },
-          { name: "Forest Emerald", hex: "#104934", stock: 26 }
+          { name: "Ivory Cream", hex: "#F9F7F3", stock: 42 },
+          { name: "Blush Pink", hex: "#D9A7A7", stock: 28 }
         ],
-        image: "/src/assets/images/product_knit_sweater_1796288219661.jpg",
-        stockAvailable: 64
+        image: IMG_UNSTITCHED_LAWN,
+        stockAvailable: 70
       },
       {
-        supplierSku: "DRZ-DN-408",
-        title: "SELVEDGE TAPERED WORK DENIM",
-        category: "Men",
-        subCategory: "Denim",
-        gender: "MEN",
-        collection: "New Denim Drop",
-        supplierCost: 2850,
-        suggestedRetail: 6490,
-        fabric: "13.5oz Rope-Dyed Indigo Selvedge Denim",
-        fit: "Relaxed Tapered Fit",
-        sizes: ["S", "M", "L", "XL"],
+        supplierSku: "DRZ-WM-408",
+        title: "HIRA BLUSH EMBROIDERED 2-PC CO-ORD",
+        category: "Stitched",
+        subCategory: "2-Piece Stitched",
+        gender: "WOMEN",
+        collection: "Contemporary Pret",
+        supplierCost: 3400,
+        suggestedRetail: 7990,
+        fabric: "Cotton Slub Jacquard",
+        fit: "Ready-to-Wear Stitched Fit",
+        sizes: ["XS", "S", "M", "L"],
         colors: [
-          { name: "Raw Indigo", hex: "#233142", stock: 32 },
-          { name: "Jet Black", hex: "#000000", stock: 28 }
+          { name: "Blush Pink", hex: "#D9A7A7", stock: 34 },
+          { name: "Taupe Brown", hex: "#8B6F63", stock: 24 }
         ],
-        image: "/src/assets/images/denim_straight_indigo_1796292610560.jpg",
-        stockAvailable: 60
+        image: IMG_STITCHED_TAUPE,
+        stockAvailable: 58
       }
     ]
   },
   {
     id: "ds_alibaba",
-    name: "Alibaba.com Wholesale & Dropship",
+    name: "Alibaba Luxury Silk & Pret Sourcing",
     region: "Global Factory Direct (Alibaba Trade Assurance)",
-    specialty: "Verified Apparel Factories \xB7 Bulk & Dropship Sourcing with Auto PKR Margin",
+    specialty: "Verified Pakistani & Global Women\u2019s Silk, Chiffon & Embroidered Pret Suppliers",
     status: "connected",
     apiEndpoint: "https://open-api.alibaba.com/router/rest",
     apiKeyMasked: "alb_trd_\u2022\u2022\u2022\u2022\u2022\u2022419f",
-    markupPercent: 145,
+    markupPercent: 140,
     autoSyncInventory: true,
     shippingDays: "5\u20139 Business Days (Air Express)",
     lastSyncedAt: "2026-12-10T11:30:00.000Z",
     catalogFeed: [
       {
-        supplierSku: "ALB-OW-902",
-        title: "TECHNICAL CROPPED FIELD JACKET",
-        category: "New Arrivals",
-        subCategory: "Outerwear",
-        gender: "UNISEX",
-        collection: "Artisanal Outerwear",
-        supplierCost: 4900,
-        suggestedRetail: 11990,
-        fabric: "3-Layer Matte Nylon Cotton Canvas",
-        fit: "Boxy Architectural Cut",
-        sizes: ["XS", "S", "M", "L", "XL"],
+        supplierSku: "ALB-WM-902",
+        title: "FARAH CHAMPAGNE SILK KAFTAN 2-PC PRET",
+        category: "Luxury Pret",
+        subCategory: "Luxury Pret",
+        gender: "WOMEN",
+        collection: "Evening Pret",
+        supplierCost: 5200,
+        suggestedRetail: 12990,
+        fabric: "Pure Mulberry Katan Silk",
+        fit: "Flowing Draped Pret Fit",
+        sizes: ["XS", "S", "M", "L"],
         colors: [
-          { name: "Jet Black", hex: "#000000", stock: 45 },
-          { name: "Forest Emerald", hex: "#104934", stock: 30 }
+          { name: "Champagne Beige", hex: "#D7C2A8", stock: 30 },
+          { name: "Ivory Cream", hex: "#F9F7F3", stock: 24 }
         ],
-        image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
-        stockAvailable: 75
+        image: IMG_STITCHED_IVORY,
+        stockAvailable: 54
       },
       {
-        supplierSku: "ALB-FW-915",
-        title: "MINIMALIST WELTED LEATHER DERBY",
-        category: "Accessories",
-        subCategory: "Footwear",
-        gender: "MEN",
-        collection: "Footwear Capsule",
-        supplierCost: 3600,
-        suggestedRetail: 8990,
-        fabric: "Full-Grain Matte Leather \xB7 Stacked Crepe Sole",
-        fit: "True to EU/UK Sizing",
-        sizes: ["40", "41", "42", "43", "44"],
+        supplierSku: "ALB-WM-915",
+        title: "NARGIS ZARI CHIFFON 3-PC UNSTITCHED",
+        category: "Unstitched",
+        subCategory: "Silk & Organza",
+        gender: "WOMEN",
+        collection: "Wedding Formals",
+        supplierCost: 4950,
+        suggestedRetail: 11990,
+        fabric: "Pure Crinkle Chiffon \xB7 Silk Underslip",
+        fit: "Unstitched 3-Piece Formal Dress Length",
+        sizes: ["3-PC UNSTITCHED"],
         colors: [
-          { name: "Jet Black", hex: "#000000", stock: 32 }
+          { name: "Blush Pink", hex: "#D9A7A7", stock: 32 },
+          { name: "Champagne Beige", hex: "#D7C2A8", stock: 20 }
         ],
-        image: "/src/assets/images/footwear_penny_loafers_1796292610944.jpg",
-        stockAvailable: 32
+        image: IMG_UNSTITCHED_CHIFFON,
+        stockAvailable: 52
       }
     ]
   },
   {
     id: "ds_local_pakistan",
-    name: "Pakistan National Express Hub",
+    name: "Pakistan National Women's Atelier Hub",
     region: "All-Pakistan Nationwide Express (150+ Cities)",
     specialty: "Nationwide COD Dispatch \xB7 Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities",
     status: "connected",
     apiEndpoint: "https://hub.pakexpress-knit.pk/v1/inventory",
     apiKeyMasked: "pak_exp_\u2022\u2022\u2022\u2022\u2022\u2022310b",
-    markupPercent: 145,
+    markupPercent: 140,
     autoSyncInventory: true,
     shippingDays: "1\u20133 Working Days (All Pakistan COD)",
-    lastSyncedAt: "2026-12-03T06:15:00.000Z",
+    lastSyncedAt: "2026-12-10T06:15:00.000Z",
     catalogFeed: [
       {
-        supplierSku: "PAK-PL-330",
-        title: "RIBBED COLLAR COURT POLO",
-        category: "Men",
-        subCategory: "Polos",
-        gender: "MEN",
-        collection: "Court Heritage",
-        supplierCost: 1950,
-        suggestedRetail: 4990,
-        fabric: "100% Mercerized Piqu\xE9 Cotton",
-        fit: "Smart Regular Fit",
-        sizes: ["S", "M", "L", "XL"],
+        supplierSku: "PAK-WM-330",
+        title: "LAILA PEARL ORGANZA 3-PC STITCHED",
+        category: "Formals",
+        subCategory: "Festive Formals",
+        gender: "WOMEN",
+        collection: "Eid Couture",
+        supplierCost: 6900,
+        suggestedRetail: 16490,
+        fabric: "Pure Silk Organza \xB7 Raw Silk Trousers",
+        fit: "Stitched Festive Straight Kameez",
+        sizes: ["XS", "S", "M", "L", "XL"],
         colors: [
-          { name: "Forest Emerald", hex: "#104934", stock: 45 },
-          { name: "Crisp White", hex: "#FFFFFF", stock: 30 }
+          { name: "Blush Pink", hex: "#D9A7A7", stock: 28 },
+          { name: "Ivory Cream", hex: "#F9F7F3", stock: 22 }
         ],
-        image: "/src/assets/images/product_polo_emerald_1796288216364.jpg",
-        stockAvailable: 75
+        image: IMG_STITCHED_BLUSH,
+        stockAvailable: 50
+      }
+    ]
+  },
+  {
+    id: "ds_cj",
+    name: "CJ Women's Boutique Global",
+    region: "Global Express Warehouses",
+    specialty: "Luxury Satin Hijabs, Evening Bags & Women\u2019s Ready-to-Wear Separates",
+    status: "disconnected",
+    apiEndpoint: "https://developers.cjdropshipping.com/api2.0/v1",
+    apiKeyMasked: "",
+    markupPercent: 135,
+    autoSyncInventory: true,
+    shippingDays: "5\u20138 Business Days",
+    lastSyncedAt: null,
+    catalogFeed: [
+      {
+        supplierSku: "CJ-WM-501",
+        title: "AMINA SILK CHIFFON FORMAL DUPATTA",
+        category: "Accessories",
+        subCategory: "Dupattas & Shawls",
+        gender: "WOMEN",
+        collection: "Atelier Finishing",
+        supplierCost: 1600,
+        suggestedRetail: 3990,
+        fabric: "100% Pure Silk Chiffon",
+        fit: "2.5m Scalloped Edge",
+        sizes: ["ONE SIZE"],
+        colors: [
+          { name: "Ivory Cream", hex: "#F9F7F3", stock: 40 },
+          { name: "Blush Pink", hex: "#D9A7A7", stock: 36 }
+        ],
+        image: IMG_HERO,
+        stockAvailable: 76
       }
     ]
   }
@@ -1228,8 +765,8 @@ var SEED_ORDERS = [
     orderNumber: "AVR-1042",
     createdAt: "2026-12-02T14:22:00.000Z",
     customer: {
-      fullName: "Hamza Tariq",
-      email: "hamza.tariq@example.com",
+      fullName: "Mahnoor Tariq",
+      email: "mahnoor.tariq@example.com",
       phone: "",
       address: "House 14, Street 6, Sector F-7/2",
       city: "Islamabad",
@@ -1238,25 +775,25 @@ var SEED_ORDERS = [
     },
     items: [
       {
-        productId: "prod_polo_01",
-        sku: "AVR-PL-104",
-        title: "HERITAGE PIQU\xC9 KNIT POLO",
-        price: 5490,
-        costPrice: 2150,
-        image: "/src/assets/images/product_polo_emerald_1796288216364.jpg",
-        size: "M",
-        colorName: "Forest Emerald",
-        colorHex: "#104934",
+        productId: "prod_un_mahira_03",
+        sku: "AVR-UN-305",
+        title: "MAHIRA SWISS LAWN 3-PC UNSTITCHED",
+        price: 6990,
+        costPrice: 2850,
+        image: IMG_UNSTITCHED_LAWN,
+        size: "3-PC UNSTITCHED",
+        colorName: "Ivory & Blush",
+        colorHex: "#F9F7F3",
         quantity: 2,
-        supplierName: "AVOR Atelier Direct"
+        supplierName: "Daraz.pk Women's Fashion & Unstitched"
       }
     ],
-    subtotal: 10980,
+    subtotal: 13980,
     shippingFee: 0,
     discountAmount: 0,
-    total: 10980,
-    totalCost: 4300,
-    grossProfit: 6680,
+    total: 13980,
+    totalCost: 5700,
+    grossProfit: 8280,
     paymentMethod: "cod",
     paymentStatus: "pending_cod",
     fulfillmentStatus: "processing"
@@ -1276,26 +813,26 @@ var SEED_ORDERS = [
     },
     items: [
       {
-        productId: "prod_jacket_03",
-        sku: "AVR-OW-301",
-        title: "SUEDE OVERLAY JACKET",
-        price: 21990,
-        costPrice: 9400,
-        image: "/src/assets/images/product_jacket_obsidian_1796288217206.jpg",
+        productId: "prod_st_noor_01",
+        sku: "AVR-ST-101",
+        title: "NOOR IVORY 3-PC RAW SILK PRET",
+        price: 14990,
+        costPrice: 6400,
+        image: IMG_STITCHED_IVORY,
         size: "S",
-        colorName: "Jet Black",
-        colorHex: "#000000",
+        colorName: "Ivory Cream",
+        colorHex: "#F9F7F3",
         quantity: 1,
-        supplierName: "Spocket EU Atelier"
+        supplierName: "Pakistan National Women's Atelier Hub"
       }
     ],
-    subtotal: 21990,
+    subtotal: 14990,
     shippingFee: 0,
     discountCode: "AVOR10",
-    discountAmount: 2199,
-    total: 19791,
-    totalCost: 9400,
-    grossProfit: 10391,
+    discountAmount: 1499,
+    total: 13491,
+    totalCost: 6400,
+    grossProfit: 7091,
     paymentMethod: "card",
     paymentStatus: "paid",
     fulfillmentStatus: "sent_to_dropshipper"
@@ -1315,25 +852,29 @@ function normalizePersistedProduct(product) {
   const seedMatch = SEED_PRODUCTS.find((s) => s.id === product.id);
   const normalizedColors = Array.isArray(product.colors) ? product.colors.map((c) => {
     const lower = (c.hex || "").toLowerCase();
-    if (["#111111", "#141414", "#252720", "#2b2d30", "#383b40", "#22231f"].includes(lower)) {
-      return { ...c, hex: "#000000" };
+    if (lower === "#104934") return { ...c, name: "Taupe Brown", hex: "#8B6F63" };
+    if (["#000000", "#111111", "#141414", "#252720"].includes(lower)) {
+      return { ...c, hex: "#3A2C26" };
     }
-    if (["#f4f4f2", "#f3f2ee", "#f0ece3", "#f7f5f0"].includes(lower)) {
-      return { ...c, hex: "#FFFFFF" };
+    if (["#ffffff", "#f4f4f2", "#f3f2ee", "#f0ece3"].includes(lower)) {
+      return { ...c, hex: "#F9F7F3" };
     }
     return c;
   }) : [];
   return {
     ...product,
+    gender: "WOMEN",
     colors: normalizedColors,
     sizeChart: Array.isArray(product.sizeChart) && product.sizeChart.length > 0 ? product.sizeChart : seedMatch?.sizeChart,
     sizeChartNote: product.sizeChartNote || seedMatch?.sizeChartNote
   };
 }
 function normalizeAccentColor(hex) {
-  if (hex === "#000000" || hex === "#104934") return hex;
-  if (hex === "#111111") return "#000000";
-  return "#104934";
+  if (hex === "#8B6F63" || hex === "#3A2C26" || hex === "#D9A7A7" || hex === "#D7C2A8") {
+    return hex;
+  }
+  if (hex === "#000000" || hex === "#111111") return "#3A2C26";
+  return "#8B6F63";
 }
 var STORE_KV_KEY = "avor:store:v1";
 function getCloudKvConfig() {
@@ -1345,14 +886,45 @@ function getCloudKvConfig() {
 function hasCloudKvConfigured() {
   return getCloudKvConfig() !== null;
 }
+function isLegacyMenswearCatalog(parsed) {
+  const prods = Array.isArray(parsed.products) ? parsed.products : [];
+  if (prods.some(
+    (p) => p.id === "prod_polo_01" || p.gender === "MEN" || p.gender === "JUNIORS" || p.category === "Men" || p.category === "Juniors" || (p.image || "").includes("product_polo_emerald") || (p.image || "").includes("hero_poprix")
+  )) {
+    return true;
+  }
+  const slides = parsed.settings?.heroSlides || [];
+  if (slides.some((s) => (s.image || "").includes("hero_poprix"))) {
+    return true;
+  }
+  return false;
+}
 function normalizePersistedStoreRecord(parsed) {
+  if (isLegacyMenswearCatalog(parsed)) {
+    const existingOrders = Array.isArray(parsed.orders) ? parsed.orders.filter((o) => o.id !== "ord_1001" && o.id !== "ord_1002") : [];
+    return {
+      products: SEED_PRODUCTS,
+      dropshippers: SEED_DROPSHIPPERS,
+      orders: [...existingOrders, ...SEED_ORDERS],
+      settings: {
+        ...DEFAULT_SETTINGS,
+        ownerEmail: parsed.settings?.ownerEmail && parsed.settings.ownerEmail !== "izhanali3335@gmail.com" ? parsed.settings.ownerEmail : DEFAULT_SETTINGS.ownerEmail,
+        supportEmail: parsed.settings?.supportEmail && !["support@avor.store", "concierge@avor.store"].includes(parsed.settings.supportEmail) ? parsed.settings.supportEmail : DEFAULT_SETTINGS.supportEmail,
+        orderAlertsEnabled: parsed.settings?.orderAlertsEnabled ?? DEFAULT_SETTINGS.orderAlertsEnabled,
+        newsletterWelcomeEnabled: parsed.settings?.newsletterWelcomeEnabled ?? DEFAULT_SETTINGS.newsletterWelcomeEnabled
+      },
+      newsletterSubscribers: Array.isArray(parsed.newsletterSubscribers) ? parsed.newsletterSubscribers : [],
+      ownerAuthHash: typeof parsed.ownerAuthHash === "string" ? parsed.ownerAuthHash : void 0,
+      ownerSessionVersion: typeof parsed.ownerSessionVersion === "number" && parsed.ownerSessionVersion >= 1 ? Math.floor(parsed.ownerSessionVersion) : 1
+    };
+  }
   const rawProducts = Array.isArray(parsed.products) ? parsed.products : SEED_PRODUCTS;
   const rawDropshippers = Array.isArray(parsed.dropshippers) ? parsed.dropshippers : SEED_DROPSHIPPERS;
   const upgradedDropshippers = rawDropshippers.map(
     (d) => d.id === "ds_local_lahore" || d.name === "Lahore Export Knitwear Hub" ? {
       ...d,
       id: "ds_local_pakistan",
-      name: "Pakistan National Express Hub",
+      name: "Pakistan National Women's Atelier Hub",
       region: "All-Pakistan Nationwide Express (150+ Cities)",
       specialty: "Nationwide COD Dispatch \xB7 Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities",
       shippingDays: "1\u20133 Working Days (All Pakistan COD)"
@@ -1364,11 +936,7 @@ function normalizePersistedStoreRecord(parsed) {
     }
   }
   return {
-    products: rawProducts.map(
-      (prod) => normalizePersistedProduct(
-        prod.supplierName === "Lahore Export Knitwear Hub" ? { ...prod, supplierName: "Pakistan National Express Hub" } : prod
-      )
-    ),
+    products: rawProducts.map((prod) => normalizePersistedProduct(prod)),
     dropshippers: upgradedDropshippers,
     orders: Array.isArray(parsed.orders) ? parsed.orders : SEED_ORDERS,
     settings: parsed.settings ? {
@@ -1712,7 +1280,7 @@ function resolveStoreSupportEmail(settings) {
 }
 function sanitizeColorHex(hex) {
   const cleaned = String(hex || "").trim();
-  return /^#[0-9a-fA-F]{3,8}$/.test(cleaned) ? cleaned : "#000000";
+  return /^#[0-9a-fA-F]{3,8}$/.test(cleaned) ? cleaned : "#3A2C26";
 }
 function getConfiguredSmtpUser() {
   return (process.env.SMTP_USER || process.env.GMAIL_USER || process.env.EMAIL_USER || process.env.MAIL_USER || "").trim();
@@ -1792,7 +1360,7 @@ function wrapAtelierLayout(opts) {
   const safeLead = escapeHtml(opts.lead);
   const safeSupport = escapeHtml(opts.supportEmail);
   const safeFooterNote = escapeHtml(
-    opts.footerNote || "Dispatched from AVOR Contemporary Atelier \xB7 Client Concierge exclusively via email."
+    opts.footerNote || "Dispatched from AVOR Women's Fashion Atelier \xB7 Client Concierge exclusively via email."
   );
   return `<!DOCTYPE html>
 <html lang="en">
@@ -1801,21 +1369,21 @@ function wrapAtelierLayout(opts) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${safeHeading}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f4f4f2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#000000;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f4f2;padding:32px 14px;">
+<body style="margin:0;padding:0;background-color:#F9F7F3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#3A2C26;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;padding:32px 14px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;background-color:#ffffff;border:1px solid #D7C2A8;">
           <!-- Header -->
           <tr>
-            <td style="background-color:#000000;padding:28px 32px;">
+            <td style="background-color:#3A2C26;padding:28px 32px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td align="left" style="color:#ffffff;font-size:24px;font-weight:700;letter-spacing:0.28em;">
-                    AVOR
+                  <td align="left" style="color:#F9F7F3;font-size:24px;font-weight:700;letter-spacing:0.26em;font-family:Georgia,'Times New Roman',serif;">
+                    AVOR <span style="display:block;font-size:9px;letter-spacing:0.3em;font-weight:500;color:#D9A7A7;margin-top:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">WOMEN&rsquo;S FASHION</span>
                   </td>
                   <td align="right" style="vertical-align:middle;">
-                    <span style="display:inline-block;background-color:#104934;color:#ffffff;font-size:10px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;padding:6px 12px;">
+                    <span style="display:inline-block;background-color:#8B6F63;color:#F9F7F3;font-size:10px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;padding:6px 12px;">
                       ${safeEyebrow}
                     </span>
                   </td>
@@ -1827,10 +1395,10 @@ function wrapAtelierLayout(opts) {
           <!-- Hero Intro -->
           <tr>
             <td style="padding:36px 32px 24px 32px;">
-              <h1 style="margin:0 0 12px 0;font-size:26px;line-height:1.25;font-weight:600;color:#000000;letter-spacing:-0.01em;">
+              <h1 style="margin:0 0 12px 0;font-size:26px;line-height:1.25;font-weight:600;color:#3A2C26;letter-spacing:-0.01em;font-family:Georgia,'Times New Roman',serif;">
                 ${safeHeading}
               </h1>
-              <p style="margin:0;font-size:14px;line-height:1.65;color:#333333;">
+              <p style="margin:0;font-size:14px;line-height:1.65;color:#5A4A42;">
                 ${safeLead}
               </p>
             </td>
@@ -1845,14 +1413,14 @@ function wrapAtelierLayout(opts) {
 
           <!-- Concierge Footer -->
           <tr>
-            <td style="background-color:#000000;padding:26px 32px;color:#ffffff;">
-              <p style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#d9d9d9;">
-                Questions regarding sizing, delivery, or your order? Write directly to our atelier concierge:
+            <td style="background-color:#3A2C26;padding:26px 32px;color:#F9F7F3;">
+              <p style="margin:0 0 8px 0;font-size:12px;line-height:1.6;color:#D7C2A8;">
+                Questions regarding stitched sizing, unstitched fabric cuts, delivery, or your order? Write directly to our atelier concierge:
               </p>
               <p style="margin:0 0 14px 0;font-size:13px;font-weight:600;">
-                <a href="mailto:${safeSupport}" style="color:#ffffff;text-decoration:underline;">${safeSupport}</a>
+                <a href="mailto:${safeSupport}" style="color:#F9F7F3;text-decoration:underline;">${safeSupport}</a>
               </p>
-              <p style="margin:0;font-size:11px;line-height:1.5;color:#8c8c8c;">
+              <p style="margin:0;font-size:11px;line-height:1.5;color:#C2ACA0;">
                 ${safeFooterNote}
               </p>
             </td>
@@ -1878,22 +1446,22 @@ function buildCustomerOrderEmail(order, settings) {
     const swatch = sanitizeColorHex(item.colorHex);
     return `
       <tr>
-        <td style="padding:14px 0;border-bottom:1px solid #ececec;">
-          <p style="margin:0 0 5px 0;font-size:13px;font-weight:600;color:#000000;letter-spacing:0.01em;">${escapeHtml(item.title)}</p>
-          <p style="margin:0;font-size:12px;color:#555555;">
+        <td style="padding:14px 0;border-bottom:1px solid #EFEAE2;">
+          <p style="margin:0 0 5px 0;font-size:13px;font-weight:600;color:#3A2C26;letter-spacing:0.01em;">${escapeHtml(item.title)}</p>
+          <p style="margin:0;font-size:12px;color:#6E5A51;">
             <span style="display:inline-block;width:9px;height:9px;border-radius:999px;background-color:${swatch};vertical-align:middle;margin-right:6px;"></span>
-            ${escapeHtml(item.colorName)} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)} &middot; <span style="font-family:monospace;font-size:11px;color:#777777;">${escapeHtml(item.sku)}</span>
+            ${escapeHtml(item.colorName)} &middot; ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)} &middot; <span style="font-family:monospace;font-size:11px;color:#8B6F63;">${escapeHtml(item.sku)}</span>
           </p>
         </td>
-        <td align="right" style="padding:14px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
+        <td align="right" style="padding:14px 0;border-bottom:1px solid #EFEAE2;font-size:13px;font-weight:600;color:#3A2C26;white-space:nowrap;">
           ${escapeHtml(lineTotal)}
         </td>
       </tr>`;
   }).join("");
   const shippingLabel = order.shippingFee === 0 ? "Complimentary" : formatMoney(order.shippingFee, symbol, code);
   const discountHtml = order.discountAmount > 0 ? `<tr>
-          <td style="padding:5px 0;font-size:13px;color:#104934;">Promo (${escapeHtml(order.discountCode || settings.promoCode)})</td>
-          <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#104934;">-${escapeHtml(
+          <td style="padding:5px 0;font-size:13px;color:#8B6F63;">Promo (${escapeHtml(order.discountCode || settings.promoCode)})</td>
+          <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#8B6F63;">-${escapeHtml(
     formatMoney(order.discountAmount, symbol, code)
   )}</td>
         </tr>` : "";
@@ -1903,16 +1471,16 @@ function buildCustomerOrderEmail(order, settings) {
     order.customer.country
   ].filter((v) => Boolean(v && v.trim())).map(escapeHtml).join(", ");
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:20px 22px;margin-bottom:20px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:20px 22px;margin-bottom:20px;">
       <tr>
         <td>
-          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#8B6F63;">
             Order Reference
           </p>
-          <p style="margin:0;font-size:20px;font-weight:700;color:#000000;font-family:monospace;">
+          <p style="margin:0;font-size:20px;font-weight:700;color:#3A2C26;font-family:monospace;">
             #${escapeHtml(order.orderNumber)}
           </p>
-          <p style="margin:6px 0 0 0;font-size:12px;color:#444444;">
+          <p style="margin:6px 0 0 0;font-size:12px;color:#6E5A51;">
             Payment: ${escapeHtml(formatPaymentLabel(order.paymentMethod))} &middot; Estimated Delivery: 2&ndash;4 Working Days
           </p>
         </td>
@@ -1920,17 +1488,17 @@ function buildCustomerOrderEmail(order, settings) {
     </table>
 
     <!-- Atelier Fulfillment Progress -->
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;background-color:#fafafa;padding:14px 16px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;background-color:#FBF9F6;padding:14px 16px;">
       <tr>
-        <td width="33%" style="font-size:11px;font-weight:700;color:#104934;">&#10003; Order Placed</td>
-        <td width="34%" align="center" style="font-size:11px;font-weight:600;color:#000000;">Atelier Inspection</td>
-        <td width="33%" align="right" style="font-size:11px;color:#777777;">Express Dispatch</td>
+        <td width="33%" style="font-size:11px;font-weight:700;color:#8B6F63;">&#10003; Order Placed</td>
+        <td width="34%" align="center" style="font-size:11px;font-weight:600;color:#3A2C26;">Atelier Inspection</td>
+        <td width="33%" align="right" style="font-size:11px;color:#8B6F63;">Express Dispatch</td>
       </tr>
       <tr>
         <td colspan="3" style="padding-top:8px;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#e5e5e5;height:3px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#EAE2D6;height:3px;">
             <tr>
-              <td width="40%" style="background-color:#104934;height:3px;"></td>
+              <td width="40%" style="background-color:#D9A7A7;height:3px;"></td>
               <td width="60%" style="height:3px;"></td>
             </tr>
           </table>
@@ -1938,30 +1506,30 @@ function buildCustomerOrderEmail(order, settings) {
       </tr>
     </table>
 
-    <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#000000;">
-      Garments Selected
+    <p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#3A2C26;">
+      Suits &amp; Ensembles Selected
     </p>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:20px;">
       ${itemsRowsHtml}
     </table>
 
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#fafafa;padding:16px 20px;margin-bottom:24px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;padding:16px 20px;margin-bottom:24px;">
       <tr>
-        <td style="padding:5px 0;font-size:13px;color:#555555;">Subtotal</td>
-        <td align="right" style="padding:5px 0;font-size:13px;color:#000000;">${escapeHtml(
+        <td style="padding:5px 0;font-size:13px;color:#6E5A51;">Subtotal</td>
+        <td align="right" style="padding:5px 0;font-size:13px;color:#3A2C26;">${escapeHtml(
     formatMoney(order.subtotal, symbol, code)
   )}</td>
       </tr>
       ${discountHtml}
       <tr>
-        <td style="padding:5px 0;font-size:13px;color:#555555;">Express Delivery</td>
-        <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#104934;">${escapeHtml(
+        <td style="padding:5px 0;font-size:13px;color:#6E5A51;">Express Delivery</td>
+        <td align="right" style="padding:5px 0;font-size:13px;font-weight:600;color:#8B6F63;">${escapeHtml(
     shippingLabel
   )}</td>
       </tr>
       <tr>
-        <td style="padding:12px 0 0 0;border-top:1px solid #e5e5e5;font-size:15px;font-weight:700;color:#000000;">Total</td>
-        <td align="right" style="padding:12px 0 0 0;border-top:1px solid #e5e5e5;font-size:16px;font-weight:700;color:#000000;">${escapeHtml(
+        <td style="padding:12px 0 0 0;border-top:1px solid #D7C2A8;font-size:15px;font-weight:700;color:#3A2C26;">Total</td>
+        <td align="right" style="padding:12px 0 0 0;border-top:1px solid #D7C2A8;font-size:16px;font-weight:700;color:#3A2C26;">${escapeHtml(
     formatMoney(order.total, symbol, code)
   )}</td>
       </tr>
@@ -1969,18 +1537,18 @@ function buildCustomerOrderEmail(order, settings) {
 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;">
       <tr>
-        <td style="padding:16px 20px;background-color:#f8f8f8;">
-          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+        <td style="padding:16px 20px;background-color:#F9F7F3;">
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#8B6F63;">
             Delivery Destination
           </p>
-          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(
+          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#3A2C26;">${escapeHtml(
     order.customer.fullName
   )}</p>
-          <p style="margin:0 0 3px 0;font-size:13px;color:#444444;">${escapeHtml(
+          <p style="margin:0 0 3px 0;font-size:13px;color:#5A4A42;">${escapeHtml(
     order.customer.address
   )}</p>
-          <p style="margin:0 0 3px 0;font-size:13px;color:#444444;">${locationLine}</p>
-          <p style="margin:6px 0 0 0;font-size:12px;color:#666666;">Order Updates Email: ${escapeHtml(
+          <p style="margin:0 0 3px 0;font-size:13px;color:#5A4A42;">${locationLine}</p>
+          <p style="margin:6px 0 0 0;font-size:12px;color:#8B6F63;">Order Updates Email: ${escapeHtml(
     order.customer.email
   )}</p>
         </td>
@@ -1989,10 +1557,10 @@ function buildCustomerOrderEmail(order, settings) {
 
     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
       <tr>
-        <td style="background-color:#104934;padding:13px 26px;">
+        <td style="background-color:#8B6F63;padding:13px 26px;">
           <a href="mailto:${escapeHtml(supportEmail)}?subject=Order%20%23${encodeURIComponent(
     order.orderNumber
-  )}" style="color:#ffffff;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;display:inline-block;">
+  )}" style="color:#F9F7F3;font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;text-decoration:none;display:inline-block;">
             Reply to AVOR Concierge
           </a>
         </td>
@@ -2002,7 +1570,7 @@ function buildCustomerOrderEmail(order, settings) {
   const html = wrapAtelierLayout({
     eyebrow: "Order Confirmed",
     heading: `Thank you for your order, ${order.customer.fullName}.`,
-    lead: "We sincerely appreciate your patronage. Your selected AVOR garments have been reserved and queued for atelier inspection and express dispatch. Dispatch details will arrive here via email.",
+    lead: "We sincerely appreciate your patronage. Your selected AVOR women's ensembles have been reserved and queued for atelier inspection and express dispatch. Dispatch details will arrive here via email.",
     bodyHtml,
     supportEmail
   });
@@ -2040,52 +1608,52 @@ function buildOwnerOrderEmail(order, settings) {
   const itemRows = order.items.map(
     (item) => `
       <tr>
-        <td style="padding:10px 0;border-bottom:1px solid #ececec;font-size:13px;color:#000000;">
+        <td style="padding:10px 0;border-bottom:1px solid #EFEAE2;font-size:13px;color:#3A2C26;">
           <strong>${escapeHtml(item.title)}</strong><br />
-          <span style="font-size:11px;color:#555555;">SKU: ${escapeHtml(item.sku)} &middot; ${escapeHtml(
+          <span style="font-size:11px;color:#6E5A51;">SKU: ${escapeHtml(item.sku)} &middot; ${escapeHtml(
       item.colorName
-    )} &middot; Size ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}</span>
+    )} &middot; ${escapeHtml(item.size)} &middot; Qty ${escapeHtml(item.quantity)}</span>
         </td>
-        <td align="right" style="padding:10px 0;border-bottom:1px solid #ececec;font-size:13px;font-weight:600;color:#000000;white-space:nowrap;">
+        <td align="right" style="padding:10px 0;border-bottom:1px solid #EFEAE2;font-size:13px;font-weight:600;color:#3A2C26;white-space:nowrap;">
           ${escapeHtml(formatMoney(item.price * item.quantity, symbol, code))}
         </td>
       </tr>`
   ).join("");
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;color:#ffffff;padding:18px 20px;margin-bottom:22px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#3A2C26;color:#F9F7F3;padding:18px 20px;margin-bottom:22px;">
       <tr>
         <td width="33%">
-          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Order Total</p>
-          <p style="margin:0;font-size:18px;font-weight:700;color:#ffffff;">${escapeHtml(
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#D7C2A8;">Order Total</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#F9F7F3;">${escapeHtml(
     formatMoney(order.total, symbol, code)
   )}</p>
         </td>
         <td width="33%">
-          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Gross Profit</p>
-          <p style="margin:0;font-size:18px;font-weight:700;color:#4ade80;">${escapeHtml(
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#D7C2A8;">Gross Profit</p>
+          <p style="margin:0;font-size:18px;font-weight:700;color:#D9A7A7;">${escapeHtml(
     formatMoney(order.grossProfit, symbol, code)
   )}</p>
         </td>
         <td width="34%">
-          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#a3a3a3;">Payment</p>
-          <p style="margin:0;font-size:13px;font-weight:700;color:#ffffff;">${escapeHtml(
+          <p style="margin:0 0 4px 0;font-size:10px;text-transform:uppercase;letter-spacing:0.14em;color:#D7C2A8;">Payment</p>
+          <p style="margin:0;font-size:13px;font-weight:700;color:#F9F7F3;">${escapeHtml(
     formatPaymentLabel(order.paymentMethod)
   )}</p>
         </td>
       </tr>
     </table>
 
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:16px 20px;margin-bottom:22px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:16px 20px;margin-bottom:22px;">
       <tr>
         <td>
-          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#104934;">Customer &amp; Delivery Destination</p>
-          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:#8B6F63;">Customer &amp; Delivery Destination</p>
+          <p style="margin:0 0 3px 0;font-size:13px;font-weight:600;color:#3A2C26;">${escapeHtml(
     order.customer.fullName
   )}</p>
-          <p style="margin:0 0 3px 0;font-size:13px;color:#333333;">Email: <a href="mailto:${escapeHtml(
+          <p style="margin:0 0 3px 0;font-size:13px;color:#5A4A42;">Email: <a href="mailto:${escapeHtml(
     order.customer.email
-  )}" style="color:#104934;font-weight:600;">${escapeHtml(order.customer.email)}</a></p>
-          <p style="margin:0;font-size:13px;color:#444444;">
+  )}" style="color:#8B6F63;font-weight:600;">${escapeHtml(order.customer.email)}</a></p>
+          <p style="margin:0;font-size:13px;color:#5A4A42;">
             ${escapeHtml(order.customer.address)}, ${escapeHtml(order.customer.city)}${order.customer.postalCode ? `, ${escapeHtml(order.customer.postalCode)}` : ""}, ${escapeHtml(order.customer.country)}
           </p>
         </td>
@@ -2098,10 +1666,10 @@ function buildOwnerOrderEmail(order, settings) {
 
     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
       <tr>
-        <td style="background-color:#000000;padding:12px 22px;">
+        <td style="background-color:#3A2C26;padding:12px 22px;">
           <a href="mailto:${escapeHtml(order.customer.email)}?subject=Your%20AVOR%20Order%20%23${encodeURIComponent(
     order.orderNumber
-  )}" style="color:#ffffff;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;">
+  )}" style="color:#F9F7F3;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;">
             Email Customer Directly
           </a>
         </td>
@@ -2111,7 +1679,7 @@ function buildOwnerOrderEmail(order, settings) {
   const html = wrapAtelierLayout({
     eyebrow: "New Store Order",
     heading: `Order #${order.orderNumber} Received`,
-    lead: `A new customer order was just completed on AVOR for ${formatMoney(
+    lead: `A new customer order was just completed on AVOR Women's Fashion for ${formatMoney(
       order.total,
       symbol,
       code
@@ -2143,19 +1711,19 @@ function buildOwnerOrderEmail(order, settings) {
 function buildContactInquiryOwnerEmail(payload, settings) {
   const ownerEmail = resolveStoreOwnerEmail(settings);
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:20px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:18px 20px;margin-bottom:20px;">
       <tr>
         <td>
-          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">Client Details</p>
-          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#000000;">${escapeHtml(payload.name)}</p>
-          <p style="margin:0 0 4px 0;font-size:13px;color:#104934;">${escapeHtml(payload.email)}</p>
-          ${payload.orderNumber ? `<p style="margin:4px 0 0 0;font-size:12px;color:#444444;">Order Reference: #${escapeHtml(
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#8B6F63;">Client Details</p>
+          <p style="margin:0 0 4px 0;font-size:13px;font-weight:600;color:#3A2C26;">${escapeHtml(payload.name)}</p>
+          <p style="margin:0 0 4px 0;font-size:13px;color:#8B6F63;">${escapeHtml(payload.email)}</p>
+          ${payload.orderNumber ? `<p style="margin:4px 0 0 0;font-size:12px;color:#5A4A42;">Order Reference: #${escapeHtml(
     payload.orderNumber
   )}</p>` : ""}
         </td>
       </tr>
     </table>
-    <div style="background-color:#fafafa;padding:18px 20px;font-size:14px;line-height:1.65;color:#111111;white-space:pre-wrap;">${escapeHtml(
+    <div style="background-color:#FBF9F6;padding:18px 20px;font-size:14px;line-height:1.65;color:#3A2C26;white-space:pre-wrap;">${escapeHtml(
     payload.message
   )}</div>
   `;
@@ -2164,7 +1732,7 @@ function buildContactInquiryOwnerEmail(payload, settings) {
     html: wrapAtelierLayout({
       eyebrow: "Client Inquiry",
       heading: `New message from ${payload.name}`,
-      lead: "A client submitted a concierge inquiry from the AVOR storefront. Hit reply to respond directly via email.",
+      lead: "A client submitted a concierge inquiry from the AVOR Women's Fashion storefront. Hit reply to respond directly via email.",
       bodyHtml,
       supportEmail: ownerEmail
     }),
@@ -2176,15 +1744,15 @@ ${payload.message}`
 function buildContactInquiryCustomerEmail(payload, settings) {
   const supportEmail = resolveStoreSupportEmail(settings);
   const bodyHtml = `
-    <div style="background-color:#f6f9f7;padding:18px 20px;margin-bottom:18px;">
-      <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#104934;">
+    <div style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:18px 20px;margin-bottom:18px;">
+      <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#8B6F63;">
         Your Message Summary
       </p>
-      <p style="margin:0;font-size:13px;line-height:1.6;color:#333333;">
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#3A2C26;">
         ${escapeHtml(payload.message)}
       </p>
     </div>
-    <p style="margin:0;font-size:13px;line-height:1.6;color:#444444;">
+    <p style="margin:0;font-size:13px;line-height:1.6;color:#5A4A42;">
       Our client care desk responds to all inquiries within 4 business hours (Monday\u2013Saturday).
     </p>
   `;
@@ -2205,43 +1773,43 @@ function buildNewsletterWelcomeEmail(subscriberEmail, settings) {
   const promoCode = (settings.promoCode || "AVOR10").trim().toUpperCase();
   const discountPct = settings.promoDiscountPercent || 10;
   const bodyHtml = `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;color:#ffffff;padding:22px 24px;margin-bottom:22px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#3A2C26;color:#F9F7F3;padding:22px 24px;margin-bottom:22px;">
       <tr>
         <td align="center">
-          <p style="margin:0 0 6px 0;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#a3a3a3;">
+          <p style="margin:0 0 6px 0;font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#D7C2A8;">
             Private Client Privilege
           </p>
-          <p style="margin:0 0 6px 0;font-size:24px;font-weight:700;letter-spacing:0.16em;color:#ffffff;">
+          <p style="margin:0 0 6px 0;font-size:24px;font-weight:700;letter-spacing:0.16em;color:#F9F7F3;">
             ${escapeHtml(promoCode)}
           </p>
-          <p style="margin:0;font-size:12px;color:#4ade80;">
-            Enjoy ${escapeHtml(discountPct)}% off your first AVOR selection at checkout
+          <p style="margin:0;font-size:12px;color:#D9A7A7;">
+            Enjoy ${escapeHtml(discountPct)}% off your first AVOR stitched or unstitched selection at checkout
           </p>
         </td>
       </tr>
     </table>
-    <p style="margin:0;font-size:13px;line-height:1.65;color:#444444;">
-      Registered email: <strong>${escapeHtml(subscriberEmail)}</strong>. You will receive private previews of seasonal tailoring drops, heavyweight knitwear releases, and limited archival editions.
+    <p style="margin:0;font-size:13px;line-height:1.65;color:#5A4A42;">
+      Registered email: <strong>${escapeHtml(subscriberEmail)}</strong>. You will receive private previews of festive luxury pret drops, embroidered three-piece lawn editions, and seasonal releases.
     </p>
   `;
   return {
-    subject: `Welcome to AVOR Atelier \u2014 ${discountPct}% Privilege Inside`,
+    subject: `Welcome to AVOR Women's Fashion \u2014 ${discountPct}% Privilege Inside`,
     html: wrapAtelierLayout({
       eyebrow: "Private Circle",
       heading: "Thank you for joining AVOR.",
-      lead: "Welcome to our contemporary house. Your email is confirmed for early access to capsule drops and editorial releases.",
+      lead: "Welcome to our women's fashion house. Your email is confirmed for early access to stitched couture and unstitched seasonal releases.",
       bodyHtml,
       supportEmail
     }),
-    text: `Thank you for joining AVOR (${subscriberEmail}). Use code ${promoCode} for ${discountPct}% off at checkout. Support: ${supportEmail}`
+    text: `Thank you for joining AVOR Women's Fashion (${subscriberEmail}). Use code ${promoCode} for ${discountPct}% off at checkout. Support: ${supportEmail}`
   };
 }
 function buildTestEmail(recipient, settings) {
   const bodyHtml = `
-    <div style="background-color:#f6f9f7;padding:18px 20px;font-size:13px;line-height:1.65;color:#222222;">
+    <div style="background-color:#F9F7F3;border:1px solid #D7C2A8;padding:18px 20px;font-size:13px;line-height:1.65;color:#3A2C26;">
       <p style="margin:0 0 8px 0;"><strong>Store Inbox:</strong> ${escapeHtml(recipient)}</p>
       <p style="margin:0 0 8px 0;"><strong>Order Alerts:</strong> ${settings.orderAlertsEnabled ? "Enabled" : "Paused"}</p>
-      <p style="margin:0;">Customer thank-you receipts and owner order notifications are live and styled in the AVOR editorial template.</p>
+      <p style="margin:0;">Customer thank-you receipts and owner order notifications are live and styled in the AVOR Women's Fashion template.</p>
     </div>
   `;
   return {
@@ -3341,7 +2909,7 @@ function createApiApp() {
           }
           nextSlides.push({
             ...slide,
-            image: cleanImg || data.settings.heroSlides[i]?.image || "/src/assets/images/hero_poprix_campaign_1796288216808.jpg"
+            image: cleanImg || data.settings.heroSlides[i]?.image || "/src/assets/images/hero_womens_couture_1797526561879.jpg"
           });
         }
         sanitizedSlides = nextSlides;
@@ -3361,7 +2929,7 @@ function createApiApp() {
           }
           nextCats.push({
             ...cat,
-            image: cleanImg || data.settings.categoryStripItems[i]?.image || "/src/assets/images/product_polo_emerald_1796288216364.jpg"
+            image: cleanImg || data.settings.categoryStripItems[i]?.image || "/src/assets/images/stitched_luxury_pret_1797526561347.jpg"
           });
         }
         sanitizedCategories = nextCats;
@@ -3421,7 +2989,7 @@ function createApiApp() {
         orderNumber: "AVR-1045",
         createdAt: (/* @__PURE__ */ new Date()).toISOString(),
         customer: {
-          fullName: "Aarav Khan",
+          fullName: "Hira Mansoor",
           email: "client@example.com",
           phone: "",
           address: "House 14, Street 6, Sector F-7/2",
@@ -3431,15 +2999,15 @@ function createApiApp() {
         },
         items: [
           {
-            productId: data.products[0]?.id || "prod_polo_01",
-            sku: data.products[0]?.sku || "AVR-PL-104",
-            title: data.products[0]?.title || "HERITAGE PIQU\xC9 KNIT POLO",
-            price: data.products[0]?.price || 5490,
-            costPrice: data.products[0]?.costPrice || 2150,
+            productId: data.products[0]?.id || "prod_st_noor_01",
+            sku: data.products[0]?.sku || "AVR-ST-101",
+            title: data.products[0]?.title || "NOOR IVORY 3-PC RAW SILK PRET",
+            price: data.products[0]?.price || 14990,
+            costPrice: data.products[0]?.costPrice || 6400,
             image: data.products[0]?.image || "",
-            size: "M",
-            colorName: "Forest Emerald",
-            colorHex: "#104934",
+            size: data.products[0]?.sizes?.[0] || "M",
+            colorName: data.products[0]?.colors?.[0]?.name || "Ivory Cream",
+            colorHex: data.products[0]?.colors?.[0]?.hex || "#F9F7F3",
             quantity: 1
           }
         ],
@@ -3482,7 +3050,7 @@ function createApiApp() {
           orderNumber: "AVR-TEST-1045",
           createdAt: (/* @__PURE__ */ new Date()).toISOString(),
           customer: {
-            fullName: "Aarav Khan (Test)",
+            fullName: "Hira Mansoor (Test)",
             email: target,
             phone: "",
             address: "House 14, Street 6, Sector F-7/2",
@@ -3492,24 +3060,24 @@ function createApiApp() {
           },
           items: [
             {
-              productId: firstProd?.id || "prod_polo_01",
-              sku: firstProd?.sku || "AVR-PL-104",
-              title: firstProd?.title || "HERITAGE PIQU\xC9 KNIT POLO",
-              price: firstProd?.price || 5490,
-              costPrice: firstProd?.costPrice || 2150,
+              productId: firstProd?.id || "prod_st_noor_01",
+              sku: firstProd?.sku || "AVR-ST-101",
+              title: firstProd?.title || "NOOR IVORY 3-PC RAW SILK PRET",
+              price: firstProd?.price || 14990,
+              costPrice: firstProd?.costPrice || 6400,
               image: firstProd?.image || "",
-              size: "M",
-              colorName: "Forest Emerald",
-              colorHex: "#104934",
+              size: firstProd?.sizes?.[0] || "M",
+              colorName: firstProd?.colors?.[0]?.name || "Taupe Brown",
+              colorHex: firstProd?.colors?.[0]?.hex || "#8B6F63",
               quantity: 1
             }
           ],
-          subtotal: firstProd?.price || 5490,
+          subtotal: firstProd?.price || 14990,
           shippingFee: 0,
           discountAmount: 0,
-          total: firstProd?.price || 5490,
-          totalCost: firstProd?.costPrice || 2150,
-          grossProfit: (firstProd?.price || 5490) - (firstProd?.costPrice || 2150),
+          total: firstProd?.price || 14990,
+          totalCost: firstProd?.costPrice || 6400,
+          grossProfit: (firstProd?.price || 14990) - (firstProd?.costPrice || 6400),
           paymentMethod: "cod",
           paymentStatus: "pending_cod",
           fulfillmentStatus: "processing"
@@ -3670,15 +3238,15 @@ function createApiApp() {
         });
         return;
       }
-      const safeMainImage = parsedImage || "/src/assets/images/product_polo_emerald_1796288216364.jpg";
+      const safeMainImage = parsedImage || "/src/assets/images/stitched_luxury_pret_1797526561347.jpg";
       const safeGallery = Array.isArray(body.galleryImages) ? body.galleryImages.map((u) => sanitizeImageUrl(u)).filter((u) => Boolean(u)) : void 0;
       const safeColors = sanitizeColors(body.colors) || [
-        { name: "Jet Black", hex: "#000000", stock: 25 },
-        { name: "Forest Emerald", hex: "#104934", stock: 20 }
+        { name: "Ivory Cream", hex: "#F9F7F3", stock: 25 },
+        { name: "Taupe Brown", hex: "#8B6F63", stock: 20 }
       ];
       const safeCare = sanitizeCareInstructions(body.careInstructions) || [
-        "Machine wash cold gentle cycle",
-        "Dry flat away from direct heat"
+        "Dry clean recommended for silk & zari",
+        "Dry flat in shade away from direct sunlight"
       ];
       const safeSizeChart = sanitizeSizeChart(body.sizeChart);
       const newProduct = {
@@ -3686,18 +3254,18 @@ function createApiApp() {
         slug: `${slug}-${id.slice(-4)}`,
         sku: body.sku?.trim() || `AVR-${Math.floor(1e3 + Math.random() * 9e3)}`,
         title: body.title.trim(),
-        subtitle: body.subtitle?.trim() || `CONTEMPORARY FIT | ${body.gender || "MEN"}`,
-        category: body.category || "New Arrivals",
-        subCategory: body.subCategory || "Outerwear",
-        gender: body.gender || "MEN",
-        collection: body.collection?.trim() || "AVOR Studio",
+        subtitle: body.subtitle?.trim() || `WOMEN'S EDITION | WOMEN`,
+        category: body.category || "Stitched",
+        subCategory: body.subCategory || "3-Piece Stitched",
+        gender: "WOMEN",
+        collection: body.collection?.trim() || "AVOR Women's Studio",
         price,
         compareAtPrice: body.compareAtPrice && Number(body.compareAtPrice) > price ? Number(body.compareAtPrice) : void 0,
         costPrice: Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : 0,
-        description: body.description?.trim() || "Crafted with precision tailoring and breathable heavyweight fabric for effortless daily wear.",
-        fabric: body.fabric?.trim() || "100% Combed Cotton",
+        description: body.description?.trim() || "Crafted in fine natural silk, Swiss lawn, and breathable chiffon for women's contemporary couture.",
+        fabric: body.fabric?.trim() || "100% Pure Raw Silk",
         fit: body.fit?.trim() || "Tailored Contemporary Fit",
-        modelInfo: body.modelInfo?.trim() || "Model is 183cm wearing size M",
+        modelInfo: body.modelInfo?.trim() || `Model is 5'7" wearing size S`,
         careInstructions: safeCare,
         sizes,
         colors: safeColors,
@@ -3847,25 +3415,25 @@ function createApiApp() {
         catalogFeed: [
           {
             supplierSku: `SUP-${Math.floor(100 + Math.random() * 899)}`,
-            title: `${name.trim()} Signature Relaxed Overshirt`,
-            category: "New Arrivals",
-            subCategory: "Outerwear",
-            gender: "MEN",
+            title: `${name.trim()} Signature 3-Pc Embroidered Pret`,
+            category: "Stitched",
+            subCategory: "3-Piece Stitched",
+            gender: "WOMEN",
             collection: "Supplier Capsule",
-            supplierCost: 2600,
+            supplierCost: 3400,
             suggestedRetail: applyMarkupRule(
-              2600,
+              3400,
               Number(markupPercent) || 130,
               data.settings.currencyCode
             ),
-            fabric: "100% Heavyweight Twill Cotton",
-            fit: "Relaxed Contemporary Fit",
-            sizes: ["S", "M", "L", "XL"],
+            fabric: "100% Breathable Silk Lawn",
+            fit: "Tailored Stitched Suit",
+            sizes: ["XS", "S", "M", "L"],
             colors: [
-              { name: "Jet Black", hex: "#000000", stock: 30 },
-              { name: "Forest Emerald", hex: "#104934", stock: 22 }
+              { name: "Ivory Cream", hex: "#F9F7F3", stock: 30 },
+              { name: "Blush Pink", hex: "#D9A7A7", stock: 22 }
             ],
-            image: "/src/assets/images/hero_poprix_campaign_1796288216808.jpg",
+            image: "/src/assets/images/stitched_luxury_pret_1797526561347.jpg",
             stockAvailable: 52
           }
         ]
@@ -3912,28 +3480,30 @@ function createApiApp() {
         slug: `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString().slice(-4)}`,
         sku: `AVR-${item.supplierSku}`,
         title: item.title,
-        subtitle: `${item.fit.toUpperCase()} | ${item.gender || "UNISEX"}`,
+        subtitle: `${item.fit.toUpperCase()} | WOMEN`,
         category: item.category,
-        subCategory: item.subCategory || "Outerwear",
-        gender: item.gender || "UNISEX",
+        subCategory: item.subCategory || "3-Piece Stitched",
+        gender: "WOMEN",
         collection: item.collection,
         price: retailPrice,
         compareAtPrice: Math.round(retailPrice * 1.2),
         costPrice: item.supplierCost,
-        description: `Curated high-street piece fulfilled directly via ${provider.name} (${provider.shippingDays}). Engineered with ${item.fabric.toLowerCase()} in a ${item.fit.toLowerCase()}.`,
+        description: `Curated women's ensemble fulfilled directly via ${provider.name} (${provider.shippingDays}). Crafted in ${item.fabric.toLowerCase()} with ${item.fit.toLowerCase()}.`,
         fabric: item.fabric,
         fit: item.fit,
-        modelInfo: "Standard studio silhouette \xB7 True to size",
-        careInstructions: ["Machine wash cold with similar colors", "Do not bleach \xB7 Dry flat"],
+        modelInfo: "AVOR Women's Boutique Silhouette",
+        careInstructions: ["Dry clean or cold hand wash with mild detergent", "Dry in shade"],
         sizes: item.sizes,
         colors: item.colors,
         stockBySize,
-        sizeChartNote: "Standard studio measurements in inches",
-        sizeChart: item.sizes.map((s) => ({
-          size: s,
-          chest: s === "XS" ? '38"' : s === "S" ? '40"' : s === "M" ? '42"' : s === "L" ? '44"' : '46"',
-          length: s === "XS" ? '26.5"' : s === "S" ? '27.5"' : s === "M" ? '28.5"' : s === "L" ? '29.5"' : '30.5"'
-        })),
+        sizeChartNote: "AVOR Women's sizing & fabric specifications",
+        sizeChart: item.sizes.map(
+          (s) => s.toUpperCase().includes("UNSTITCHED") ? { size: s, shirtCut: "3.0m Shirt", trouserCut: "2.5m Trouser", dupattaCut: "2.5m Dupatta" } : {
+            size: s,
+            chest: s === "XS" ? '36"' : s === "S" ? '38"' : s === "M" ? '40"' : s === "L" ? '43"' : '46"',
+            length: s === "XS" ? '40.0"' : s === "S" ? '41.0"' : s === "M" ? '42.0"' : s === "L" ? '43.0"' : '44.0"'
+          }
+        ),
         image: item.image,
         badgeText: "New Import",
         featured: true,
@@ -3966,22 +3536,22 @@ function createApiApp() {
         return;
       }
       const skuBase = (body.supplierSku || `${provider.id.replace("ds_", "").toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`).trim().toUpperCase();
-      const cleanImage = sanitizeImageUrl(body.image) || "/src/assets/images/hero_poprix_campaign_1796288216808.jpg";
+      const cleanImage = sanitizeImageUrl(body.image) || "/src/assets/images/stitched_luxury_pret_1797526561347.jpg";
       const feedItem = {
         supplierSku: skuBase,
         title,
-        category: body.category || "New Arrivals",
-        subCategory: body.subCategory || "Outerwear",
-        gender: body.gender || "UNISEX",
+        category: body.category || "Stitched",
+        subCategory: body.subCategory || "3-Piece Stitched",
+        gender: "WOMEN",
         collection: provider.name.split(" ")[0] + " Sync",
         supplierCost,
         suggestedRetail: applyMarkupRule(supplierCost, provider.markupPercent, data.settings.currencyCode),
-        fabric: (body.fabric || "100% Combed Heavyweight Cotton").trim(),
-        fit: (body.fit || "Relaxed Contemporary Fit").trim(),
-        sizes: ["S", "M", "L", "XL"],
+        fabric: (body.fabric || "100% Pure Raw Silk").trim(),
+        fit: (body.fit || "Tailored Contemporary Fit").trim(),
+        sizes: ["XS", "S", "M", "L"],
         colors: [
-          { name: "Jet Black", hex: "#000000", stock: 30 },
-          { name: "Forest Emerald", hex: "#104934", stock: 25 }
+          { name: "Ivory Cream", hex: "#F9F7F3", stock: 30 },
+          { name: "Taupe Brown", hex: "#8B6F63", stock: 25 }
         ],
         image: cleanImage,
         stockAvailable: 55

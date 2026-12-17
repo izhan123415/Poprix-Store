@@ -12,6 +12,11 @@ import {
   updateOrderInFirestore,
 } from './lib/firebase';
 import { mergeOrdersList } from './utils/orderMerge';
+import {
+  applyDocumentSeo,
+  buildHomeSeoMetadata,
+  buildProductSeoMetadata,
+} from './utils/seo';
 import { BrandFooter } from './components/BrandFooter';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutPage } from './components/CheckoutPage';
@@ -49,20 +54,30 @@ const FALLBACK_SETTINGS: StoreSettings = {
   storeName: 'AVOR',
   announcementEnabled: true,
   announcementText:
-    'All-Pakistan Express & COD (150+ Cities) · Complimentary Shipping Above Rs. 10,000 · Code AVOR10',
+    'Stitched Pret & Unstitched Suits · Nationwide COD · Code AVOR10',
   currencyCode: 'PKR',
   currencySymbol: 'Rs. ',
   freeShippingThreshold: 10000,
   standardShippingRate: 350,
   codEnabled: true,
+  bankAccount: {
+    enabled: false,
+    bankName: '',
+    accountTitle: '',
+    accountNumber: '',
+    iban: '',
+    instructions:
+      'Transfer total via IBFT / Raast and enter your transaction reference ID or reply to your order confirmation email.',
+  },
+  settingsUpdatedAt: '',
   promoCode: 'AVOR10',
   promoDiscountPercent: 10,
-  heroEyebrow: 'Autumn / Winter 2026',
-  heroTitle: 'Artisanal Tailoring',
+  heroEyebrow: "Women's Couture · Stitched & Unstitched '26",
+  heroTitle: 'Silk, Chiffon & Artisanal Lawn',
   heroSubtitle:
-    'Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.',
-  heroCtaLabel: 'SHOP NOW',
-  accentColor: '#104934',
+    'Pakistani designer prêt-à-porter, hand-embellished formals, and unstitched 3-piece suites tailored for timeless grace.',
+  heroCtaLabel: 'EXPLORE COLLECTION',
+  accentColor: '#8B6F63',
   ownerEmail: '',
   supportEmail: 'avorclo252@gmail.com',
   orderAlertsEnabled: true,
@@ -70,73 +85,76 @@ const FALLBACK_SETTINGS: StoreSettings = {
   heroSlides: [
     {
       id: 'slide_1',
-      title: 'Artisanal Tailoring',
-      subtitle: 'Contemporary silhouettes crafted in combed cotton, merino wool, and raw indigo denim.',
-      ctaLabel: 'SHOP NOW',
-      image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+      title: 'Silk, Chiffon & Artisanal Lawn',
+      subtitle:
+        'Pakistani designer prêt-à-porter, hand-embellished formals, and unstitched 3-piece suites tailored for timeless grace.',
+      ctaLabel: 'EXPLORE COLLECTION',
+      image: '/src/assets/images/hero_womens_couture_1797526561879.jpg',
       targetFilter: 'All',
     },
   ],
   categoryStripItems: [
     {
-      label: "Men's Collection",
-      subCategory: 'Polos',
-      targetCategory: 'Men',
-      image: '/src/assets/images/product_polo_emerald_1796288216364.jpg',
+      label: 'Stitched Suits',
+      subCategory: '3-Piece Stitched',
+      targetCategory: 'Stitched',
+      image: '/src/assets/images/stitched_luxury_pret_1797526561347.jpg',
     },
     {
-      label: "Women's Collection",
-      subCategory: 'Sweaters',
-      targetCategory: 'Women',
-      image: '/src/assets/images/product_knit_sweater_1796288219661.jpg',
+      label: 'Unstitched 3-Pc',
+      subCategory: '3-Piece Unstitched',
+      targetCategory: 'Unstitched',
+      image: '/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg',
     },
     {
-      label: 'New Arrivals',
-      subCategory: 'Shirts',
-      targetCategory: 'New Arrivals',
-      image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+      label: 'Luxury Pret',
+      subCategory: 'Luxury Pret',
+      targetCategory: 'Luxury Pret',
+      image: '/src/assets/images/stitched_blush_formal_1797526563596.jpg',
     },
     {
-      label: 'Casual Wear',
-      subCategory: 'Sweatshirts & Hoodies',
-      image: '/src/assets/images/product_oversized_hoodie_1796288217124.jpg',
+      label: 'Festive Formals',
+      subCategory: 'Festive Formals',
+      targetCategory: 'Formals',
+      image: '/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg',
     },
     {
-      label: 'Winter Collection',
-      subCategory: 'Outerwear',
-      image: '/src/assets/images/product_jacket_obsidian_1796288217206.jpg',
+      label: 'Co-Ords & Kurtis',
+      subCategory: 'Co-Ords & Kurtis',
+      targetCategory: 'Stitched',
+      image: '/src/assets/images/stitched_taupe_coord_1797526562394.jpg',
     },
     {
-      label: 'Accessories',
-      subCategory: 'Accessories',
+      label: 'Dupattas & Shawls',
+      subCategory: 'Dupattas & Shawls',
       targetCategory: 'Accessories',
-      image: '/src/assets/images/footwear_chelsea_boots_1796292611596.jpg',
+      image: '/src/assets/images/hero_womens_couture_1797526561879.jpg',
     },
   ],
   sectionImages: {
-    focusBanner: '/src/assets/images/product_jacket_obsidian_1796288217206.jpg',
-    denimBanner: '/src/assets/images/product_denim_cargo_1796288218944.jpg',
-    moodBasics: '/src/assets/images/product_oversized_hoodie_1796288217124.jpg',
-    moodKnits: '/src/assets/images/product_knit_sweater_1796288219661.jpg',
-    footwearBanner: '/src/assets/images/footwear_chelsea_boots_1796292611596.jpg',
-    promoBannerBg: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
-    womenSplit: '/src/assets/images/denim_balloon_vintage_1796292611470.jpg',
-    juniorsSplit: '/src/assets/images/product_polo_emerald_1796288216364.jpg',
+    focusBanner: '/src/assets/images/stitched_blush_formal_1797526563596.jpg',
+    denimBanner: '/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg',
+    moodBasics: '/src/assets/images/stitched_taupe_coord_1797526562394.jpg',
+    moodKnits: '/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg',
+    footwearBanner: '/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg',
+    promoBannerBg: '/src/assets/images/hero_womens_couture_1797526561879.jpg',
+    womenSplit: '/src/assets/images/stitched_luxury_pret_1797526561347.jpg',
+    juniorsSplit: '/src/assets/images/stitched_taupe_coord_1797526562394.jpg',
   },
   promoBanner: {
     enabled: true,
-    headline: 'NEW STYLES AT SPECIAL PRICES',
-    subheadline: 'FLAT 50% & 30% OFF',
-    badgeText: 'LIMITED SEASONAL MARKDOWN',
+    headline: 'SEASONAL STITCHED & UNSTITCHED EDIT',
+    subheadline: 'FLAT 30% & 20% OFF',
+    badgeText: 'LIMITED FESTIVE ARCHIVE',
   },
   sectionTitles: {
-    categoriesInFocus: 'Categories in Focus',
-    denimDrop: 'New Denim Drop',
-    denimSubtitle: 'New fits and fresh washes to switch up your rotation.',
-    shopTheMood: 'Shop The Mood',
-    footwear: 'Footwear',
-    mustHaves: 'Must-Haves',
-    community: 'COMMUNITY',
+    categoriesInFocus: 'Signature Collections',
+    denimDrop: 'Unstitched Edit',
+    denimSubtitle: '3-Piece Embroidered Lawn, Swiss Voile & Zari Organza Suites.',
+    shopTheMood: 'Craft & Drape',
+    footwear: 'Dupattas & Shawls',
+    mustHaves: 'Best Sellers',
+    community: 'ATELIER DIARIES',
   },
   sectionVisibility: {
     categoryStrip: true,
@@ -157,6 +175,15 @@ function isOwnerUrl(): boolean {
     window.location.pathname.toLowerCase().startsWith('/owner') ||
     window.location.hash.toLowerCase() === '#owner'
   );
+}
+
+function pickNewerSettings(incoming: StoreSettings, current: StoreSettings): StoreSettings {
+  const inTs = Date.parse(incoming.settingsUpdatedAt || '');
+  const curTs = Date.parse(current.settingsUpdatedAt || '');
+  if (Number.isFinite(curTs) && (!Number.isFinite(inTs) || curTs > inTs)) {
+    return current;
+  }
+  return incoming;
 }
 
 export default function App() {
@@ -180,6 +207,7 @@ export default function App() {
   const [introDone, setIntroDone] = useState<boolean>(() => isOwnerUrl() || prefersReducedMotion());
   const introOverlayRef = useRef<HTMLDivElement | null>(null);
   const introLogoRef = useRef<HTMLDivElement | null>(null);
+  const settingsMutationSeqRef = useRef(0);
 
   const [activeCategory, setActiveCategory] = useState<StoreCategoryFilter>('All');
   const [activeSubCategory, setActiveSubCategory] = useState<ProductSubCategory | 'All'>('All');
@@ -276,12 +304,17 @@ export default function App() {
   }, []);
 
   const fetchPublicStore = useCallback(async () => {
+    const seqAtStart = settingsMutationSeqRef.current;
     try {
       const res = await fetch('/api/store', { cache: 'no-store' });
       if (!res.ok) throw new Error('Failed to load AVOR store');
       const payload = (await res.json()) as StoreDataPayload;
       setStoreData((prev) => ({
         ...payload,
+        settings:
+          seqAtStart !== settingsMutationSeqRef.current
+            ? prev.settings
+            : pickNewerSettings(payload.settings, prev.settings),
         dropshippers: prev.dropshippers,
         orders: prev.orders,
         newsletterSubscribers: prev.newsletterSubscribers,
@@ -294,6 +327,7 @@ export default function App() {
   }, []);
 
   const fetchOwnerStore = useCallback(async (token: string) => {
+    const seqAtStart = settingsMutationSeqRef.current;
     try {
       const res = await fetch('/api/owner/store', {
         cache: 'no-store',
@@ -309,7 +343,13 @@ export default function App() {
       if (!res.ok) throw new Error('Failed to load AVOR Owner Studio');
       const payload = (await res.json()) as StoreDataPayload;
       setOwnerAuthError('');
-      setStoreData(payload);
+      setStoreData((prev) => ({
+        ...payload,
+        settings:
+          seqAtStart !== settingsMutationSeqRef.current
+            ? prev.settings
+            : pickNewerSettings(payload.settings, prev.settings),
+      }));
     } catch (err) {
       console.error('Owner bootstrap error:', err);
       setOwnerToken(null);
@@ -425,6 +465,39 @@ export default function App() {
   const selectedProduct =
     storeData.products.find((p) => p.id === selectedProductId) || storeData.products[0] || null;
 
+  useEffect(() => {
+    if (loading || typeof window === 'undefined') return;
+    const origin = window.location.origin;
+    if (view === 'product' && selectedProduct) {
+      applyDocumentSeo(buildProductSeoMetadata(selectedProduct, storeData.settings, origin));
+      return;
+    }
+    const filterLabel =
+      view === 'checkout'
+        ? 'Checkout'
+        : view === 'owner'
+        ? 'Owner Studio'
+        : searchQuery.trim()
+        ? `Search: ${searchQuery.trim()}`
+        : activeSubCategory !== 'All'
+        ? activeSubCategory
+        : activeCategory !== 'All'
+        ? activeCategory
+        : undefined;
+    applyDocumentSeo(
+      buildHomeSeoMetadata(storeData.settings, storeData.products, origin, filterLabel)
+    );
+  }, [
+    loading,
+    view,
+    selectedProduct,
+    activeCategory,
+    activeSubCategory,
+    searchQuery,
+    storeData.settings,
+    storeData.products,
+  ]);
+
   const wishlistProducts = storeData.products.filter((p) => p.active && wishlistIds.includes(p.id));
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -529,6 +602,7 @@ export default function App() {
     items: CartItem[];
     promoCode?: string;
     paymentMethod: PaymentMethod;
+    paymentReference?: string;
   }): Promise<Order> => {
     const res = await fetch('/api/orders', {
       method: 'POST',
@@ -694,25 +768,30 @@ export default function App() {
 
   const handleUpdateOrderStatus = async (
     orderId: string,
-    fulfillmentStatus: FulfillmentStatus
+    fulfillmentStatus: FulfillmentStatus,
+    paymentStatus?: Order['paymentStatus']
   ) => {
     const isCloudOrder = cloudOrders.some((o) => o.id === orderId);
+    const patchBody: { fulfillmentStatus: FulfillmentStatus; paymentStatus?: Order['paymentStatus'] } = {
+      fulfillmentStatus,
+      ...(paymentStatus ? { paymentStatus } : {}),
+    };
     const res = await ownerFetch(`/api/orders/${orderId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fulfillmentStatus }),
+      body: JSON.stringify(patchBody),
     });
     if (!res.ok && !(res.status === 404 && isCloudOrder)) {
       throw new Error(await readErrorMessage(res, 'Failed to update order status.'));
     }
     if (cloudSyncEmail) {
       try {
-        await updateOrderInFirestore(orderId, { fulfillmentStatus });
+        await updateOrderInFirestore(orderId, patchBody);
       } catch {
         // Non-blocking fallback if order only exists in server store
       }
       setCloudOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, fulfillmentStatus } : o))
+        prev.map((o) => (o.id === orderId ? { ...o, ...patchBody } : o))
       );
     }
     if (ownerToken) await fetchOwnerStore(ownerToken);
@@ -781,6 +860,7 @@ export default function App() {
   );
 
   const handleUpdateSettings = async (patch: Partial<StoreSettings>) => {
+    settingsMutationSeqRef.current += 1;
     const res = await ownerFetch('/api/settings', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -791,52 +871,44 @@ export default function App() {
     }
     const savedSettings = (await res.json()) as StoreSettings;
     if (savedSettings?.storeName) {
-      setStoreData((prev) => ({ ...prev, settings: savedSettings }));
+      settingsMutationSeqRef.current += 1;
+      setStoreData((prev) => ({
+        ...prev,
+        settings: pickNewerSettings(savedSettings, prev.settings),
+      }));
     }
     if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6">
+      <div className="min-h-screen bg-[#F9F7F3] flex flex-col items-center justify-center p-6">
         <img
-          src="/assets/aistudio/Avore_f9baab46.png"
-          alt="AVOR"
-          className="h-5 sm:h-6 w-auto object-contain mb-4 opacity-90"
+          src="/assets/aistudio/Avor_56463e8d.png"
+          alt="AVOR Women's Fashion"
+          className="h-12 sm:h-14 w-auto object-contain mb-4 mix-blend-multiply opacity-95"
         />
-        <p className="text-xs text-black/60 tracking-widest">LOADING ATELIER...</p>
+        <p className="text-xs text-[#3A2C26]/65 tracking-[0.22em] uppercase">LOADING ATELIER...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white text-black">
-      {/* Global pixel-accurate alpha knockout filter turning pure white logo paper 100% transparent */}
-      <svg aria-hidden="true" className="absolute w-0 h-0 overflow-hidden pointer-events-none">
-        <defs>
-          <filter id="avor-alpha-knockout" colorInterpolationFilters="sRGB">
-            <feColorMatrix
-              type="matrix"
-              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -0.85 -0.85 -0.85 2.35 0"
-            />
-          </filter>
-        </defs>
-      </svg>
+    <div className="min-h-screen bg-[#F9F7F3] text-[#3A2C26]">
       {/* Non-blocking luxury GSAP opening reveal */}
       {!introDone && (
         <div
           ref={introOverlayRef}
           aria-hidden="true"
-          className="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center pointer-events-auto"
+          className="fixed inset-0 z-50 bg-[#F9F7F3] flex flex-col items-center justify-center pointer-events-auto"
         >
-          <div ref={introLogoRef} className="flex flex-col items-center gap-3">
+          <div ref={introLogoRef} className="flex flex-col items-center gap-3.5">
             <img
-              src="/assets/aistudio/Avore_f9baab46.png"
+              src="/assets/aistudio/Avor_56463e8d.png"
               alt=""
-              style={{ filter: 'url(#avor-alpha-knockout)' }}
-              className="h-6 sm:h-7 w-auto object-contain"
+              className="h-12 sm:h-14 w-auto object-contain mix-blend-multiply"
             />
-            <span className="block w-10 h-[2px] bg-[#104934]" />
+            <span className="block w-12 h-[2px] bg-[#8B6F63]" />
           </div>
         </div>
       )}

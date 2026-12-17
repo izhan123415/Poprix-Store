@@ -76,7 +76,8 @@ service cloud.firestore {
           'id', 'orderNumber', 'createdAt', 'createdAtTs', 'updatedAtTs',
           'customer', 'items', 'subtotal', 'shippingFee', 'discountCode',
           'discountAmount', 'total', 'totalCost', 'grossProfit',
-          'paymentMethod', 'paymentStatus', 'fulfillmentStatus', 'emailDelivery'
+          'paymentMethod', 'paymentStatus', 'paymentReference',
+          'fulfillmentStatus', 'emailDelivery'
         ]) &&
         isValidId(data.id) &&
         data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 32 &&
@@ -92,8 +93,9 @@ service cloud.firestore {
         data.total is number && data.total >= 0 &&
         data.totalCost is number && data.totalCost >= 0 &&
         data.grossProfit is number &&
-        data.paymentMethod in ['cod', 'card', 'wallet'] &&
-        data.paymentStatus in ['paid', 'pending_cod'] &&
+        data.paymentMethod in ['cod', 'bank_transfer', 'card', 'wallet'] &&
+        data.paymentStatus in ['paid', 'pending_cod', 'pending_transfer'] &&
+        (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 80)) &&
         data.fulfillmentStatus in ['pending', 'processing', 'sent_to_dropshipper', 'in_transit', 'delivered'] &&
         (!('emailDelivery' in data) || isValidEmailDelivery(data.emailDelivery));
     }
@@ -120,9 +122,9 @@ service cloud.firestore {
         data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64 &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
         data.subtitle is string && data.subtitle.size() <= 160 &&
-        data.category in ['New Arrivals', 'Men', 'Women', 'Juniors', 'Accessories'] &&
+        data.category in ['New Arrivals', 'Stitched', 'Unstitched', 'Luxury Pret', 'Formals', 'Accessories'] &&
         (!('subCategory' in data) || (data.subCategory is string && data.subCategory.size() <= 64)) &&
-        (!('gender' in data) || data.gender in ['MEN', 'WOMEN', 'JUNIORS', 'UNISEX']) &&
+        (!('gender' in data) || data.gender in ['WOMEN']) &&
         data.collection is string && data.collection.size() <= 80 &&
         data.price is number && data.price > 0 &&
         (!('compareAtPrice' in data) || (data.compareAtPrice is number && data.compareAtPrice >= 0)) &&
@@ -163,9 +165,9 @@ service cloud.firestore {
         data.keys().hasOnly([
           'storeName', 'announcementEnabled', 'announcementText', 'currencyCode',
           'currencySymbol', 'freeShippingThreshold', 'standardShippingRate',
-          'codEnabled', 'promoCode', 'promoDiscountPercent', 'heroEyebrow',
+          'codEnabled', 'bankAccount', 'promoCode', 'promoDiscountPercent', 'heroEyebrow',
           'heroTitle', 'heroSubtitle', 'heroCtaLabel', 'accentColor', 'supportEmail',
-          'orderAlertsEnabled', 'newsletterWelcomeEnabled', 'heroSlides',
+          'orderAlertsEnabled', 'newsletterWelcomeEnabled', 'settingsUpdatedAt', 'heroSlides',
           'categoryStripItems', 'sectionImages', 'promoBanner', 'sectionTitles',
           'sectionVisibility', 'updatedAtTs'
         ]) &&
@@ -177,16 +179,18 @@ service cloud.firestore {
         data.freeShippingThreshold is number && data.freeShippingThreshold >= 0 &&
         data.standardShippingRate is number && data.standardShippingRate >= 0 &&
         data.codEnabled is bool &&
+        (!('bankAccount' in data) || data.bankAccount is map) &&
         data.promoCode is string && data.promoCode.size() <= 32 &&
         data.promoDiscountPercent is number && data.promoDiscountPercent >= 0 && data.promoDiscountPercent <= 90 &&
         (!('heroEyebrow' in data) || (data.heroEyebrow is string && data.heroEyebrow.size() <= 120)) &&
         (!('heroTitle' in data) || (data.heroTitle is string && data.heroTitle.size() <= 120)) &&
         (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 300)) &&
         (!('heroCtaLabel' in data) || (data.heroCtaLabel is string && data.heroCtaLabel.size() <= 48)) &&
-        data.accentColor in ['#000000', '#104934'] &&
+        data.accentColor in ['#8B6F63', '#3A2C26', '#D9A7A7', '#D7C2A8'] &&
         isValidEmail(data.supportEmail) &&
         (!('orderAlertsEnabled' in data) || data.orderAlertsEnabled is bool) &&
         (!('newsletterWelcomeEnabled' in data) || data.newsletterWelcomeEnabled is bool) &&
+        (!('settingsUpdatedAt' in data) || (data.settingsUpdatedAt is string && data.settingsUpdatedAt.size() <= 64)) &&
         data.heroSlides is list && data.heroSlides.size() <= 12 &&
         data.categoryStripItems is list && data.categoryStripItems.size() <= 12 &&
         data.sectionImages is map &&

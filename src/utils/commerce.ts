@@ -193,6 +193,15 @@ export function validateCheckoutForm(customer: CustomerInfo): CheckoutValidation
   return errors;
 }
 
+export function isBankTransferConfigured(settings?: Partial<StoreSettings>): boolean {
+  const bank = settings?.bankAccount;
+  if (!bank || !bank.enabled) return false;
+  return Boolean(
+    (bank.accountNumber && bank.accountNumber.trim().length >= 4) ||
+      (bank.iban && bank.iban.trim().length >= 8)
+  );
+}
+
 export function formatMoney(
   amount: number,
   symbol = 'Rs. ',
@@ -235,12 +244,14 @@ export function filterCatalogProducts<
   T extends {
     active: boolean;
     title: string;
+    subtitle?: string;
     collection: string;
     sku: string;
     fabric: string;
     category: string;
     subCategory?: string;
     gender?: string;
+    sizes?: string[];
     price: number;
     compareAtPrice?: number;
   }
@@ -257,16 +268,48 @@ export function filterCatalogProducts<
       result = result.filter(
         (p) =>
           p.category.toLowerCase() !== 'accessories' &&
-          !['accessories', 'footwear'].includes((p.subCategory || '').toLowerCase())
+          (p.subCategory || '').toLowerCase() !== 'dupattas & shawls'
       );
+    } else if (targetCat === 'stitched') {
+      result = result.filter((p) => {
+        const cat = p.category.toLowerCase();
+        const sub = (p.subCategory || '').toLowerCase();
+        const isExplicitUnstitched =
+          cat === 'unstitched' ||
+          sub.includes('unstitched') ||
+          sub === 'lawn & cotton';
+        if (isExplicitUnstitched) return false;
+        return (
+          cat === 'stitched' ||
+          cat === 'luxury pret' ||
+          cat === 'formals' ||
+          sub.includes('stitched') ||
+          ['luxury pret', 'festive formals', 'co-ords & kurtis', 'velvet'].includes(sub)
+        );
+      });
+    } else if (targetCat === 'unstitched') {
+      result = result.filter((p) => {
+        const cat = p.category.toLowerCase();
+        const sub = (p.subCategory || '').toLowerCase();
+        const hasUnstitchedSize = Array.isArray(p.sizes)
+          ? p.sizes.some((s) => s.toUpperCase().includes('UNSTITCHED'))
+          : false;
+        return (
+          cat === 'unstitched' ||
+          sub.includes('unstitched') ||
+          sub === 'lawn & cotton' ||
+          hasUnstitchedSize
+        );
+      });
     } else {
-      result = result.filter(
-        (p) =>
-          p.category.toLowerCase() === targetCat ||
-          (p.gender && p.gender.toLowerCase() === targetCat) ||
-          (targetCat === 'men' && p.gender === 'UNISEX') ||
-          (targetCat === 'women' && p.gender === 'UNISEX')
-      );
+      result = result.filter((p) => {
+        const cat = p.category.toLowerCase();
+        const sub = (p.subCategory || '').toLowerCase();
+        if (cat === targetCat || sub === targetCat) return true;
+        if (targetCat === 'formals' && sub === 'festive formals') return true;
+        if (targetCat === 'accessories' && sub === 'dupattas & shawls') return true;
+        return false;
+      });
     }
   }
 
@@ -277,7 +320,7 @@ export function filterCatalogProducts<
 
   if (filters.gender && filters.gender !== 'All') {
     const g = filters.gender.toUpperCase();
-    result = result.filter((p) => p.gender === g || p.gender === 'UNISEX');
+    result = result.filter((p) => !p.gender || p.gender === g);
   }
 
   const q = (filters.query || '').trim().toLowerCase();
@@ -285,9 +328,11 @@ export function filterCatalogProducts<
     result = result.filter(
       (p) =>
         p.title.toLowerCase().includes(q) ||
+        (p.subtitle || '').toLowerCase().includes(q) ||
         p.collection.toLowerCase().includes(q) ||
         p.sku.toLowerCase().includes(q) ||
         p.fabric.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
         (p.subCategory || '').toLowerCase().includes(q)
     );
   }

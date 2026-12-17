@@ -25,11 +25,11 @@ const mockSettings: StoreSettings = {
   codEnabled: true,
   promoCode: 'AVOR10',
   promoDiscountPercent: 10,
-  heroEyebrow: 'Autumn / Winter',
-  heroTitle: 'Artisanal Collection',
-  heroSubtitle: 'Precision essentials crafted for movement.',
+  heroEyebrow: 'Festive & Pret Edit 2026',
+  heroTitle: 'Refined Pakistani Couture',
+  heroSubtitle: 'Stitched luxury pret and embroidered unstitched three-piece ensembles.',
   heroCtaLabel: 'Explore Collection',
-  accentColor: '#111111',
+  accentColor: '#8B6F63',
   ownerEmail: 'avorclo252@gmail.com',
   supportEmail: 'avorclo252@gmail.com',
   orderAlertsEnabled: true,
@@ -48,17 +48,17 @@ const mockSettings: StoreSettings = {
   },
   promoBanner: {
     enabled: true,
-    headline: 'NEW STYLES AT SPECIAL PRICES',
-    subheadline: 'FLAT 50% & 30% OFF',
+    headline: 'FESTIVE SEASONAL PRIVILEGES',
+    subheadline: 'FLAT 30% & 20% OFF',
     badgeText: 'LIMITED OFFER',
   },
   sectionTitles: {
-    categoriesInFocus: 'Categories in Focus',
-    denimDrop: 'New Denim Drop',
-    denimSubtitle: 'New fits and fresh washes to switch up your rotation.',
-    shopTheMood: 'Shop The Mood',
-    footwear: 'Footwear',
-    mustHaves: 'Must-Haves',
+    categoriesInFocus: 'Stitched Pret & Formals',
+    denimDrop: 'Unstitched Edit',
+    denimSubtitle: 'Three-piece embroidered Swiss lawn, chiffon, and organza ensembles.',
+    shopTheMood: 'Shop The Aesthetic',
+    footwear: 'Dupattas & Shawls',
+    mustHaves: 'Signature Suites',
     community: 'COMMUNITY',
   },
   sectionVisibility: {
@@ -78,14 +78,14 @@ const mockSettings: StoreSettings = {
 const sampleItems: CartItem[] = [
   {
     productId: 'p1',
-    sku: 'AVR-POLO-01',
-    title: 'Heritage Piqué Knit Polo',
+    sku: 'AVR-ST-101',
+    title: 'NOOR IVORY 3-PC RAW SILK PRET',
     price: 5990,
     costPrice: 2400,
     image: '/img1.jpg',
     size: 'M',
-    colorName: 'Forest Emerald',
-    colorHex: '#104934',
+    colorName: 'Ivory Cream',
+    colorHex: '#F9F7F3',
     quantity: 1,
   },
 ];
@@ -140,7 +140,7 @@ test('validateCheckoutForm rejects invalid inputs and accepts complete form', ()
   assert.equal(invalid.postalCode, undefined);
 
   const validEmailOnly = validateCheckoutForm({
-    fullName: 'Aarav Khan',
+    fullName: 'Ayesha Siddiqui',
     email: 'client@avor.pk',
     phone: '',
     address: 'House 14, Street 6, Sector F-7/2',
@@ -165,30 +165,32 @@ test('validateNewsletterEmail validates standard email strings', () => {
   assert.equal(validateNewsletterEmail('invalid-email'), false);
 });
 
-test('filterCatalogProducts filters by subCategory, gender, clothing, sale, search query, and sort order', () => {
+test('filterCatalogProducts filters Stitched, Unstitched, Formals, Sale, search query, and sort order cleanly', () => {
   const sampleCatalog = [
     {
       active: true,
-      title: 'BAGGY FIT JEANS',
-      collection: 'New Denim Drop',
-      sku: 'AVR-DN-1',
-      fabric: '13.5oz Denim',
-      category: 'Men',
-      subCategory: 'Denim',
-      gender: 'MEN',
-      price: 6990,
-      compareAtPrice: 8490,
+      title: 'ZARIYA BLUSH CHIFFON 3-PC',
+      collection: 'Festive Formals',
+      sku: 'AVR-ST-1',
+      fabric: 'Pure Crinkle Chiffon',
+      category: 'Stitched',
+      subCategory: '3-Piece Stitched',
+      gender: 'WOMEN',
+      sizes: ['XS', 'S', 'M', 'L'],
+      price: 14990,
+      compareAtPrice: 17990,
     },
     {
       active: true,
-      title: 'FAUX LEATHER CHELSEA BOOTS',
-      collection: 'Footwear',
-      sku: 'AVR-FT-1',
-      fabric: 'Faux Leather',
-      category: 'Accessories',
-      subCategory: 'Footwear',
-      gender: 'MEN',
-      price: 8990,
+      title: 'MEHER SWISS LAWN 3-PC UNSTITCHED',
+      collection: 'Summer Lawn',
+      sku: 'AVR-UN-1',
+      fabric: '100% Swiss Voile Lawn',
+      category: 'Unstitched',
+      subCategory: '3-Piece Unstitched',
+      gender: 'WOMEN',
+      sizes: ['3-PC UNSTITCHED'],
+      price: 6990,
     },
     {
       active: false,
@@ -196,19 +198,20 @@ test('filterCatalogProducts filters by subCategory, gender, clothing, sale, sear
       collection: 'Draft',
       sku: 'AVR-999',
       fabric: 'Cotton',
-      category: 'Men',
-      subCategory: 'Denim',
-      gender: 'MEN',
+      category: 'Stitched',
+      subCategory: '2-Piece Stitched',
+      gender: 'WOMEN',
       price: 1000,
     },
   ];
 
-  assert.equal(filterCatalogProducts(sampleCatalog, { subCategory: 'Denim' }).length, 1);
-  assert.equal(filterCatalogProducts(sampleCatalog, { category: 'Clothing' }).length, 1);
+  assert.equal(filterCatalogProducts(sampleCatalog, { category: 'Stitched' }).length, 1);
+  assert.equal(filterCatalogProducts(sampleCatalog, { category: 'Unstitched' }).length, 1);
+  assert.equal(filterCatalogProducts(sampleCatalog, { category: 'Clothing' }).length, 2);
   assert.equal(filterCatalogProducts(sampleCatalog, { category: 'Sale' }).length, 1);
-  assert.equal(filterCatalogProducts(sampleCatalog, { query: 'chelsea' }).length, 1);
+  assert.equal(filterCatalogProducts(sampleCatalog, { query: 'swiss lawn' }).length, 1);
   const sorted = filterCatalogProducts(sampleCatalog, { sortBy: 'price-desc' });
-  assert.equal(sorted[0].sku, 'AVR-FT-1');
+  assert.equal(sorted[0].sku, 'AVR-ST-1');
 });
 
 test('convertCurrencyAmount and formatDisplayPrice convert PKR across supported countries', () => {
@@ -218,4 +221,3 @@ test('convertCurrencyAmount and formatDisplayPrice convert PKR across supported 
   assert.equal(formatDisplayPrice(10000, 'PKR', 'PK'), 'Rs. 10,000');
   assert.equal(formatDisplayPrice(10000, 'PKR', 'GB'), '£28.50');
 });
-

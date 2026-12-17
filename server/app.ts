@@ -25,6 +25,7 @@ import {
   validateCheckoutForm,
   validateNewsletterEmail,
 } from '../src/utils/commerce';
+import { buildLlmsTxt, buildRobotsTxt, buildSitemapXml } from '../src/utils/seo';
 import {
   buildContactInquiryCustomerEmail,
   buildContactInquiryOwnerEmail,
@@ -292,8 +293,12 @@ export function sanitizeSizeChart(raw: unknown): ProductSizeChartRow[] | undefin
       length: cleanField(obj.length),
       shoulder: cleanField(obj.shoulder),
       waist: cleanField(obj.waist),
+      hip: cleanField(obj.hip),
       sleeve: cleanField(obj.sleeve),
       footLength: cleanField(obj.footLength),
+      shirtCut: cleanField(obj.shirtCut),
+      trouserCut: cleanField(obj.trouserCut),
+      dupattaCut: cleanField(obj.dupattaCut),
     });
   }
   return cleaned;
@@ -617,11 +622,56 @@ export function createApiApp(): Express {
     buf: Buffer,
     ext: string
   ): string => {
-    if (isEphemeral && !hasCloudKvConfigured() && buf.byteLength <= 450 * 1024 && ext !== 'svg') {
+    // Embed all compact raster uploads (<= 520 KB) directly as durable base64 data URIs so banners
+    // and product photos survive container restarts or ephemeral filesystems without 404 reverts.
+    if (buf.byteLength <= 520 * 1024 && ext !== 'svg') {
       return `data:${contentType};base64,${buf.toString('base64')}`;
     }
     return `/uploads/${outName}`;
   };
+
+  const resolveRequestOrigin = (req: Request): string => {
+    const envOrigin = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+    if (envOrigin) return envOrigin;
+    const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https')
+      .split(',')[0]
+      .trim();
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || 'avor.pk')
+      .split(',')[0]
+      .trim();
+    const safeProto = rawProto === 'http' || rawProto === 'https' ? rawProto : 'https';
+    const safeHost = /^[a-zA-Z0-9.:-]+$/.test(rawHost) ? rawHost : 'avor.pk';
+    return `${safeProto}://${safeHost}`;
+  };
+
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const origin = resolveRequestOrigin(req);
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(buildRobotsTxt(origin));
+  });
+
+  app.get(
+    '/sitemap.xml',
+    asyncHandler(async (req, res) => {
+      const origin = resolveRequestOrigin(req);
+      const data = await readStoreDataAsync();
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      res.send(buildSitemapXml(origin, data.products));
+    })
+  );
+
+  app.get(
+    '/llms.txt',
+    asyncHandler(async (req, res) => {
+      const origin = resolveRequestOrigin(req);
+      const data = await readStoreDataAsync();
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+      res.send(buildLlmsTxt(origin, data.settings, data.products));
+    })
+  );
 
   // Public Storefront payload (strips sensitive owner data, ownerEmail & supplier costs)
   app.get(
@@ -1148,7 +1198,7 @@ export function createApiApp(): Express {
             image:
               cleanImg ||
               data.settings.heroSlides[i]?.image ||
-              '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+              '/src/assets/images/hero_womens_couture_1797526561879.jpg',
           });
         }
         sanitizedSlides = nextSlides;
@@ -1172,7 +1222,7 @@ export function createApiApp(): Express {
             image:
               cleanImg ||
               data.settings.categoryStripItems[i]?.image ||
-              '/src/assets/images/product_polo_emerald_1796288216364.jpg',
+              '/src/assets/images/stitched_luxury_pret_1797526561347.jpg',
           });
         }
         sanitizedCategories = nextCats;
@@ -1195,9 +1245,49 @@ export function createApiApp(): Express {
         }
       }
 
+      const existingBank = data.settings.bankAccount || {
+        enabled: true,
+        bankName: '',
+        accountTitle: "AVOR Women's Fashion",
+        accountNumber: '',
+        iban: '',
+        instructions: '',
+      };
+      const incomingBank = incoming.bankAccount;
+      const mergedBankAccount =
+        incomingBank && typeof incomingBank === 'object'
+          ? {
+              enabled:
+                typeof incomingBank.enabled === 'boolean'
+                  ? incomingBank.enabled
+                  : existingBank.enabled,
+              bankName:
+                typeof incomingBank.bankName === 'string'
+                  ? incomingBank.bankName.trim().slice(0, 80)
+                  : existingBank.bankName,
+              accountTitle:
+                typeof incomingBank.accountTitle === 'string'
+                  ? incomingBank.accountTitle.trim().slice(0, 100)
+                  : existingBank.accountTitle,
+              accountNumber:
+                typeof incomingBank.accountNumber === 'string'
+                  ? incomingBank.accountNumber.trim().slice(0, 60)
+                  : existingBank.accountNumber,
+              iban:
+                typeof incomingBank.iban === 'string'
+                  ? incomingBank.iban.trim().toUpperCase().slice(0, 64)
+                  : existingBank.iban,
+              instructions:
+                typeof incomingBank.instructions === 'string'
+                  ? incomingBank.instructions.trim().slice(0, 320)
+                  : existingBank.instructions,
+            }
+          : existingBank;
+
       data.settings = {
         ...data.settings,
         ...incoming,
+        bankAccount: mergedBankAccount,
         sectionImages: mergedSectionImages,
         categoryStripItems: sanitizedCategories,
         promoBanner: incoming.promoBanner
@@ -1210,6 +1300,7 @@ export function createApiApp(): Express {
           ? { ...data.settings.sectionVisibility, ...incoming.sectionVisibility }
           : data.settings.sectionVisibility,
         heroSlides: sanitizedSlides,
+        settingsUpdatedAt: new Date().toISOString(),
       };
       await writeStoreDataAsync(data);
       res.json(data.settings);
@@ -1243,7 +1334,7 @@ export function createApiApp(): Express {
       orderNumber: 'AVR-1045',
       createdAt: new Date().toISOString(),
       customer: {
-        fullName: 'Aarav Khan',
+        fullName: 'Hira Mansoor',
         email: 'client@example.com',
         phone: '',
         address: 'House 14, Street 6, Sector F-7/2',
@@ -1253,15 +1344,15 @@ export function createApiApp(): Express {
       },
       items: [
         {
-          productId: data.products[0]?.id || 'prod_polo_01',
-          sku: data.products[0]?.sku || 'AVR-PL-104',
-          title: data.products[0]?.title || 'HERITAGE PIQUÉ KNIT POLO',
-          price: data.products[0]?.price || 5490,
-          costPrice: data.products[0]?.costPrice || 2150,
+          productId: data.products[0]?.id || 'prod_st_noor_01',
+          sku: data.products[0]?.sku || 'AVR-ST-101',
+          title: data.products[0]?.title || 'NOOR IVORY 3-PC RAW SILK PRET',
+          price: data.products[0]?.price || 14990,
+          costPrice: data.products[0]?.costPrice || 6400,
           image: data.products[0]?.image || '',
-          size: 'M',
-          colorName: 'Forest Emerald',
-          colorHex: '#104934',
+          size: data.products[0]?.sizes?.[0] || 'M',
+          colorName: data.products[0]?.colors?.[0]?.name || 'Ivory Cream',
+          colorHex: data.products[0]?.colors?.[0]?.hex || '#F9F7F3',
           quantity: 1,
         },
       ],
@@ -1310,7 +1401,7 @@ export function createApiApp(): Express {
         orderNumber: 'AVR-TEST-1045',
         createdAt: new Date().toISOString(),
         customer: {
-          fullName: 'Aarav Khan (Test)',
+          fullName: 'Hira Mansoor (Test)',
           email: target,
           phone: '',
           address: 'House 14, Street 6, Sector F-7/2',
@@ -1320,24 +1411,24 @@ export function createApiApp(): Express {
         },
         items: [
           {
-            productId: firstProd?.id || 'prod_polo_01',
-            sku: firstProd?.sku || 'AVR-PL-104',
-            title: firstProd?.title || 'HERITAGE PIQUÉ KNIT POLO',
-            price: firstProd?.price || 5490,
-            costPrice: firstProd?.costPrice || 2150,
+            productId: firstProd?.id || 'prod_st_noor_01',
+            sku: firstProd?.sku || 'AVR-ST-101',
+            title: firstProd?.title || 'NOOR IVORY 3-PC RAW SILK PRET',
+            price: firstProd?.price || 14990,
+            costPrice: firstProd?.costPrice || 6400,
             image: firstProd?.image || '',
-            size: 'M',
-            colorName: 'Forest Emerald',
-            colorHex: '#104934',
+            size: firstProd?.sizes?.[0] || 'M',
+            colorName: firstProd?.colors?.[0]?.name || 'Taupe Brown',
+            colorHex: firstProd?.colors?.[0]?.hex || '#8B6F63',
             quantity: 1,
           },
         ],
-        subtotal: firstProd?.price || 5490,
+        subtotal: firstProd?.price || 14990,
         shippingFee: 0,
         discountAmount: 0,
-        total: firstProd?.price || 5490,
-        totalCost: firstProd?.costPrice || 2150,
-        grossProfit: (firstProd?.price || 5490) - (firstProd?.costPrice || 2150),
+        total: firstProd?.price || 14990,
+        totalCost: firstProd?.costPrice || 6400,
+        grossProfit: (firstProd?.price || 14990) - (firstProd?.costPrice || 6400),
         paymentMethod: 'cod',
         paymentStatus: 'pending_cod',
         fulfillmentStatus: 'processing',
@@ -1526,19 +1617,19 @@ export function createApiApp(): Express {
       return;
     }
     const safeMainImage =
-      parsedImage || '/src/assets/images/product_polo_emerald_1796288216364.jpg';
+      parsedImage || '/src/assets/images/stitched_luxury_pret_1797526561347.jpg';
     const safeGallery = Array.isArray(body.galleryImages)
       ? body.galleryImages
           .map((u) => sanitizeImageUrl(u))
           .filter((u): u is string => Boolean(u))
       : undefined;
     const safeColors = sanitizeColors(body.colors) || [
-      { name: 'Jet Black', hex: '#000000', stock: 25 },
-      { name: 'Forest Emerald', hex: '#104934', stock: 20 },
+      { name: 'Ivory Cream', hex: '#F9F7F3', stock: 25 },
+      { name: 'Taupe Brown', hex: '#8B6F63', stock: 20 },
     ];
     const safeCare = sanitizeCareInstructions(body.careInstructions) || [
-      'Machine wash cold gentle cycle',
-      'Dry flat away from direct heat',
+      'Dry clean recommended for silk & zari',
+      'Dry flat in shade away from direct sunlight',
     ];
     const safeSizeChart = sanitizeSizeChart(body.sizeChart);
 
@@ -1547,11 +1638,11 @@ export function createApiApp(): Express {
       slug: `${slug}-${id.slice(-4)}`,
       sku: body.sku?.trim() || `AVR-${Math.floor(1000 + Math.random() * 9000)}`,
       title: body.title.trim(),
-      subtitle: body.subtitle?.trim() || `CONTEMPORARY FIT | ${body.gender || 'MEN'}`,
-      category: body.category || 'New Arrivals',
-      subCategory: body.subCategory || 'Outerwear',
-      gender: body.gender || 'MEN',
-      collection: body.collection?.trim() || 'AVOR Studio',
+      subtitle: body.subtitle?.trim() || `WOMEN'S EDITION | WOMEN`,
+      category: body.category || 'Stitched',
+      subCategory: body.subCategory || '3-Piece Stitched',
+      gender: 'WOMEN',
+      collection: body.collection?.trim() || "AVOR Women's Studio",
       price,
       compareAtPrice:
         body.compareAtPrice && Number(body.compareAtPrice) > price
@@ -1560,10 +1651,10 @@ export function createApiApp(): Express {
       costPrice: Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : 0,
       description:
         body.description?.trim() ||
-        'Crafted with precision tailoring and breathable heavyweight fabric for effortless daily wear.',
-      fabric: body.fabric?.trim() || '100% Combed Cotton',
+        "Crafted in fine natural silk, Swiss lawn, and breathable chiffon for women's contemporary couture.",
+      fabric: body.fabric?.trim() || '100% Pure Raw Silk',
       fit: body.fit?.trim() || 'Tailored Contemporary Fit',
-      modelInfo: body.modelInfo?.trim() || 'Model is 183cm wearing size M',
+      modelInfo: body.modelInfo?.trim() || 'Model is 5\'7" wearing size S',
       careInstructions: safeCare,
       sizes,
       colors: safeColors,
@@ -1777,25 +1868,25 @@ export function createApiApp(): Express {
       catalogFeed: [
         {
           supplierSku: `SUP-${Math.floor(100 + Math.random() * 899)}`,
-          title: `${name.trim()} Signature Relaxed Overshirt`,
-          category: 'New Arrivals' as const,
-          subCategory: 'Outerwear' as const,
-          gender: 'MEN' as const,
+          title: `${name.trim()} Signature 3-Pc Embroidered Pret`,
+          category: 'Stitched' as const,
+          subCategory: '3-Piece Stitched' as const,
+          gender: 'WOMEN' as const,
           collection: 'Supplier Capsule',
-          supplierCost: 2600,
+          supplierCost: 3400,
           suggestedRetail: applyMarkupRule(
-            2600,
+            3400,
             Number(markupPercent) || 130,
             data.settings.currencyCode
           ),
-          fabric: '100% Heavyweight Twill Cotton',
-          fit: 'Relaxed Contemporary Fit',
-          sizes: ['S', 'M', 'L', 'XL'],
+          fabric: '100% Breathable Silk Lawn',
+          fit: 'Tailored Stitched Suit',
+          sizes: ['XS', 'S', 'M', 'L'],
           colors: [
-            { name: 'Jet Black', hex: '#000000', stock: 30 },
-            { name: 'Forest Emerald', hex: '#104934', stock: 22 },
+            { name: 'Ivory Cream', hex: '#F9F7F3', stock: 30 },
+            { name: 'Blush Pink', hex: '#D9A7A7', stock: 22 },
           ],
-          image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+          image: '/src/assets/images/stitched_luxury_pret_1797526561347.jpg',
           stockAvailable: 52,
         },
       ],
@@ -1855,28 +1946,32 @@ export function createApiApp(): Express {
       slug: `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString().slice(-4)}`,
       sku: `AVR-${item.supplierSku}`,
       title: item.title,
-      subtitle: `${item.fit.toUpperCase()} | ${item.gender || 'UNISEX'}`,
+      subtitle: `${item.fit.toUpperCase()} | WOMEN`,
       category: item.category,
-      subCategory: item.subCategory || 'Outerwear',
-      gender: item.gender || 'UNISEX',
+      subCategory: item.subCategory || '3-Piece Stitched',
+      gender: 'WOMEN',
       collection: item.collection,
       price: retailPrice,
       compareAtPrice: Math.round(retailPrice * 1.2),
       costPrice: item.supplierCost,
-      description: `Curated high-street piece fulfilled directly via ${provider.name} (${provider.shippingDays}). Engineered with ${item.fabric.toLowerCase()} in a ${item.fit.toLowerCase()}.`,
+      description: `Curated women's ensemble fulfilled directly via ${provider.name} (${provider.shippingDays}). Crafted in ${item.fabric.toLowerCase()} with ${item.fit.toLowerCase()}.`,
       fabric: item.fabric,
       fit: item.fit,
-      modelInfo: 'Standard studio silhouette · True to size',
-      careInstructions: ['Machine wash cold with similar colors', 'Do not bleach · Dry flat'],
+      modelInfo: "AVOR Women's Boutique Silhouette",
+      careInstructions: ['Dry clean or cold hand wash with mild detergent', 'Dry in shade'],
       sizes: item.sizes,
       colors: item.colors,
       stockBySize,
-      sizeChartNote: 'Standard studio measurements in inches',
-      sizeChart: item.sizes.map((s) => ({
-        size: s,
-        chest: s === 'XS' ? '38"' : s === 'S' ? '40"' : s === 'M' ? '42"' : s === 'L' ? '44"' : '46"',
-        length: s === 'XS' ? '26.5"' : s === 'S' ? '27.5"' : s === 'M' ? '28.5"' : s === 'L' ? '29.5"' : '30.5"',
-      })),
+      sizeChartNote: "AVOR Women's sizing & fabric specifications",
+      sizeChart: item.sizes.map((s) =>
+        s.toUpperCase().includes('UNSTITCHED')
+          ? { size: s, shirtCut: '3.0m Shirt', trouserCut: '2.5m Trouser', dupattaCut: '2.5m Dupatta' }
+          : {
+              size: s,
+              chest: s === 'XS' ? '36"' : s === 'S' ? '38"' : s === 'M' ? '40"' : s === 'L' ? '43"' : '46"',
+              length: s === 'XS' ? '40.0"' : s === 'S' ? '41.0"' : s === 'M' ? '42.0"' : s === 'L' ? '43.0"' : '44.0"',
+            }
+      ),
       image: item.image,
       badgeText: 'New Import',
       featured: true,
@@ -1927,23 +2022,23 @@ export function createApiApp(): Express {
       .trim()
       .toUpperCase();
     const cleanImage =
-      sanitizeImageUrl(body.image) || '/src/assets/images/hero_poprix_campaign_1796288216808.jpg';
+      sanitizeImageUrl(body.image) || '/src/assets/images/stitched_luxury_pret_1797526561347.jpg';
 
     const feedItem: DropshipperCatalogItem = {
       supplierSku: skuBase,
       title,
-      category: body.category || 'New Arrivals',
-      subCategory: body.subCategory || 'Outerwear',
-      gender: body.gender || 'UNISEX',
+      category: body.category || 'Stitched',
+      subCategory: body.subCategory || '3-Piece Stitched',
+      gender: 'WOMEN',
       collection: provider.name.split(' ')[0] + ' Sync',
       supplierCost,
       suggestedRetail: applyMarkupRule(supplierCost, provider.markupPercent, data.settings.currencyCode),
-      fabric: (body.fabric || '100% Combed Heavyweight Cotton').trim(),
-      fit: (body.fit || 'Relaxed Contemporary Fit').trim(),
-      sizes: ['S', 'M', 'L', 'XL'],
+      fabric: (body.fabric || '100% Pure Raw Silk').trim(),
+      fit: (body.fit || 'Tailored Contemporary Fit').trim(),
+      sizes: ['XS', 'S', 'M', 'L'],
       colors: [
-        { name: 'Jet Black', hex: '#000000', stock: 30 },
-        { name: 'Forest Emerald', hex: '#104934', stock: 25 },
+        { name: 'Ivory Cream', hex: '#F9F7F3', stock: 30 },
+        { name: 'Taupe Brown', hex: '#8B6F63', stock: 25 },
       ],
       image: cleanImage,
       stockAvailable: 55,
@@ -1960,11 +2055,12 @@ export function createApiApp(): Express {
     '/api/orders',
     asyncHandler(async (req, res) => {
       const data = await readStoreDataAsync();
-    const { customer, items, promoCode, paymentMethod } = readBodyObject<{
+    const { customer, items, promoCode, paymentMethod, paymentReference } = readBodyObject<{
       customer: Order['customer'];
       items: Order['items'];
       promoCode?: string;
       paymentMethod: Order['paymentMethod'];
+      paymentReference?: string;
     }>(req);
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -2035,6 +2131,21 @@ export function createApiApp(): Express {
         ? `AVR-${String(Date.now()).slice(-4)}${crypto.randomInt(10, 99)}`
         : `AVR-${existingMaxNum + 1}`;
 
+    const allowedMethod: Order['paymentMethod'] =
+      paymentMethod === 'bank_transfer' || paymentMethod === 'card' || paymentMethod === 'wallet'
+        ? paymentMethod
+        : 'cod';
+    const derivedPaymentStatus: Order['paymentStatus'] =
+      allowedMethod === 'cod'
+        ? 'pending_cod'
+        : allowedMethod === 'bank_transfer'
+        ? 'pending_transfer'
+        : 'paid';
+    const cleanRef =
+      typeof paymentReference === 'string' && paymentReference.trim()
+        ? paymentReference.trim().slice(0, 80)
+        : undefined;
+
     const newOrder: Order = {
       id: `ord_${Date.now()}_${crypto.randomInt(100, 999)}`,
       orderNumber: nextOrderNumber,
@@ -2048,8 +2159,9 @@ export function createApiApp(): Express {
       total: totals.total,
       totalCost: totals.totalCost,
       grossProfit: totals.grossProfit,
-      paymentMethod: paymentMethod || 'cod',
-      paymentStatus: paymentMethod === 'cod' ? 'pending_cod' : 'paid',
+      paymentMethod: allowedMethod,
+      paymentStatus: derivedPaymentStatus,
+      paymentReference: cleanRef,
       fulfillmentStatus: hasDropshippedItem ? 'sent_to_dropshipper' : 'processing',
     };
 
@@ -2101,7 +2213,13 @@ export function createApiApp(): Express {
       }
       const { fulfillmentStatus, paymentStatus } = readBodyObject<Order>(req);
       if (fulfillmentStatus) order.fulfillmentStatus = fulfillmentStatus;
-      if (paymentStatus) order.paymentStatus = paymentStatus;
+      if (
+        paymentStatus === 'paid' ||
+        paymentStatus === 'pending_cod' ||
+        paymentStatus === 'pending_transfer'
+      ) {
+        order.paymentStatus = paymentStatus;
+      }
       await writeStoreDataAsync(data);
       res.json(order);
     })

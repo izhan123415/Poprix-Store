@@ -11,6 +11,7 @@ import {
   FileText,
   Globe,
   KeyRound,
+  Landmark,
   Link2,
   Lock,
   Mail,
@@ -49,27 +50,29 @@ import { downloadAvorOwnerGuidePdf } from '../utils/ownerGuidePdf';
 import { optimizeImageForFastUpload } from '../utils/imageUpload';
 import { StudioProductMedia } from './StudioProductMedia';
 
-const APPAREL_CHART_PRESET: ProductSizeChartRow[] = [
-  { size: 'XS', chest: '38"', length: '26.5"', shoulder: '17.0"', sleeve: '8.5"' },
-  { size: 'S', chest: '40"', length: '27.5"', shoulder: '17.8"', sleeve: '9.0"' },
-  { size: 'M', chest: '42"', length: '28.5"', shoulder: '18.5"', sleeve: '9.5"' },
-  { size: 'L', chest: '44"', length: '29.5"', shoulder: '19.3"', sleeve: '10.0"' },
-  { size: 'XL', chest: '46"', length: '30.5"', shoulder: '20.0"', sleeve: '10.5"' },
+const STITCHED_PRET_CHART_PRESET: ProductSizeChartRow[] = [
+  { size: 'XS', chest: '34"', waist: '27"', hip: '36"', shoulder: '13.5"', length: '39"', sleeve: '21"' },
+  { size: 'S', chest: '36"', waist: '29"', hip: '38"', shoulder: '14.0"', length: '40"', sleeve: '21.5"' },
+  { size: 'M', chest: '38"', waist: '31"', hip: '40"', shoulder: '14.5"', length: '41"', sleeve: '22"' },
+  { size: 'L', chest: '41"', waist: '34"', hip: '43"', shoulder: '15.5"', length: '42"', sleeve: '22.5"' },
+  { size: 'XL', chest: '44"', waist: '37"', hip: '46"', shoulder: '16.5"', length: '43"', sleeve: '23"' },
 ];
 
-const DENIM_CHART_PRESET: ProductSizeChartRow[] = [
-  { size: 'S', waist: '29–30"', length: '40.5"' },
-  { size: 'M', waist: '31–33"', length: '41.5"' },
-  { size: 'L', waist: '34–36"', length: '42.0"' },
-  { size: 'XL', waist: '37–39"', length: '43.0"' },
+const COORDS_KURTI_CHART_PRESET: ProductSizeChartRow[] = [
+  { size: 'XS', chest: '35"', waist: '28"', hip: '37"', length: '33"', sleeve: '20.5"' },
+  { size: 'S', chest: '37"', waist: '30"', hip: '39"', length: '34"', sleeve: '21"' },
+  { size: 'M', chest: '39"', waist: '32"', hip: '41"', length: '35"', sleeve: '21.5"' },
+  { size: 'L', chest: '42"', waist: '35"', hip: '44"', length: '36"', sleeve: '22"' },
+  { size: 'XL', chest: '45"', waist: '38"', hip: '47"', length: '37"', sleeve: '22.5"' },
 ];
 
-const FOOTWEAR_CHART_PRESET: ProductSizeChartRow[] = [
-  { size: '40', footLength: '25.5 cm' },
-  { size: '41', footLength: '26.2 cm' },
-  { size: '42', footLength: '27.0 cm' },
-  { size: '43', footLength: '27.8 cm' },
-  { size: '44', footLength: '28.5 cm' },
+const UNSTITCHED_CUT_PRESET: ProductSizeChartRow[] = [
+  {
+    size: '3-PC UNSTITCHED',
+    shirtCut: '3.0 Meters (Embroidered Front, Back & Sleeves)',
+    trouserCut: '2.5 Meters (Dyed Solid Cambric)',
+    dupattaCut: '2.5 Meters (Woven Zari / Chiffon Dupatta)',
+  },
 ];
 
 export type OwnerTab =
@@ -138,30 +141,24 @@ interface OwnerDashboardProps {
       image?: string;
     }
   ) => Promise<void>;
-  onUpdateOrderStatus: (orderId: string, fulfillmentStatus: FulfillmentStatus) => Promise<void>;
+  onUpdateOrderStatus: (
+    orderId: string,
+    fulfillmentStatus: FulfillmentStatus,
+    paymentStatus?: Order['paymentStatus']
+  ) => Promise<void>;
   onResendOrderEmails?: (orderId: string) => Promise<Order['emailDelivery']>;
   onUpdateSettings: (patch: Partial<StoreSettings>) => Promise<void>;
 }
 
 const STUDIO_IMAGE_PRESETS = [
-  { label: 'Emerald Piqué Polo', url: '/src/assets/images/product_polo_emerald_1796288216364.jpg' },
-  { label: 'Slate Boxy Hoodie', url: '/src/assets/images/product_oversized_hoodie_1796288217124.jpg' },
-  { label: 'Obsidian Bomber Jacket', url: '/src/assets/images/product_jacket_obsidian_1796288217206.jpg' },
-  { label: 'Indigo Utility Denim', url: '/src/assets/images/product_denim_cargo_1796288218944.jpg' },
-  { label: 'Straight Fit Indigo Jeans', url: '/src/assets/images/denim_straight_indigo_1796292610560.jpg' },
-  { label: 'Relaxed Charcoal Jeans', url: '/src/assets/images/denim_relaxed_charcoal_1796292611275.jpg' },
-  { label: 'Balloon Fit Vintage Jeans', url: '/src/assets/images/denim_balloon_vintage_1796292611470.jpg' },
-  { label: 'Merino Oatmeal Knit', url: '/src/assets/images/product_knit_sweater_1796288219661.jpg' },
-  { label: 'Campaign Overshirt', url: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg' },
-  { label: 'Leather Chelsea Boots', url: '/src/assets/images/footwear_chelsea_boots_1796292611596.jpg' },
-  { label: 'Court Low-Top Sneakers', url: '/src/assets/images/footwear_court_sneakers_1796292611873.jpg' },
-  { label: 'Espresso Penny Loafers', url: '/src/assets/images/footwear_penny_loafers_1796292610944.jpg' },
-  { label: 'Studio: Chelsea Boot (Vector)', url: 'svg:chelsea-boot' },
-  { label: 'Studio: Low-Top Sneaker (Vector)', url: 'svg:low-top-sneaker' },
-  { label: 'Studio: Penny Loafer (Vector)', url: 'svg:penny-loafer' },
-  { label: 'Studio: Crew T-Shirt (Vector)', url: 'svg:crew-tee' },
-  { label: 'Studio: Pleated Trousers (Vector)', url: 'svg:pleated-trouser' },
-  { label: 'Studio: Bridle Leather Belt (Vector)', url: 'svg:leather-belt' },
+  { label: 'Hero Couture Editorial', url: '/src/assets/images/hero_womens_couture_1797526561879.jpg' },
+  { label: 'Stitched Ivory Silk Pret', url: '/src/assets/images/stitched_luxury_pret_1797526561347.jpg' },
+  { label: 'Stitched Blush Chiffon Formal', url: '/src/assets/images/stitched_blush_formal_1797526563596.jpg' },
+  { label: 'Stitched Taupe Linen Co-Ord', url: '/src/assets/images/stitched_taupe_coord_1797526562394.jpg' },
+  { label: 'Unstitched 3-Pc Lawn Bundle', url: '/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg' },
+  { label: 'Unstitched Festive Chiffon Suite', url: '/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg' },
+  { label: 'Studio: Kameez / Kurti Silhouette (Vector)', url: 'svg:kurti-silhouette' },
+  { label: 'Studio: Embroidered Shawl Drape (Vector)', url: 'svg:shawl-drape' },
 ];
 
 const ALL_IMAGE_ACCEPT =
@@ -288,7 +285,7 @@ function ImageAssetField({
 
             <label
               className={`inline-flex items-center gap-1 px-2.5 py-1.5 bg-black text-white text-[11px] font-semibold transition-colors shrink-0 ${
-                uploading ? 'opacity-70 cursor-wait' : 'hover:bg-[#104934] cursor-pointer'
+                uploading ? 'opacity-70 cursor-wait' : 'hover:bg-[#8B6F63] cursor-pointer'
               }`}
             >
               <Upload className="w-3 h-3" />
@@ -392,32 +389,32 @@ export function OwnerDashboard({
     title: '',
     subtitle: '',
     sku: '',
-    category: 'New Arrivals' as ProductCategory,
-    subCategory: 'Outerwear' as ProductSubCategory,
-    gender: 'MEN' as ProductGender,
-    collection: 'AVOR Studio',
-    supplierName: 'AVOR Atelier Direct',
+    category: 'Stitched' as ProductCategory,
+    subCategory: '3-Piece Stitched' as ProductSubCategory,
+    gender: 'WOMEN' as ProductGender,
+    collection: 'AVOR Women',
+    supplierName: 'AVOR Lahore Bridal & Pret Atelier',
     supplierSku: '',
-    costPrice: 2200,
-    price: 5490,
-    compareAtPrice: 6990,
-    fabric: '100% Combed Heavyweight Cotton',
-    fit: 'Tailored Contemporary Fit',
-    modelInfo: 'Model is 183cm wearing size M',
-    careInstructionsText: 'Machine wash cold gentle cycle\nDry flat away from direct heat',
+    costPrice: 4800,
+    price: 11900,
+    compareAtPrice: 13900,
+    fabric: 'Pure Raw Silk & Zari Organza Dupatta',
+    fit: 'Tailored A-Line Stitched Silhouette',
+    modelInfo: 'Model is 5\'6" wearing size S',
+    careInstructionsText: 'Dry clean recommended for hand-embellished panels\nSteam press inside out on low heat',
     description: '',
-    image: STUDIO_IMAGE_PRESETS[0].url,
+    image: STUDIO_IMAGE_PRESETS[1].url,
     galleryImagesText: '',
     badgeText: '',
     featured: true,
     active: true,
-    stockBySize: { XS: 10, S: 15, M: 20, L: 15, XL: 10 } as Record<string, number>,
+    stockBySize: { XS: 8, S: 15, M: 20, L: 14, XL: 8 } as Record<string, number>,
     colors: [
-      { name: 'Jet Black', hex: '#000000', stock: 25 },
-      { name: 'Forest Emerald', hex: '#104934', stock: 20 },
+      { name: 'Ivory Cream', hex: '#F9F7F3', stock: 25 },
+      { name: 'Blush Pink', hex: '#D9A7A7', stock: 20 },
     ] as ProductColor[],
-    sizeChartNote: 'Measurements in inches — laid flat across garment',
-    sizeChart: APPAREL_CHART_PRESET as ProductSizeChartRow[],
+    sizeChartNote: 'Ready-to-wear garment measurements in inches',
+    sizeChart: STITCHED_PRET_CHART_PRESET as ProductSizeChartRow[],
   });
 
   // Dropshipper modals
@@ -428,25 +425,25 @@ export function OwnerDashboard({
   const [newSupplierOpen, setNewSupplierOpen] = useState(false);
   const [newSupplier, setNewSupplier] = useState({
     name: '',
-    region: 'Global Express',
-    specialty: 'Contemporary Apparel',
+    region: 'All-Pakistan Express',
+    specialty: 'Women Stitched & Unstitched Suites',
     apiEndpoint: 'https://api.supplier-sync.com/v2',
     apiKey: '',
     markupPercent: 130,
-    shippingDays: '3–6 Business Days',
+    shippingDays: '2–5 Business Days',
   });
 
   const [feedModalProvider, setFeedModalProvider] = useState<DropshipperProvider | null>(null);
   const [feedForm, setFeedForm] = useState({
     supplierSku: '',
     title: '',
-    category: 'New Arrivals' as ProductCategory,
-    subCategory: 'Outerwear' as ProductSubCategory,
-    gender: 'UNISEX' as ProductGender,
-    supplierCost: 2400,
-    fabric: '100% Combed Heavyweight Cotton',
-    fit: 'Relaxed Contemporary Fit',
-    image: STUDIO_IMAGE_PRESETS[0].url,
+    category: 'Stitched' as ProductCategory,
+    subCategory: '3-Piece Stitched' as ProductSubCategory,
+    gender: 'WOMEN' as ProductGender,
+    supplierCost: 3400,
+    fabric: 'Digital Embroidered Swiss Lawn',
+    fit: '3-Piece Suite',
+    image: STUDIO_IMAGE_PRESETS[1].url,
   });
 
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(settings);
@@ -779,35 +776,35 @@ export function OwnerDashboard({
     setNewSizeLabel('');
     setProdForm({
       title: '',
-      subtitle: 'RELAXED FIT | MEN',
+      subtitle: '3-PIECE STITCHED | WOMEN',
       sku: `AVR-${Math.floor(1000 + Math.random() * 8999)}`,
-      category: 'New Arrivals',
-      subCategory: 'Outerwear',
-      gender: 'MEN',
-      collection: 'AVOR Studio',
-      supplierName: 'AVOR Atelier Direct',
+      category: 'Stitched',
+      subCategory: '3-Piece Stitched',
+      gender: 'WOMEN',
+      collection: 'AVOR Women',
+      supplierName: 'AVOR Lahore Bridal & Pret Atelier',
       supplierSku: '',
-      costPrice: 2200,
-      price: 5490,
-      compareAtPrice: 6990,
-      fabric: '100% Combed Heavyweight Cotton',
-      fit: 'Tailored Contemporary Fit',
-      modelInfo: 'Model is 183cm wearing size M',
-      careInstructionsText: 'Machine wash cold gentle cycle\nDry flat away from direct heat',
+      costPrice: 4800,
+      price: 11900,
+      compareAtPrice: 13900,
+      fabric: 'Pure Raw Silk & Zari Organza Dupatta',
+      fit: 'Tailored A-Line Stitched Silhouette',
+      modelInfo: 'Model is 5\'6" wearing size S',
+      careInstructionsText: 'Dry clean recommended for hand-embellished panels\nSteam press inside out on low heat',
       description:
-        'Clean architectural silhouette crafted with breathable heavyweight textile and reinforced seams.',
-      image: STUDIO_IMAGE_PRESETS[0].url,
+        'Three-piece embroidered women\'s ensemble crafted for graceful drape and breathable all-season comfort.',
+      image: STUDIO_IMAGE_PRESETS[1].url,
       galleryImagesText: '',
-      badgeText: 'New Drop',
+      badgeText: 'New Arrival',
       featured: true,
       active: true,
-      stockBySize: { XS: 10, S: 15, M: 20, L: 15, XL: 10 },
+      stockBySize: { XS: 8, S: 15, M: 20, L: 14, XL: 8 },
       colors: [
-        { name: 'Jet Black', hex: '#000000', stock: 25 },
-        { name: 'Forest Emerald', hex: '#104934', stock: 20 },
+        { name: 'Ivory Cream', hex: '#F9F7F3', stock: 25 },
+        { name: 'Blush Pink', hex: '#D9A7A7', stock: 20 },
       ],
-      sizeChartNote: 'Measurements in inches — laid flat across garment',
-      sizeChart: APPAREL_CHART_PRESET.map((r) => ({ ...r })),
+      sizeChartNote: 'Ready-to-wear garment measurements in inches',
+      sizeChart: STITCHED_PRET_CHART_PRESET.map((r) => ({ ...r })),
     });
     setProductModalOpen(true);
   };
@@ -821,17 +818,17 @@ export function OwnerDashboard({
       subtitle: product.subtitle,
       sku: product.sku,
       category: product.category,
-      subCategory: product.subCategory || 'Outerwear',
-      gender: product.gender || 'MEN',
+      subCategory: product.subCategory || '3-Piece Stitched',
+      gender: product.gender || 'WOMEN',
       collection: product.collection,
-      supplierName: product.supplierName || 'AVOR Atelier Direct',
+      supplierName: product.supplierName || 'AVOR Lahore Bridal & Pret Atelier',
       supplierSku: product.supplierSku || '',
       costPrice: product.costPrice,
       price: product.price,
       compareAtPrice: product.compareAtPrice || 0,
       fabric: product.fabric,
       fit: product.fit,
-      modelInfo: product.modelInfo || 'Model is 183cm wearing size M',
+      modelInfo: product.modelInfo || 'Model is 5\'6" wearing size S',
       careInstructionsText: (product.careInstructions || []).join('\n'),
       description: product.description,
       image: product.image,
@@ -843,8 +840,8 @@ export function OwnerDashboard({
       colors:
         Array.isArray(product.colors) && product.colors.length > 0
           ? product.colors.map((c) => ({ ...c }))
-          : [{ name: 'Jet Black', hex: '#000000', stock: 20 }],
-      sizeChartNote: product.sizeChartNote || 'Measurements in inches — laid flat across garment',
+          : [{ name: 'Ivory Cream', hex: '#F9F7F3', stock: 20 }],
+      sizeChartNote: product.sizeChartNote || 'Ready-to-wear garment measurements in inches',
       sizeChart:
         Array.isArray(product.sizeChart) && product.sizeChart.length > 0
           ? product.sizeChart.map((r) => ({ ...r }))
@@ -884,7 +881,7 @@ export function OwnerDashboard({
     const colors = prodForm.colors
       .map((c) => ({
         name: c.name.trim(),
-        hex: c.hex.trim() || '#000000',
+        hex: c.hex.trim() || '#8B6F63',
         stock: Math.max(0, Number(c.stock) || 0),
       }))
       .filter((c) => c.name.length > 0);
@@ -896,8 +893,12 @@ export function OwnerDashboard({
         length: row.length?.trim() || undefined,
         shoulder: row.shoulder?.trim() || undefined,
         waist: row.waist?.trim() || undefined,
+        hip: row.hip?.trim() || undefined,
         sleeve: row.sleeve?.trim() || undefined,
         footLength: row.footLength?.trim() || undefined,
+        shirtCut: row.shirtCut?.trim() || undefined,
+        trouserCut: row.trouserCut?.trim() || undefined,
+        dupattaCut: row.dupattaCut?.trim() || undefined,
       }))
       .filter((row) => row.size.length > 0);
 
@@ -912,7 +913,7 @@ export function OwnerDashboard({
         subCategory: prodForm.subCategory,
         gender: prodForm.gender,
         collection: prodForm.collection.trim(),
-        supplierName: prodForm.supplierName.trim() || 'AVOR Atelier Direct',
+        supplierName: prodForm.supplierName.trim() || 'AVOR Lahore Bridal & Pret Atelier',
         supplierSku: prodForm.supplierSku.trim() || undefined,
         costPrice: Math.max(0, Number(prodForm.costPrice) || 0),
         price: Number(prodForm.price),
@@ -924,7 +925,7 @@ export function OwnerDashboard({
         careInstructions:
           careInstructions.length > 0
             ? careInstructions
-            : ['Machine wash cold gentle cycle'],
+            : ['Dry clean recommended for hand-embellished panels'],
         description: prodForm.description.trim(),
         image: prodForm.image.trim(),
         galleryImages: galleryImages.length > 0 ? galleryImages : undefined,
@@ -933,7 +934,7 @@ export function OwnerDashboard({
         active: prodForm.active,
         sizes,
         stockBySize: prodForm.stockBySize,
-        colors: colors.length > 0 ? colors : [{ name: 'Jet Black', hex: '#000000', stock: 20 }],
+        colors: colors.length > 0 ? colors : [{ name: 'Ivory Cream', hex: '#F9F7F3', stock: 20 }],
         sizeChart,
         sizeChartNote: prodForm.sizeChartNote.trim() || undefined,
       });
@@ -991,7 +992,7 @@ export function OwnerDashboard({
         p.title,
         p.category,
         p.subCategory || '',
-        p.gender || 'UNISEX',
+        p.gender || 'WOMEN',
         p.costPrice,
         p.price,
         stock,
@@ -1026,9 +1027,9 @@ export function OwnerDashboard({
   ];
 
   const sectionImageFields: { key: keyof SectionImages; label: string }[] = [
-    { key: 'focusBanner', label: 'Mid-Page Campaign Split Banner (Dark Section)' },
-    { key: 'moodKnits', label: 'Editorial Duo Left Card (Knitwear Showcase)' },
-    { key: 'footwearBanner', label: 'Editorial Duo Right Card (Footwear Showcase)' },
+    { key: 'focusBanner', label: 'Stitched Pret & Formals Campaign Split Banner' },
+    { key: 'moodKnits', label: 'Editorial Duo Left Card (Unstitched Lawn Showcase)' },
+    { key: 'footwearBanner', label: 'Editorial Duo Right Card (Organza & Shawls Showcase)' },
   ];
 
   return (
@@ -1040,7 +1041,7 @@ export function OwnerDashboard({
             <p className="text-xs font-semibold uppercase tracking-wider text-black/60">
               Private Owner Studio
             </p>
-            <Lock className="w-3.5 h-3.5 text-[#104934]" />
+            <Lock className="w-3.5 h-3.5 text-[#8B6F63]" />
           </div>
           <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible">
             {navItems.map((item) => {
@@ -1070,7 +1071,7 @@ export function OwnerDashboard({
           <button
             type="button"
             onClick={handleDownloadGuide}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#104934] text-white text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#8B6F63] text-white text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Owner User Guide (PDF)</span>
@@ -1115,7 +1116,7 @@ export function OwnerDashboard({
             <button
               type="button"
               onClick={handleDownloadGuide}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#104934] text-[#104934] text-xs font-semibold hover:bg-[#104934] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#8B6F63] text-[#8B6F63] text-xs font-semibold hover:bg-[#8B6F63] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Download Guide PDF</span>
@@ -1123,7 +1124,7 @@ export function OwnerDashboard({
             <button
               type="button"
               onClick={openNewProductModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Product</span>
@@ -1140,7 +1141,7 @@ export function OwnerDashboard({
 
         <div className="p-6 max-w-6xl space-y-6">
           {statusMessage && (
-            <div className="p-3.5 bg-[#104934]/10 border border-[#104934]/30 text-xs font-medium text-[#104934] flex items-center gap-2">
+            <div className="p-3.5 bg-[#8B6F63]/10 border border-[#8B6F63]/30 text-xs font-medium text-[#8B6F63] flex items-center gap-2">
               <Check className="w-4 h-4 shrink-0" />
               <span>{statusMessage}</span>
             </div>
@@ -1160,14 +1161,14 @@ export function OwnerDashboard({
                   <p className="text-2xl font-bold text-black tabular-nums">
                     {formatMoney(metrics.totalRevenue, settings.currencySymbol, settings.currencyCode)}
                   </p>
-                  <p className="text-xs text-[#104934] mt-2 tabular-nums">
+                  <p className="text-xs text-[#8B6F63] mt-2 tabular-nums">
                     Across {orders.length} verified orders
                   </p>
                 </div>
 
                 <div className="bg-white border border-black/15 p-5">
                   <p className="text-xs text-black/60 mb-1">Net Gross Profit</p>
-                  <p className="text-2xl font-bold text-[#104934] tabular-nums">
+                  <p className="text-2xl font-bold text-[#8B6F63] tabular-nums">
                     {formatMoney(metrics.totalProfit, settings.currencySymbol, settings.currencyCode)}
                   </p>
                   <p className="text-xs text-black/60 mt-2 tabular-nums">
@@ -1193,7 +1194,7 @@ export function OwnerDashboard({
                   <button
                     type="button"
                     onClick={() => setActiveTab('dropshippers')}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#104934] hover:underline mt-2 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B6F63] hover:underline mt-2 cursor-pointer"
                   >
                     <span>Manage supplier feeds</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -1205,7 +1206,7 @@ export function OwnerDashboard({
               <div className="bg-black text-white p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <p className="text-[10px] tracking-[0.22em] uppercase text-[#4ade80] font-semibold mb-1">
+                    <p className="text-[10px] tracking-[0.22em] uppercase text-[#D9A7A7] font-semibold mb-1">
                       AVOR OWNER HANDOVER CENTER
                     </p>
                     <h2 className="text-base sm:text-lg font-semibold">
@@ -1218,7 +1219,7 @@ export function OwnerDashboard({
                   <button
                     type="button"
                     onClick={handleDownloadGuide}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#104934] text-white text-xs font-semibold uppercase tracking-wider hover:bg-white hover:text-black transition-colors cursor-pointer shrink-0"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#8B6F63] text-white text-xs font-semibold uppercase tracking-wider hover:bg-white hover:text-black transition-colors cursor-pointer shrink-0"
                   >
                     <Download className="w-4 h-4" />
                     <span>Download Handover PDF</span>
@@ -1246,7 +1247,7 @@ export function OwnerDashboard({
                         setCopiedBackendUrl(true);
                         setTimeout(() => setCopiedBackendUrl(false), 2000);
                       }}
-                      className="px-2.5 py-1.5 bg-white text-black text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[#104934] hover:text-white transition-colors shrink-0 cursor-pointer"
+                      className="px-2.5 py-1.5 bg-white text-black text-[11px] font-semibold inline-flex items-center gap-1 hover:bg-[#8B6F63] hover:text-white transition-colors shrink-0 cursor-pointer"
                     >
                       {copiedBackendUrl ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                       <span>{copiedBackendUrl ? 'Copied' : 'Copy'}</span>
@@ -1272,7 +1273,7 @@ export function OwnerDashboard({
                       </p>
                       <p
                         className={`font-semibold ${
-                          emailStatus?.configured ? 'text-[#4ade80]' : 'text-amber-300'
+                          emailStatus?.configured ? 'text-[#D9A7A7]' : 'text-amber-300'
                         }`}
                       >
                         {emailStatus?.configured
@@ -1283,7 +1284,7 @@ export function OwnerDashboard({
                     <button
                       type="button"
                       onClick={() => setActiveTab('settings')}
-                      className="px-3 py-1.5 bg-white text-black text-[11px] font-semibold hover:bg-[#104934] hover:text-white transition-colors shrink-0 cursor-pointer"
+                      className="px-3 py-1.5 bg-white text-black text-[11px] font-semibold hover:bg-[#8B6F63] hover:text-white transition-colors shrink-0 cursor-pointer"
                     >
                       Setup Email
                     </button>
@@ -1294,7 +1295,7 @@ export function OwnerDashboard({
                   <button
                     type="button"
                     onClick={() => setActiveTab('customizer')}
-                    className="p-3 bg-white/[0.06] hover:bg-[#104934] text-left transition-colors cursor-pointer"
+                    className="p-3 bg-white/[0.06] hover:bg-[#8B6F63] text-left transition-colors cursor-pointer"
                   >
                     <p className="font-semibold text-white">Banners &amp; Hero</p>
                     <p className="text-[11px] text-white/65 mt-0.5">Change slides &amp; photos</p>
@@ -1302,7 +1303,7 @@ export function OwnerDashboard({
                   <button
                     type="button"
                     onClick={() => setActiveTab('products')}
-                    className="p-3 bg-white/[0.06] hover:bg-[#104934] text-left transition-colors cursor-pointer"
+                    className="p-3 bg-white/[0.06] hover:bg-[#8B6F63] text-left transition-colors cursor-pointer"
                   >
                     <p className="font-semibold text-white">Products &amp; Sizes</p>
                     <p className="text-[11px] text-white/65 mt-0.5">Add items &amp; size charts</p>
@@ -1310,7 +1311,7 @@ export function OwnerDashboard({
                   <button
                     type="button"
                     onClick={() => setActiveTab('dropshippers')}
-                    className="p-3 bg-white/[0.06] hover:bg-[#104934] text-left transition-colors cursor-pointer"
+                    className="p-3 bg-white/[0.06] hover:bg-[#8B6F63] text-left transition-colors cursor-pointer"
                   >
                     <p className="font-semibold text-white">Alibaba &amp; Daraz</p>
                     <p className="text-[11px] text-white/65 mt-0.5">Sync &amp; import SKUs</p>
@@ -1318,10 +1319,10 @@ export function OwnerDashboard({
                   <button
                     type="button"
                     onClick={() => setActiveTab('orders')}
-                    className="p-3 bg-white/[0.06] hover:bg-[#104934] text-left transition-colors cursor-pointer"
+                    className="p-3 bg-white/[0.06] hover:bg-[#8B6F63] text-left transition-colors cursor-pointer"
                   >
-                    <p className="font-semibold text-white">Orders &amp; COD</p>
-                    <p className="text-[11px] text-white/65 mt-0.5">All-Pakistan dispatch</p>
+                    <p className="font-semibold text-white">Orders, COD &amp; Bank</p>
+                    <p className="text-[11px] text-white/65 mt-0.5">All-Pakistan &amp; IBAN dispatch</p>
                   </button>
                 </div>
               </div>
@@ -1333,7 +1334,7 @@ export function OwnerDashboard({
                   <button
                     type="button"
                     onClick={() => setActiveTab('orders')}
-                    className="text-xs font-medium text-[#104934] hover:underline cursor-pointer"
+                    className="text-xs font-medium text-[#8B6F63] hover:underline cursor-pointer"
                   >
                     View all orders
                   </button>
@@ -1360,14 +1361,18 @@ export function OwnerDashboard({
                             <p className="font-medium text-black">{order.customer.fullName}</p>
                             <p className="text-black/60">{order.customer.city}</p>
                           </td>
-                          <td className="py-3 px-4 uppercase">{order.paymentMethod}</td>
-                          <td className="py-3 px-4 capitalize text-[#104934] font-medium">
+                          <td className="py-3 px-4 uppercase">
+                            {order.paymentMethod === 'bank_transfer'
+                              ? 'Bank Transfer'
+                              : order.paymentMethod}
+                          </td>
+                          <td className="py-3 px-4 capitalize text-[#8B6F63] font-medium">
                             {order.fulfillmentStatus.replace(/_/g, ' ')}
                           </td>
                           <td className="py-3 px-4 text-right font-semibold">
                             {formatMoney(order.total, settings.currencySymbol, settings.currencyCode)}
                           </td>
-                          <td className="py-3 px-5 text-right font-semibold text-[#104934]">
+                          <td className="py-3 px-5 text-right font-semibold text-[#8B6F63]">
                             {formatMoney(order.grossProfit, settings.currencySymbol, settings.currencyCode)}
                           </td>
                         </tr>
@@ -1410,8 +1415,8 @@ export function OwnerDashboard({
                     savingSettings
                       ? 'bg-black/60 text-white cursor-wait'
                       : JSON.stringify(settingsDraft) !== JSON.stringify(settings)
-                      ? 'bg-[#104934] text-white hover:bg-black cursor-pointer'
-                      : 'bg-black text-white hover:bg-[#104934] cursor-pointer'
+                      ? 'bg-[#8B6F63] text-white hover:bg-black cursor-pointer'
+                      : 'bg-black text-white hover:bg-[#8B6F63] cursor-pointer'
                   }`}
                 >
                   {savingSettings ? 'Publishing...' : 'Publish Customizations Live'}
@@ -1422,16 +1427,18 @@ export function OwnerDashboard({
               <div className="bg-white border border-black/15 p-6 space-y-5">
                 <div>
                   <h2 className="text-sm font-semibold text-black">
-                    Top Announcement Bar &amp; Accent Palette
+                    Top Announcement Bar &amp; Women&apos;s Atelier Accent Palette
                   </h2>
                   <p className="text-xs text-black/60">
-                    Strict monochrome jet black &amp; pure white canvas with signature Forest Emerald green accents.
+                    Ivory Cream canvas paired with Espresso Ink typography, Taupe Brown, Blush Pink, and Champagne Beige accents.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
                   {[
-                    { hex: '#104934' as const, label: 'Forest Emerald (Store Theme)' },
-                    { hex: '#000000' as const, label: 'Jet Black' },
+                    { hex: '#8B6F63' as const, label: 'Taupe Brown (Signature)' },
+                    { hex: '#3A2C26' as const, label: 'Espresso Ink' },
+                    { hex: '#D9A7A7' as const, label: 'Blush Pink' },
+                    { hex: '#D7C2A8' as const, label: 'Champagne Beige' },
                   ].map((swatch) => {
                     const active = settingsDraft.accentColor === swatch.hex;
                     return (
@@ -1442,11 +1449,11 @@ export function OwnerDashboard({
                           setSettingsDraft((s) => ({ ...s, accentColor: swatch.hex }))
                         }
                         className={`flex items-center gap-2.5 px-4 py-2.5 border text-xs font-semibold cursor-pointer ${
-                          active ? 'border-black bg-black text-white' : 'border-black/20 bg-white text-black'
+                          active ? 'border-[#3A2C26] bg-[#3A2C26] text-[#F9F7F3]' : 'border-black/20 bg-white text-black'
                         }`}
                       >
                         <span
-                          className="w-4 h-4 border border-white/30"
+                          className="w-4 h-4 border border-black/20"
                           style={{ backgroundColor: swatch.hex }}
                         />
                         <span>{swatch.label}</span>
@@ -1504,16 +1511,16 @@ export function OwnerDashboard({
                           ...s.heroSlides,
                           {
                             id: `slide_${Date.now()}`,
-                            title: 'New Capsule Drop',
-                            subtitle: 'Limited seasonal essentials tailored for daily wear',
+                            title: 'Festive Silk & Lawn Edit',
+                            subtitle: 'Curated Pakistani stitched suits and 3-piece unstitched suites.',
                             ctaLabel: 'Explore Drop',
-                            image: '/src/assets/images/hero_poprix_campaign_1796288216808.jpg',
+                            image: '/src/assets/images/hero_womens_couture_1797526561879.jpg',
                             targetFilter: 'All',
                           },
                         ],
                       }))
                     }
-                    className="px-3 py-1.5 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                    className="px-3 py-1.5 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] cursor-pointer"
                   >
                     + Add Slide
                   </button>
@@ -1712,7 +1719,7 @@ export function OwnerDashboard({
                       onChange={(e) =>
                         setSettingsDraft((s) => ({ ...s, announcementEnabled: e.target.checked }))
                       }
-                      className="accent-[#104934]"
+                      className="accent-[#8B6F63]"
                     />
                     <span className="font-medium text-black">Show Top Announcement Bar</span>
                   </label>
@@ -1729,7 +1736,7 @@ export function OwnerDashboard({
                           },
                         }))
                       }
-                      className="accent-[#104934]"
+                      className="accent-[#8B6F63]"
                     />
                     <span className="font-medium text-black">Show 6-Card Category Strip</span>
                   </label>
@@ -1746,7 +1753,7 @@ export function OwnerDashboard({
                           },
                         }))
                       }
-                      className="accent-[#104934]"
+                      className="accent-[#8B6F63]"
                     />
                     <span className="font-medium text-black">Show Newsletter Signup Bar</span>
                   </label>
@@ -1756,7 +1763,7 @@ export function OwnerDashboard({
               <button
                 type="submit"
                 disabled={savingSettings}
-                className="px-7 py-3 bg-black text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#104934] disabled:opacity-60 transition-colors cursor-pointer"
+                className="px-7 py-3 bg-black text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#8B6F63] disabled:opacity-60 transition-colors cursor-pointer"
               >
                 {savingSettings ? 'Publishing...' : 'Publish Customizations Live'}
               </button>
@@ -1778,7 +1785,7 @@ export function OwnerDashboard({
                 <button
                   type="button"
                   onClick={openNewProductModal}
-                  className="px-3.5 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                  className="px-3.5 py-2 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] cursor-pointer"
                 >
                   + New Piece
                 </button>
@@ -1831,7 +1838,7 @@ export function OwnerDashboard({
                           <td className="py-3 px-3 text-black/75">{product.category}</td>
                           <td className="py-3 px-3 text-black/75">
                             {product.sizeChart && product.sizeChart.length > 0 ? (
-                              <span className="text-[#104934] font-semibold">
+                              <span className="text-[#8B6F63] font-semibold">
                                 {product.sizeChart.length} rows
                               </span>
                             ) : (
@@ -1844,7 +1851,7 @@ export function OwnerDashboard({
                           <td className="py-3 px-3 text-right font-semibold text-black">
                             {formatMoney(product.price, settings.currencySymbol, settings.currencyCode)}
                           </td>
-                          <td className="py-3 px-3 text-right font-semibold text-[#104934]">
+                          <td className="py-3 px-3 text-right font-semibold text-[#8B6F63]">
                             {m.marginPercent}%
                           </td>
                           <td className="py-3 px-3 text-right">{totalStock}</td>
@@ -1904,7 +1911,7 @@ export function OwnerDashboard({
                   <button
                     type="button"
                     onClick={() => setNewSupplierOpen(true)}
-                    className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                    className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] cursor-pointer"
                   >
                     + Connect Custom Supplier
                   </button>
@@ -1919,13 +1926,13 @@ export function OwnerDashboard({
                       <div className="p-5 border-b border-black/15 flex flex-wrap items-start justify-between gap-4">
                         <div>
                           <div className="flex items-center gap-3 mb-1">
-                            <Globe className="w-4 h-4 text-[#104934]" />
+                            <Globe className="w-4 h-4 text-[#8B6F63]" />
                             <h3 className="text-base font-semibold text-black">
                               {provider.name}
                             </h3>
                             <span
                               className={`text-xs font-semibold ${
-                                isConnected ? 'text-[#104934]' : 'text-black/60'
+                                isConnected ? 'text-[#8B6F63]' : 'text-black/60'
                               }`}
                             >
                               · {isConnected ? 'Connected' : 'Disconnected'}
@@ -1950,16 +1957,16 @@ export function OwnerDashboard({
                                 setFeedForm({
                                   supplierSku: `${provider.id.replace('ds_', '').toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`,
                                   title: '',
-                                  category: 'New Arrivals',
-                                  subCategory: 'Outerwear',
-                                  gender: 'UNISEX',
-                                  supplierCost: 2400,
-                                  fabric: '100% Combed Heavyweight Cotton',
-                                  fit: 'Relaxed Contemporary Fit',
-                                  image: STUDIO_IMAGE_PRESETS[0].url,
+                                  category: 'Stitched',
+                                  subCategory: '3-Piece Stitched',
+                                  gender: 'WOMEN',
+                                  supplierCost: 3400,
+                                  fabric: 'Digital Embroidered Swiss Lawn',
+                                  fit: '3-Piece Suite',
+                                  image: STUDIO_IMAGE_PRESETS[1].url,
                                 });
                               }}
-                              className="inline-flex items-center gap-1 px-3.5 py-2 bg-[#104934] text-white text-xs font-semibold hover:bg-black transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-3.5 py-2 bg-[#8B6F63] text-white text-xs font-semibold hover:bg-black transition-colors cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>Link SKU</span>
@@ -2008,7 +2015,7 @@ export function OwnerDashboard({
                                 setConnectApiKey('');
                                 setConnectMarkup(provider.markupPercent);
                               }}
-                              className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                              className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] cursor-pointer"
                             >
                               Connect Supplier
                             </button>
@@ -2071,7 +2078,7 @@ export function OwnerDashboard({
                                         )}
                                       </strong>
                                     </span>
-                                    <span className="text-[#104934] font-semibold">
+                                    <span className="text-[#8B6F63] font-semibold">
                                       +{formatMoney(
                                         estProfit,
                                         settings.currencySymbol,
@@ -2093,10 +2100,10 @@ export function OwnerDashboard({
                                     }}
                                     className={`px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                                       alreadyImported
-                                        ? 'bg-black/[0.04] text-[#104934] border border-[#104934]/30 cursor-default'
+                                        ? 'bg-black/[0.04] text-[#8B6F63] border border-[#8B6F63]/30 cursor-default'
                                         : !isConnected
                                         ? 'bg-black/10 text-black/45 cursor-not-allowed'
-                                        : 'bg-black text-white hover:bg-[#104934] cursor-pointer'
+                                        : 'bg-black text-white hover:bg-[#8B6F63] cursor-pointer'
                                     }`}
                                   >
                                     {alreadyImported
@@ -2168,7 +2175,7 @@ export function OwnerDashboard({
                     )}
 
                     {cloudSyncEmail ? (
-                      <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#104934]/10 text-[#104934] text-xs font-semibold">
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-[#8B6F63]/10 text-[#8B6F63] text-xs font-semibold">
                         <Check className="w-3.5 h-3.5 shrink-0" />
                         <span>Cloud Synced</span>
                         {onDisconnectCloudSync && (
@@ -2187,7 +2194,7 @@ export function OwnerDashboard({
                           type="button"
                           disabled={cloudSyncLoading}
                           onClick={() => void onConnectCloudSync()}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#104934] text-white text-xs font-semibold hover:bg-black disabled:opacity-60 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#8B6F63] text-white text-xs font-semibold hover:bg-black disabled:opacity-60 transition-colors cursor-pointer"
                         >
                           <Globe className="w-3.5 h-3.5" />
                           <span>
@@ -2208,7 +2215,7 @@ export function OwnerDashboard({
                 )}
 
                 {storageMode === 'ephemeral' && !cloudSyncEmail && (
-                  <div className="px-5 py-3.5 bg-[#f6f9f7] border-b border-[#104934]/20 text-xs text-black/80 flex flex-wrap items-center justify-between gap-3">
+                  <div className="px-5 py-3.5 bg-[#F9F7F3] border-b border-[#8B6F63]/20 text-xs text-black/80 flex flex-wrap items-center justify-between gap-3">
                     <p className="leading-relaxed">
                       <strong>Why older Vercel orders might not show here automatically:</strong>{' '}
                       Without Upstash Redis / Vercel KV env vars, serverless functions clear temporary
@@ -2277,15 +2284,52 @@ export function OwnerDashboard({
                               {order.items.map((i) => `${i.quantity}× ${i.title} (${i.size})`).join(', ')}
                             </td>
                           <td className="py-3.5 px-4">
-                            <span className="uppercase font-medium">{order.paymentMethod}</span>
-                            <span className="block text-[11px] text-black/60">
-                              {order.paymentStatus === 'paid' ? 'Paid' : 'COD Due'}
+                            <span className="uppercase font-medium">
+                              {order.paymentMethod === 'bank_transfer'
+                                ? 'BANK TRANSFER'
+                                : order.paymentMethod}
                             </span>
+                            <span
+                              className={`block text-[11px] ${
+                                order.paymentStatus === 'pending_transfer'
+                                  ? 'text-amber-700 font-semibold'
+                                  : order.paymentStatus === 'paid'
+                                  ? 'text-[#8B6F63] font-medium'
+                                  : 'text-black/60'
+                              }`}
+                            >
+                              {order.paymentStatus === 'paid'
+                                ? 'Paid'
+                                : order.paymentStatus === 'pending_transfer'
+                                ? 'Awaiting Transfer'
+                                : 'COD Due'}
+                            </span>
+                            {order.paymentReference && (
+                              <span className="block text-[10px] font-mono text-black/65 mt-0.5">
+                                Ref: {order.paymentReference}
+                              </span>
+                            )}
+                            {order.paymentStatus === 'pending_transfer' && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await onUpdateOrderStatus(
+                                    order.id,
+                                    order.fulfillmentStatus,
+                                    'paid'
+                                  );
+                                  notify(`Marked ${order.orderNumber} bank transfer as Paid.`);
+                                }}
+                                className="mt-1 text-[10px] font-semibold underline text-[#8B6F63] hover:text-black cursor-pointer"
+                              >
+                                Mark Transfer Paid
+                              </button>
+                            )}
                           </td>
                           <td className="py-3.5 px-4 text-right font-semibold">
                             {formatMoney(order.total, settings.currencySymbol, settings.currencyCode)}
                           </td>
-                          <td className="py-3.5 px-4 text-right font-semibold text-[#104934]">
+                          <td className="py-3.5 px-4 text-right font-semibold text-[#8B6F63]">
                             {formatMoney(
                               order.grossProfit,
                               settings.currencySymbol,
@@ -2297,7 +2341,7 @@ export function OwnerDashboard({
                               <span
                                 className={`inline-block text-[11px] font-semibold ${
                                   bothSent || customerOnly
-                                    ? 'text-[#104934]'
+                                    ? 'text-[#8B6F63]'
                                     : mailInfo?.error
                                     ? 'text-red-700'
                                     : 'text-amber-700'
@@ -2343,7 +2387,7 @@ export function OwnerDashboard({
                                         setResendingOrderId(null);
                                       }
                                     }}
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-black underline hover:text-[#104934] disabled:opacity-50 cursor-pointer"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-black underline hover:text-[#8B6F63] disabled:opacity-50 cursor-pointer"
                                   >
                                     <Mail className="w-3 h-3" />
                                     <span>{isSendingThis ? 'Sending...' : 'Send / Resend'}</span>
@@ -2512,7 +2556,7 @@ export function OwnerDashboard({
                 {/* Owner Email Integration Block */}
                 <div className="border-t border-black/15 pt-5 space-y-4">
                   <div className="flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-[#104934]" />
+                    <Mail className="w-4 h-4 text-[#8B6F63]" />
                     <h3 className="text-sm font-semibold text-black">
                       Owner &amp; Client Email Integration
                     </h3>
@@ -2557,7 +2601,7 @@ export function OwnerDashboard({
                         onChange={(e) =>
                           setSettingsDraft((s) => ({ ...s, orderAlertsEnabled: e.target.checked }))
                         }
-                        className="accent-[#104934]"
+                        className="accent-[#8B6F63]"
                       />
                       <span className="font-medium text-black">
                         Enable Owner Order Alert Routing
@@ -2573,7 +2617,7 @@ export function OwnerDashboard({
                             newsletterWelcomeEnabled: e.target.checked,
                           }))
                         }
-                        className="accent-[#104934]"
+                        className="accent-[#8B6F63]"
                       />
                       <span className="font-medium text-black">
                         Enable Newsletter Welcome Dispatch
@@ -2582,21 +2626,195 @@ export function OwnerDashboard({
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2.5 text-xs font-medium text-black cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={settingsDraft.codEnabled}
-                    onChange={(e) => setSettingsDraft((s) => ({ ...s, codEnabled: e.target.checked }))}
-                    className="accent-[#104934]"
-                  />
-                  <span>Enable Cash on Delivery (COD) at Checkout</span>
-                </label>
+                {/* Checkout Payment & Bank Account / IBAN Payout Settings */}
+                <div className="border-t border-black/15 pt-5 space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Landmark className="w-4 h-4 text-[#8B6F63]" />
+                    <h3 className="text-sm font-semibold text-black">
+                      Checkout Payment Options &amp; Bank Account / IBAN Setup
+                    </h3>
+                  </div>
+                  <p className="text-xs text-black/60">
+                    Enable Cash on Delivery (COD) and/or add your official Bank Account, Account Title, and IBAN so customers can pay via Direct Bank Transfer / Raast at checkout.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <label className="flex items-center gap-2.5 p-3 bg-white border border-black/15 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={settingsDraft.codEnabled}
+                        onChange={(e) =>
+                          setSettingsDraft((s) => ({ ...s, codEnabled: e.target.checked }))
+                        }
+                        className="accent-[#8B6F63]"
+                      />
+                      <span className="font-medium text-black">
+                        Enable Cash on Delivery (COD) at Checkout
+                      </span>
+                    </label>
+
+                    <label className="flex items-center gap-2.5 p-3 bg-white border border-black/15 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(settingsDraft.bankAccount?.enabled)}
+                        onChange={(e) =>
+                          setSettingsDraft((s) => ({
+                            ...s,
+                            bankAccount: {
+                              enabled: e.target.checked,
+                              bankName: s.bankAccount?.bankName || '',
+                              accountTitle: s.bankAccount?.accountTitle || '',
+                              accountNumber: s.bankAccount?.accountNumber || '',
+                              iban: s.bankAccount?.iban || '',
+                              instructions:
+                                s.bankAccount?.instructions ||
+                                'Transfer total via IBFT / Raast and share your transaction reference or reply to your order confirmation email.',
+                            },
+                          }))
+                        }
+                        className="accent-[#8B6F63]"
+                      />
+                      <span className="font-medium text-black">
+                        Enable Direct Bank Transfer (IBAN / Raast)
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="p-4 bg-[#F9F7F3] border border-black/15 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-black mb-1.5">
+                          Bank Name
+                        </label>
+                        <input
+                          type="text"
+                          value={settingsDraft.bankAccount?.bankName || ''}
+                          onChange={(e) =>
+                            setSettingsDraft((s) => ({
+                              ...s,
+                              bankAccount: {
+                                enabled: Boolean(s.bankAccount?.enabled),
+                                bankName: e.target.value,
+                                accountTitle: s.bankAccount?.accountTitle || '',
+                                accountNumber: s.bankAccount?.accountNumber || '',
+                                iban: s.bankAccount?.iban || '',
+                                instructions: s.bankAccount?.instructions || '',
+                              },
+                            }))
+                          }
+                          placeholder="e.g. Meezan Bank / HBL / Bank Alfalah"
+                          className="w-full px-3 py-2 text-sm bg-white border border-black/25"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-black mb-1.5">
+                          Account Title (Name)
+                        </label>
+                        <input
+                          type="text"
+                          value={settingsDraft.bankAccount?.accountTitle || ''}
+                          onChange={(e) =>
+                            setSettingsDraft((s) => ({
+                              ...s,
+                              bankAccount: {
+                                enabled: Boolean(s.bankAccount?.enabled),
+                                bankName: s.bankAccount?.bankName || '',
+                                accountTitle: e.target.value,
+                                accountNumber: s.bankAccount?.accountNumber || '',
+                                iban: s.bankAccount?.iban || '',
+                                instructions: s.bankAccount?.instructions || '',
+                              },
+                            }))
+                          }
+                          placeholder="e.g. AVOR APPAREL SMC PVT LTD"
+                          className="w-full px-3 py-2 text-sm bg-white border border-black/25"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-black mb-1.5">
+                          Account Number
+                        </label>
+                        <input
+                          type="text"
+                          value={settingsDraft.bankAccount?.accountNumber || ''}
+                          onChange={(e) =>
+                            setSettingsDraft((s) => ({
+                              ...s,
+                              bankAccount: {
+                                enabled: Boolean(s.bankAccount?.enabled),
+                                bankName: s.bankAccount?.bankName || '',
+                                accountTitle: s.bankAccount?.accountTitle || '',
+                                accountNumber: e.target.value,
+                                iban: s.bankAccount?.iban || '',
+                                instructions: s.bankAccount?.instructions || '',
+                              },
+                            }))
+                          }
+                          placeholder="e.g. 02130104558891"
+                          className="w-full px-3 py-2 text-sm font-mono bg-white border border-black/25"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-black mb-1.5">
+                          IBAN Number
+                        </label>
+                        <input
+                          type="text"
+                          value={settingsDraft.bankAccount?.iban || ''}
+                          onChange={(e) =>
+                            setSettingsDraft((s) => ({
+                              ...s,
+                              bankAccount: {
+                                enabled: Boolean(s.bankAccount?.enabled),
+                                bankName: s.bankAccount?.bankName || '',
+                                accountTitle: s.bankAccount?.accountTitle || '',
+                                accountNumber: s.bankAccount?.accountNumber || '',
+                                iban: e.target.value.toUpperCase(),
+                                instructions: s.bankAccount?.instructions || '',
+                              },
+                            }))
+                          }
+                          placeholder="e.g. PK36MEZN0002130104558891"
+                          className="w-full px-3 py-2 text-sm font-mono bg-white border border-black/25 uppercase"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-black mb-1.5">
+                        Transfer Instructions (Shown to Customers at Checkout &amp; Email)
+                      </label>
+                      <input
+                        type="text"
+                        value={settingsDraft.bankAccount?.instructions || ''}
+                        onChange={(e) =>
+                          setSettingsDraft((s) => ({
+                            ...s,
+                            bankAccount: {
+                              enabled: Boolean(s.bankAccount?.enabled),
+                              bankName: s.bankAccount?.bankName || '',
+                              accountTitle: s.bankAccount?.accountTitle || '',
+                              accountNumber: s.bankAccount?.accountNumber || '',
+                              iban: s.bankAccount?.iban || '',
+                              instructions: e.target.value,
+                            },
+                          }))
+                        }
+                        placeholder="Transfer via IBFT / Raast and enter your reference ID above or reply to confirmation email."
+                        className="w-full px-3 py-2 text-xs bg-white border border-black/25"
+                      />
+                    </div>
+                  </div>
+                </div>
 
                 <button
                   type="submit"
-                  className="px-6 py-3 bg-black text-white text-xs font-semibold hover:bg-[#104934] transition-colors cursor-pointer"
+                  className="px-6 py-3 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] transition-colors cursor-pointer"
                 >
-                  Save Store &amp; Email Settings
+                  Save Store, Bank &amp; Email Settings
                 </button>
               </form>
 
@@ -2605,7 +2823,7 @@ export function OwnerDashboard({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2">
-                      <Eye className="w-4 h-4 text-[#104934]" />
+                      <Eye className="w-4 h-4 text-[#8B6F63]" />
                       <h3 className="text-sm font-semibold text-black">
                         Automated Email Design &amp; Live Delivery
                       </h3>
@@ -2619,7 +2837,7 @@ export function OwnerDashboard({
                     <span
                       className={`px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider ${
                         emailStatus?.configured
-                          ? 'bg-[#104934]/10 text-[#104934]'
+                          ? 'bg-[#8B6F63]/10 text-[#8B6F63]'
                           : 'bg-amber-50 text-amber-900'
                       }`}
                     >
@@ -2643,7 +2861,7 @@ export function OwnerDashboard({
                   {emailStatus?.envChecks && (
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
                       <span className="font-semibold text-black/65 uppercase tracking-wider mr-1 inline-flex items-center gap-1">
-                        <KeyRound className="w-3.5 h-3.5 text-[#104934]" />
+                        <KeyRound className="w-3.5 h-3.5 text-[#8B6F63]" />
                         Server Env Readiness:
                       </span>
                       {(
@@ -2658,7 +2876,7 @@ export function OwnerDashboard({
                           key={envName}
                           className={`px-2.5 py-1 font-mono font-semibold ${
                             isSet
-                              ? 'bg-[#104934] text-white'
+                              ? 'bg-[#8B6F63] text-white'
                               : 'bg-white border border-black/15 text-black/55'
                           }`}
                         >
@@ -2681,7 +2899,7 @@ export function OwnerDashboard({
                       type="button"
                       onClick={() => void handleSendTestEmail('test')}
                       disabled={testEmailSending}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#104934] disabled:opacity-60 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] disabled:opacity-60 transition-colors cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>{testEmailSending ? 'Sending...' : 'Send Test Email'}</span>
@@ -2690,7 +2908,7 @@ export function OwnerDashboard({
                       type="button"
                       onClick={() => void handleSendTestEmail('sample_order')}
                       disabled={testEmailSending}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#104934] text-white text-xs font-semibold hover:bg-black disabled:opacity-60 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#8B6F63] text-white text-xs font-semibold hover:bg-black disabled:opacity-60 transition-colors cursor-pointer"
                     >
                       <Mail className="w-3.5 h-3.5" />
                       <span>Send Sample Order Email</span>
@@ -2699,8 +2917,8 @@ export function OwnerDashboard({
                 </div>
 
                 {emailStatus && !emailStatus.configured && (
-                  <div className="bg-[#f6f9f7] border border-[#104934]/25 p-5 space-y-3 text-xs text-black">
-                    <p className="font-semibold text-[#104934] uppercase tracking-wider text-[11px]">
+                  <div className="bg-[#F9F7F3] border border-[#8B6F63]/25 p-5 space-y-3 text-xs text-black">
+                    <p className="font-semibold text-[#8B6F63] uppercase tracking-wider text-[11px]">
                       Activate Live Email Delivery to {emailStatus.ownerEmail || 'avorclo252@gmail.com'} &amp; Customers
                     </p>
                     <p className="text-black/75 leading-relaxed">
@@ -2745,7 +2963,7 @@ export function OwnerDashboard({
                 )}
 
                 {emailStatus?.configured && emailStatus.diagnostic && (
-                  <div className="bg-[#104934]/[0.06] px-4 py-3 text-xs text-[#104934] font-medium">
+                  <div className="bg-[#8B6F63]/[0.06] px-4 py-3 text-xs text-[#8B6F63] font-medium">
                     {emailStatus.diagnostic} · Sender: {emailStatus.senderAddress}
                   </div>
                 )}
@@ -2907,7 +3125,7 @@ export function OwnerDashboard({
                       required
                       value={prodForm.title}
                       onChange={(e) => setProdForm((f) => ({ ...f, title: e.target.value }))}
-                      placeholder="e.g. Tailored Cashmere Polo"
+                      placeholder="e.g. ZARI ORGANZA 3-PIECE STITCHED SUITE"
                       className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
                     />
                   </div>
@@ -2937,9 +3155,10 @@ export function OwnerDashboard({
                       className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
                     >
                       <option value="New Arrivals">New Arrivals</option>
-                      <option value="Men">Men</option>
-                      <option value="Women">Women</option>
-                      <option value="Juniors">Juniors</option>
+                      <option value="Stitched">Stitched</option>
+                      <option value="Unstitched">Unstitched</option>
+                      <option value="Luxury Pret">Luxury Pret</option>
+                      <option value="Formals">Formals</option>
                       <option value="Accessories">Accessories</option>
                     </select>
                   </div>
@@ -2957,21 +3176,22 @@ export function OwnerDashboard({
                       }
                       className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
                     >
-                      <option value="T-Shirts">T-Shirts</option>
-                      <option value="Polos">Polos</option>
-                      <option value="Shirts">Shirts</option>
-                      <option value="Sweatshirts & Hoodies">Sweatshirts &amp; Hoodies</option>
-                      <option value="Sweaters">Sweaters</option>
-                      <option value="Outerwear">Outerwear</option>
-                      <option value="Denim">Denim</option>
-                      <option value="Trousers">Trousers</option>
-                      <option value="Footwear">Footwear</option>
-                      <option value="Accessories">Accessories</option>
+                      <option value="3-Piece Stitched">3-Piece Stitched</option>
+                      <option value="2-Piece Stitched">2-Piece Stitched</option>
+                      <option value="3-Piece Unstitched">3-Piece Unstitched</option>
+                      <option value="2-Piece Unstitched">2-Piece Unstitched</option>
+                      <option value="Luxury Pret">Luxury Pret</option>
+                      <option value="Festive Formals">Festive Formals</option>
+                      <option value="Co-Ords & Kurtis">Co-Ords &amp; Kurtis</option>
+                      <option value="Lawn & Cotton">Lawn &amp; Cotton</option>
+                      <option value="Silk & Organza">Silk &amp; Organza</option>
+                      <option value="Velvet">Velvet</option>
+                      <option value="Dupattas & Shawls">Dupattas &amp; Shawls</option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-black mb-1">
-                      Gender Tag
+                      Collection Audience
                     </label>
                     <select
                       value={prodForm.gender}
@@ -2980,10 +3200,7 @@ export function OwnerDashboard({
                       }
                       className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
                     >
-                      <option value="MEN">MEN</option>
                       <option value="WOMEN">WOMEN</option>
-                      <option value="JUNIORS">JUNIORS</option>
-                      <option value="UNISEX">UNISEX</option>
                     </select>
                   </div>
                   <div>
@@ -2994,7 +3211,7 @@ export function OwnerDashboard({
                       type="text"
                       value={prodForm.collection}
                       onChange={(e) => setProdForm((f) => ({ ...f, collection: e.target.value }))}
-                      placeholder="AVOR Studio"
+                      placeholder="AVOR Women"
                       className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
                     />
                   </div>
@@ -3003,13 +3220,13 @@ export function OwnerDashboard({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-black mb-1">
-                      Subtitle / Fit Label
+                      Subtitle / Silhouette Label
                     </label>
                     <input
                       type="text"
                       value={prodForm.subtitle}
                       onChange={(e) => setProdForm((f) => ({ ...f, subtitle: e.target.value }))}
-                      placeholder="RELAXED FIT | MEN"
+                      placeholder="3-PIECE STITCHED | WOMEN"
                       className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
                     />
                   </div>
@@ -3045,7 +3262,7 @@ export function OwnerDashboard({
                       type="checkbox"
                       checked={prodForm.active}
                       onChange={(e) => setProdForm((f) => ({ ...f, active: e.target.checked }))}
-                      className="accent-[#104934]"
+                      className="accent-[#8B6F63]"
                     />
                     <span>Active on Storefront</span>
                   </label>
@@ -3054,7 +3271,7 @@ export function OwnerDashboard({
                       type="checkbox"
                       checked={prodForm.featured}
                       onChange={(e) => setProdForm((f) => ({ ...f, featured: e.target.checked }))}
-                      className="accent-[#104934]"
+                      className="accent-[#8B6F63]"
                     />
                     <span>Feature in Homepage Drops</span>
                   </label>
@@ -3076,7 +3293,7 @@ export function OwnerDashboard({
                     <label className="block text-[11px] font-medium text-black/65">
                       Gallery Angles for Product Detail Slider (optional)
                     </label>
-                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-black text-white text-[11px] font-semibold hover:bg-[#104934] transition-colors cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-black text-white text-[11px] font-semibold hover:bg-[#8B6F63] transition-colors cursor-pointer">
                       <Upload className="w-3 h-3" />
                       <span>{galleryUploading ? 'Uploading...' : '+ Upload Gallery Photos'}</span>
                       <input
@@ -3221,12 +3438,12 @@ export function OwnerDashboard({
                 <div className="flex items-center justify-between text-xs pt-2 border-t border-black/10 tabular-nums">
                   <span>
                     Net Profit / Unit:{' '}
-                    <strong className="text-[#104934]">
+                    <strong className="text-[#8B6F63]">
                       {formatMoney(formMargin.profit, settings.currencySymbol, settings.currencyCode)}
                     </strong>
                   </span>
                   <span>
-                    Gross Margin: <strong className="text-[#104934]">{formMargin.marginPercent}%</strong>
+                    Gross Margin: <strong className="text-[#8B6F63]">{formMargin.marginPercent}%</strong>
                   </span>
                 </div>
               </div>
@@ -3243,24 +3460,36 @@ export function OwnerDashboard({
                       onClick={() =>
                         setProdForm((f) => ({
                           ...f,
-                          stockBySize: { XS: 10, S: 15, M: 20, L: 15, XL: 10 },
+                          stockBySize: { XS: 8, S: 15, M: 20, L: 14, XL: 8 },
                         }))
                       }
                       className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
                     >
-                      XS–XL
+                      Stitched XS–XL
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         setProdForm((f) => ({
                           ...f,
-                          stockBySize: { '40': 6, '41': 10, '42': 12, '43': 10, '44': 6 },
+                          stockBySize: { '3-PC UNSTITCHED': 25 },
                         }))
                       }
                       className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
                     >
-                      EU 40–44
+                      3-Pc Unstitched
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProdForm((f) => ({
+                          ...f,
+                          stockBySize: { '2-PC UNSTITCHED': 25 },
+                        }))
+                      }
+                      className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
+                    >
+                      2-Pc Unstitched
                     </button>
                     <button
                       type="button"
@@ -3337,7 +3566,7 @@ export function OwnerDashboard({
                       }));
                       setNewSizeLabel('');
                     }}
-                    className="px-3 py-1.5 bg-black text-white text-xs font-semibold hover:bg-[#104934] cursor-pointer"
+                    className="px-3 py-1.5 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] cursor-pointer"
                   >
                     + Add Size
                   </button>
@@ -3358,7 +3587,7 @@ export function OwnerDashboard({
                         colors: [...f.colors, { name: 'Crisp White', hex: '#FFFFFF', stock: 15 }],
                       }))
                     }
-                    className="px-2.5 py-1 bg-black text-white text-[11px] font-semibold hover:bg-[#104934] cursor-pointer"
+                    className="px-2.5 py-1 bg-black text-white text-[11px] font-semibold hover:bg-[#8B6F63] cursor-pointer"
                   >
                     + Add Color
                   </button>
@@ -3448,39 +3677,39 @@ export function OwnerDashboard({
                       onClick={() =>
                         setProdForm((f) => ({
                           ...f,
-                          sizeChartNote: 'Measurements in inches — laid flat across garment',
-                          sizeChart: APPAREL_CHART_PRESET.map((r) => ({ ...r })),
+                          sizeChartNote: 'Ready-to-wear stitched garment measurements in inches',
+                          sizeChart: STITCHED_PRET_CHART_PRESET.map((r) => ({ ...r })),
                         }))
                       }
                       className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
                     >
-                      Fill Apparel
+                      Fill Stitched Pret
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         setProdForm((f) => ({
                           ...f,
-                          sizeChartNote: 'Waist & outseam measurements in inches',
-                          sizeChart: DENIM_CHART_PRESET.map((r) => ({ ...r })),
+                          sizeChartNote: 'Tunic & co-ord measurements in inches',
+                          sizeChart: COORDS_KURTI_CHART_PRESET.map((r) => ({ ...r })),
                         }))
                       }
                       className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
                     >
-                      Fill Denim/Trousers
+                      Fill Co-Ords/Kurtis
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         setProdForm((f) => ({
                           ...f,
-                          sizeChartNote: 'European sizing measured by inner sole length in CM',
-                          sizeChart: FOOTWEAR_CHART_PRESET.map((r) => ({ ...r })),
+                          sizeChartNote: 'Unstitched fabric suite yardage — tailored to your measurements',
+                          sizeChart: UNSTITCHED_CUT_PRESET.map((r) => ({ ...r })),
                         }))
                       }
                       className="px-2 py-1 text-[11px] border border-black/20 hover:border-black cursor-pointer"
                     >
-                      Fill Footwear
+                      Fill Unstitched Cuts
                     </button>
                     <button
                       type="button"
@@ -3490,7 +3719,7 @@ export function OwnerDashboard({
                           sizeChart: [...f.sizeChart, { size: '' }],
                         }))
                       }
-                      className="px-2.5 py-1 bg-black text-white text-[11px] font-semibold hover:bg-[#104934] cursor-pointer"
+                      className="px-2.5 py-1 bg-[#3A2C26] text-[#F9F7F3] text-[11px] font-semibold hover:bg-[#8B6F63] cursor-pointer"
                     >
                       + Add Row
                     </button>
@@ -3501,7 +3730,7 @@ export function OwnerDashboard({
                   type="text"
                   value={prodForm.sizeChartNote}
                   onChange={(e) => setProdForm((f) => ({ ...f, sizeChartNote: e.target.value }))}
-                  placeholder="Size chart note (e.g. Measurements in inches — laid flat)"
+                  placeholder="Size chart note (e.g. Ready-to-wear garment measurements in inches)"
                   className="w-full px-3 py-1.5 text-xs border border-black/20 bg-white"
                 />
 
@@ -3509,14 +3738,17 @@ export function OwnerDashboard({
                   <div className="overflow-x-auto border border-black/10">
                     <table className="w-full text-left text-[11px]">
                       <thead>
-                        <tr className="border-b border-black/10 bg-black text-white">
-                          <th className="py-2 px-2 font-semibold">Size</th>
+                        <tr className="border-b border-black/10 bg-[#3A2C26] text-[#F9F7F3]">
+                          <th className="py-2 px-2 font-semibold">Size / Cut</th>
                           <th className="py-2 px-2 font-semibold">Chest</th>
-                          <th className="py-2 px-2 font-semibold">Length</th>
-                          <th className="py-2 px-2 font-semibold">Shoulder</th>
                           <th className="py-2 px-2 font-semibold">Waist</th>
+                          <th className="py-2 px-2 font-semibold">Hip</th>
+                          <th className="py-2 px-2 font-semibold">Shoulder</th>
+                          <th className="py-2 px-2 font-semibold">Length</th>
                           <th className="py-2 px-2 font-semibold">Sleeve</th>
-                          <th className="py-2 px-2 font-semibold">Foot CM</th>
+                          <th className="py-2 px-2 font-semibold">Shirt Cut</th>
+                          <th className="py-2 px-2 font-semibold">Trouser Cut</th>
+                          <th className="py-2 px-2 font-semibold">Dupatta Cut</th>
                           <th className="py-2 px-2 text-right font-semibold">Del</th>
                         </tr>
                       </thead>
@@ -3527,11 +3759,14 @@ export function OwnerDashboard({
                               [
                                 'size',
                                 'chest',
-                                'length',
-                                'shoulder',
                                 'waist',
+                                'hip',
+                                'shoulder',
+                                'length',
                                 'sleeve',
-                                'footLength',
+                                'shirtCut',
+                                'trouserCut',
+                                'dupattaCut',
                               ] as const
                             ).map((field) => (
                               <td key={field} className="p-1.5">
@@ -3543,8 +3778,8 @@ export function OwnerDashboard({
                                     next[idx] = { ...next[idx], [field]: e.target.value };
                                     setProdForm((f) => ({ ...f, sizeChart: next }));
                                   }}
-                                  placeholder={field === 'size' ? 'M' : '—'}
-                                  className="w-full min-w-[58px] px-2 py-1 text-xs border border-black/20 bg-white font-mono"
+                                  placeholder={field === 'size' ? 'S' : '—'}
+                                  className="w-full min-w-[68px] px-2 py-1 text-xs border border-black/20 bg-white font-mono"
                                 />
                               </td>
                             ))}
@@ -3603,7 +3838,7 @@ export function OwnerDashboard({
                     type="text"
                     value={prodForm.modelInfo}
                     onChange={(e) => setProdForm((f) => ({ ...f, modelInfo: e.target.value }))}
-                    placeholder="Model is 183cm wearing size M"
+                    placeholder={'Model is 5\'6" wearing size S'}
                     className="w-full px-3 py-2 text-sm border border-black/25 bg-white"
                   />
                 </div>
@@ -3657,7 +3892,7 @@ export function OwnerDashboard({
                 <button
                   type="submit"
                   disabled={savingProduct}
-                  className="px-6 py-2.5 text-xs font-semibold bg-black text-white hover:bg-[#104934] disabled:opacity-60 transition-colors cursor-pointer"
+                  className="px-6 py-2.5 text-xs font-semibold bg-black text-white hover:bg-[#8B6F63] disabled:opacity-60 transition-colors cursor-pointer"
                 >
                   {savingProduct
                     ? editingProductId
@@ -3745,7 +3980,7 @@ export function OwnerDashboard({
                   notify(`${connectModalProvider.name} connected and synced.`);
                   setConnectModalProvider(null);
                 }}
-                className="px-5 py-2 text-xs font-semibold bg-black text-white hover:bg-[#104934] cursor-pointer"
+                className="px-5 py-2 text-xs font-semibold bg-black text-white hover:bg-[#8B6F63] cursor-pointer"
               >
                 Save &amp; Connect
               </button>
@@ -3835,7 +4070,7 @@ export function OwnerDashboard({
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 text-xs font-semibold bg-black text-white hover:bg-[#104934] cursor-pointer"
+                className="px-5 py-2 text-xs font-semibold bg-black text-white hover:bg-[#8B6F63] cursor-pointer"
               >
                 Connect &amp; Sync
               </button>
@@ -3918,7 +4153,7 @@ export function OwnerDashboard({
                   required
                   value={feedForm.title}
                   onChange={(e) => setFeedForm((f) => ({ ...f, title: e.target.value }))}
-                  placeholder="e.g. ALIBABA HEAVYWEIGHT BOX TEE"
+                  placeholder="e.g. EMBROIDERED 3-PC LAWN SUITE"
                   className="w-full px-3 py-2 text-xs border border-black/25"
                 />
               </div>
@@ -3960,9 +4195,10 @@ export function OwnerDashboard({
                   className="w-full px-2 py-2 text-xs border border-black/25 bg-white"
                 >
                   <option value="New Arrivals">New Arrivals</option>
-                  <option value="Men">Men</option>
-                  <option value="Women">Women</option>
-                  <option value="Juniors">Juniors</option>
+                  <option value="Stitched">Stitched</option>
+                  <option value="Unstitched">Unstitched</option>
+                  <option value="Luxury Pret">Luxury Pret</option>
+                  <option value="Formals">Formals</option>
                   <option value="Accessories">Accessories</option>
                 </select>
               </div>
@@ -3978,20 +4214,21 @@ export function OwnerDashboard({
                   }
                   className="w-full px-2 py-2 text-xs border border-black/25 bg-white"
                 >
-                  <option value="Outerwear">Outerwear</option>
-                  <option value="T-Shirts">T-Shirts</option>
-                  <option value="Polos">Polos</option>
-                  <option value="Shirts">Shirts</option>
-                  <option value="Sweatshirts & Hoodies">Sweatshirts &amp; Hoodies</option>
-                  <option value="Sweaters">Sweaters</option>
-                  <option value="Denim">Denim</option>
-                  <option value="Trousers">Trousers</option>
-                  <option value="Footwear">Footwear</option>
-                  <option value="Accessories">Accessories</option>
+                  <option value="3-Piece Stitched">3-Piece Stitched</option>
+                  <option value="2-Piece Stitched">2-Piece Stitched</option>
+                  <option value="3-Piece Unstitched">3-Piece Unstitched</option>
+                  <option value="2-Piece Unstitched">2-Piece Unstitched</option>
+                  <option value="Luxury Pret">Luxury Pret</option>
+                  <option value="Festive Formals">Festive Formals</option>
+                  <option value="Co-Ords & Kurtis">Co-Ords &amp; Kurtis</option>
+                  <option value="Lawn & Cotton">Lawn &amp; Cotton</option>
+                  <option value="Silk & Organza">Silk &amp; Organza</option>
+                  <option value="Velvet">Velvet</option>
+                  <option value="Dupattas & Shawls">Dupattas &amp; Shawls</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">Gender</label>
+                <label className="block text-xs font-semibold mb-1">Audience</label>
                 <select
                   value={feedForm.gender}
                   onChange={(e) =>
@@ -3999,10 +4236,7 @@ export function OwnerDashboard({
                   }
                   className="w-full px-2 py-2 text-xs border border-black/25 bg-white"
                 >
-                  <option value="UNISEX">UNISEX</option>
-                  <option value="MEN">MEN</option>
                   <option value="WOMEN">WOMEN</option>
-                  <option value="JUNIORS">JUNIORS</option>
                 </select>
               </div>
             </div>
@@ -4030,7 +4264,7 @@ export function OwnerDashboard({
               <button
                 type="submit"
                 disabled={savingFeed}
-                className="px-5 py-2 text-xs font-semibold bg-[#104934] text-white hover:bg-black disabled:opacity-60 cursor-pointer"
+                className="px-5 py-2 text-xs font-semibold bg-[#8B6F63] text-white hover:bg-black disabled:opacity-60 cursor-pointer"
               >
                 {savingFeed ? 'Saving SKU...' : 'Save SKU to Feed'}
               </button>

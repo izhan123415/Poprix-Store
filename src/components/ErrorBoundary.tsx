@@ -29,13 +29,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-white text-black flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white border border-black/15 p-6 space-y-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#104934]">
+        <div className="min-h-screen bg-[#F9F7F3] text-[#3A2C26] flex items-center justify-center p-6">
+          <div className="max-w-md w-full bg-[#F9F7F3] border border-[#D7C2A8] p-6 space-y-4 shadow-[0_20px_50px_rgba(58,44,38,0.08)]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8B6F63]">
               AVOR Studio Notice
             </p>
-            <h1 className="text-lg font-semibold text-black">Something interrupted this view</h1>
-            <p className="text-xs text-black/65 leading-relaxed">
+            <h1 className="text-lg font-semibold text-[#3A2C26]">Something interrupted this view</h1>
+            <p className="text-xs text-[#3A2C26]/70 leading-relaxed">
               {this.state.message.startsWith('{')
                 ? 'Cloud sync permissions need verification with your authorized owner Google account.'
                 : this.state.message}
@@ -46,7 +46,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 this.setState({ hasError: false, message: '' });
                 window.location.reload();
               }}
-              className="px-5 py-2.5 bg-black text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#104934] transition-colors cursor-pointer"
+              className="px-5 py-2.5 bg-[#3A2C26] text-[#F9F7F3] text-xs font-semibold uppercase tracking-wider hover:bg-[#8B6F63] transition-colors cursor-pointer"
             >
               Reload Page
             </button>

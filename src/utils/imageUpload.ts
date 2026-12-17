@@ -115,9 +115,26 @@ export async function optimizeImageForFastUpload(file: File): Promise<File> {
     let blob = await canvasToBlobAsync(canvas, 'image/webp', 0.86);
     let outExt = 'webp';
 
+    if (blob && blob.type === 'image/webp' && blob.size > 360 * 1024) {
+      const compact = await canvasToBlobAsync(canvas, 'image/webp', 0.78);
+      if (compact && compact.size > 0 && compact.type === 'image/webp') {
+        blob = compact;
+      }
+      if (blob.size > 360 * 1024) {
+        const extraCompact = await canvasToBlobAsync(canvas, 'image/webp', 0.7);
+        if (extraCompact && extraCompact.size > 0 && extraCompact.type === 'image/webp') {
+          blob = extraCompact;
+        }
+      }
+    }
+
     if (!blob || blob.size === 0 || blob.type !== 'image/webp') {
-      blob = await canvasToBlobAsync(canvas, 'image/jpeg', 0.88);
+      blob = await canvasToBlobAsync(canvas, 'image/jpeg', 0.86);
       outExt = 'jpg';
+      if (blob && blob.size > 360 * 1024) {
+        const compactJpg = await canvasToBlobAsync(canvas, 'image/jpeg', 0.74);
+        if (compactJpg && compactJpg.size > 0) blob = compactJpg;
+      }
     }
 
     if (!blob || blob.size === 0 || blob.size >= file.size * 0.95) {

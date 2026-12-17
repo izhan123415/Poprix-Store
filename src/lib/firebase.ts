@@ -267,6 +267,9 @@ export async function saveOrderToFirestore(order: Order): Promise<boolean> {
     if (typeof order.discountCode === 'string' && order.discountCode.trim().length > 0) {
       payload.discountCode = order.discountCode.trim().slice(0, 32);
     }
+    if (typeof order.paymentReference === 'string' && order.paymentReference.trim().length > 0) {
+      payload.paymentReference = order.paymentReference.trim().slice(0, 80);
+    }
     const cleanEmailDelivery = sanitizeEmailDeliveryForFirestore(order.emailDelivery);
     if (cleanEmailDelivery) {
       payload.emailDelivery = cleanEmailDelivery;
@@ -316,6 +319,8 @@ export async function fetchCloudOrdersFromFirestore(): Promise<Order[]> {
         grossProfit: Number(raw.grossProfit) || 0,
         paymentMethod: (raw.paymentMethod as Order['paymentMethod']) || 'cod',
         paymentStatus: (raw.paymentStatus as Order['paymentStatus']) || 'pending_cod',
+        paymentReference:
+          typeof raw.paymentReference === 'string' ? raw.paymentReference : undefined,
         fulfillmentStatus: (raw.fulfillmentStatus as FulfillmentStatus) || 'processing',
         emailDelivery: raw.emailDelivery as Order['emailDelivery'],
       });

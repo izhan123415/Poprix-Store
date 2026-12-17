@@ -32,15 +32,15 @@ const sampleOrder: Order = {
   },
   items: [
     {
-      productId: 'prod_polo_01',
-      sku: 'AVR-PL-104',
-      title: 'HERITAGE PIQUÉ KNIT POLO',
+      productId: 'prod_st_noor_01',
+      sku: 'AVR-ST-101',
+      title: 'NOOR IVORY 3-PC RAW SILK PRET',
       price: 5490,
       costPrice: 2150,
       image: '/img.jpg',
       size: 'M',
-      colorName: 'Forest Emerald',
-      colorHex: '#104934',
+      colorName: 'Taupe Brown',
+      colorHex: '#8B6F63',
       quantity: 2,
     },
   ],
@@ -136,9 +136,9 @@ test('buildCustomerOrderEmail renders branded Thank-You HTML, swatch, SKU, timel
   assert.ok(email.html.includes('AVOR'));
   assert.ok(email.html.includes('#AVR-2099'));
   assert.ok(email.html.includes('avorclo252@gmail.com'));
-  assert.ok(email.html.includes('HERITAGE PIQUÉ KNIT POLO'));
-  assert.ok(email.html.includes('AVR-PL-104'));
-  assert.ok(email.html.includes('#104934'));
+  assert.ok(email.html.includes('NOOR IVORY 3-PC RAW SILK PRET'));
+  assert.ok(email.html.includes('AVR-ST-101'));
+  assert.ok(email.html.includes('#8B6F63'));
   assert.ok(email.html.includes('Order Placed'));
   assert.ok(email.html.includes('Zainab &lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.equal(email.html.includes('<script>alert(1)</script>'), false);
@@ -155,14 +155,14 @@ test('buildOwnerOrderEmail includes revenue, gross profit, client email, and zer
 
 test('Contact inquiry and newsletter welcome emails include branded thanks and support email', () => {
   const ownerNote = buildContactInquiryOwnerEmail(
-    { name: 'Omar', email: 'omar@example.com', message: 'Need M size advice' },
+    { name: 'Hira', email: 'hira@example.com', message: 'Need M size advice' },
     DEFAULT_SETTINGS
   );
   const custAck = buildContactInquiryCustomerEmail(
-    { name: 'Omar', email: 'omar@example.com', message: 'Need M size advice' },
+    { name: 'Hira', email: 'hira@example.com', message: 'Need M size advice' },
     DEFAULT_SETTINGS
   );
-  const welcome = buildNewsletterWelcomeEmail('omar@example.com', DEFAULT_SETTINGS);
+  const welcome = buildNewsletterWelcomeEmail('hira@example.com', DEFAULT_SETTINGS);
 
   assert.match(ownerNote.subject, /AVOR Inquiry/);
   assert.match(custAck.subject, /Thank you for contacting AVOR/);
@@ -170,4 +170,32 @@ test('Contact inquiry and newsletter welcome emails include branded thanks and s
   assert.ok(welcome.html.includes('AVOR10'));
   assert.ok(welcome.html.includes('Thank you for joining AVOR'));
 });
+
+test('Customer and owner emails render Direct Bank Transfer IBAN details and paymentReference when bank_transfer is chosen', () => {
+  const bankOrder: Order = {
+    ...sampleOrder,
+    paymentMethod: 'bank_transfer',
+    paymentStatus: 'pending_transfer',
+    paymentReference: 'TXN-MZN-4455',
+  };
+  const bankSettings = {
+    ...DEFAULT_SETTINGS,
+    bankAccount: {
+      enabled: true,
+      bankName: 'Meezan Bank',
+      accountTitle: "AVOR Women's Fashion",
+      accountNumber: '0101-99887766',
+      iban: 'PK36MEZN0002810109887766',
+      instructions: 'Send receipt after transfer.',
+    },
+  };
+  const custEmail = buildCustomerOrderEmail(bankOrder, bankSettings);
+  const ownerEmail = buildOwnerOrderEmail(bankOrder, bankSettings);
+
+  assert.ok(custEmail.html.includes('Direct Bank Transfer (IBAN / Raast)'));
+  assert.ok(custEmail.html.includes('PK36MEZN0002810109887766'));
+  assert.ok(custEmail.html.includes('TXN-MZN-4455'));
+  assert.ok(ownerEmail.html.includes('TXN-MZN-4455'));
+});
+
 

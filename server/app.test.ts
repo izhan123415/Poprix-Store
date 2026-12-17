@@ -31,11 +31,11 @@ test('signOwnerToken and verifyOwnerToken verify valid tokens and reject tampere
 
 test('sanitizeImageUrl allows root paths, svg presets, and http/https URLs while rejecting unsafe schemes', () => {
   assert.equal(
-    sanitizeImageUrl('/src/assets/images/hero_poprix_campaign_1796288216808.jpg'),
-    '/src/assets/images/hero_poprix_campaign_1796288216808.jpg'
+    sanitizeImageUrl('/src/assets/images/hero_womens_couture_1797526561879.jpg'),
+    '/src/assets/images/hero_womens_couture_1797526561879.jpg'
   );
   assert.equal(sanitizeImageUrl('svg:chelsea-boot'), 'svg:chelsea-boot');
-  assert.equal(sanitizeImageUrl('https://cdn.example.com/jacket.jpg'), 'https://cdn.example.com/jacket.jpg');
+  assert.equal(sanitizeImageUrl('https://cdn.example.com/suit.jpg'), 'https://cdn.example.com/suit.jpg');
   assert.equal(sanitizeImageUrl('javascript:alert(1)'), undefined);
   assert.equal(sanitizeImageUrl('data:text/html,<script>alert(1)</script>'), undefined);
   assert.equal(sanitizeImageUrl('   '), undefined);
@@ -232,30 +232,39 @@ test('POST and PATCH /api/products persist custom sizeChart, careInstructions, c
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        title: 'ATELIER STRUCTURED POLO',
-        subtitle: 'SLIM FIT | MEN',
+        title: 'ATELIER EMBROIDERED SILK PRET',
+        subtitle: '3-PIECE STITCHED | WOMEN',
         sku: 'AVR-TEST-901',
-        category: 'Men',
-        subCategory: 'Polos',
-        gender: 'MEN',
-        collection: 'Court Line',
+        category: 'Stitched',
+        subCategory: '3-Piece Stitched',
+        gender: 'WOMEN',
+        collection: 'Couture Line',
         price: 6800,
         costPrice: 2400,
-        description: 'Fine gauge mercerized cotton knit engineered for clean drape.',
-        fabric: '100% Pima Cotton',
-        fit: 'Tailored Slim Fit',
-        modelInfo: 'Model 184cm wears M',
-        careInstructions: ['Cold hand wash', 'Reshape while damp'],
+        description: 'Fine woven pure raw silk three-piece suit engineered for clean drape.',
+        fabric: '100% Pure Raw Silk',
+        fit: 'Tailored A-Line Fit',
+        modelInfo: "Model 5'7 wears S",
+        careInstructions: ['Dry clean recommended', 'Reshape while damp'],
         sizes: ['S', 'M', 'L'],
         stockBySize: { S: 9, M: 14, L: 6 },
         colors: [
-          { name: 'Jet Black', hex: '#000000', stock: 18 },
-          { name: 'Forest Emerald', hex: '#104934', stock: 11 },
+          { name: 'Ivory Cream', hex: '#F9F7F3', stock: 18 },
+          { name: 'Taupe Brown', hex: '#8B6F63', stock: 11 },
         ],
         sizeChartNote: 'Garment measurements in inches',
         sizeChart: [
-          { size: 'S', chest: '39"', length: '27.0"', shoulder: '17.0"' },
-          { size: 'M', chest: '41"', length: '28.0"', shoulder: '17.8"' },
+          {
+            size: 'S',
+            chest: '39"',
+            length: '27.0"',
+            shoulder: '17.0"',
+            hip: '40"',
+            shirtCut: '3.0m Shirt',
+            trouserCut: '2.5m Trouser',
+            dupattaCut: '2.5m Dupatta',
+          },
+          { size: 'M', chest: '41"', length: '28.0"', shoulder: '17.8"', hip: '42"' },
         ],
         badgeText: 'Limited',
       }),
@@ -263,7 +272,14 @@ test('POST and PATCH /api/products persist custom sizeChart, careInstructions, c
     assert.equal(createRes.status, 201);
     const created = (await createRes.json()) as {
       id: string;
-      sizeChart?: Array<{ size: string; chest?: string }>;
+      sizeChart?: Array<{
+        size: string;
+        chest?: string;
+        hip?: string;
+        shirtCut?: string;
+        trouserCut?: string;
+        dupattaCut?: string;
+      }>;
       sizeChartNote?: string;
       stockBySize: Record<string, number>;
       careInstructions: string[];
@@ -271,6 +287,10 @@ test('POST and PATCH /api/products persist custom sizeChart, careInstructions, c
     };
     assert.equal(created.sizeChart?.length, 2);
     assert.equal(created.sizeChart?.[0]?.chest, '39"');
+    assert.equal(created.sizeChart?.[0]?.hip, '40"');
+    assert.equal(created.sizeChart?.[0]?.shirtCut, '3.0m Shirt');
+    assert.equal(created.sizeChart?.[0]?.trouserCut, '2.5m Trouser');
+    assert.equal(created.sizeChart?.[0]?.dupattaCut, '2.5m Dupatta');
     assert.equal(created.sizeChartNote, 'Garment measurements in inches');
     assert.equal(created.stockBySize.M, 14);
     assert.equal(created.careInstructions.length, 2);
@@ -677,17 +697,17 @@ test('Alibaba.com, Daraz.pk & Pakistan National Express Hub connectors and POST 
       },
       body: JSON.stringify({
         supplierSku: testSku,
-        title: 'ALIBABA TEST HEAVY FLEECE',
-        category: 'Men',
-        subCategory: 'Outerwear',
-        gender: 'MEN',
+        title: 'ALIBABA TEST SILK 3-PC SUIT',
+        category: 'Stitched',
+        subCategory: '3-Piece Stitched',
+        gender: 'WOMEN',
         supplierCost: 3000,
       }),
     });
     assert.equal(linkRes.status, 201);
     const linked = (await linkRes.json()) as { item: { supplierSku: string; title: string } };
     assert.equal(linked.item.supplierSku, testSku);
-    assert.equal(linked.item.title, 'ALIBABA TEST HEAVY FLEECE');
+    assert.equal(linked.item.title, 'ALIBABA TEST SILK 3-PC SUIT');
 
     // Clean up test feed item from local DB file
     const { readStoreData, writeStoreData } = await import('./storeData');
@@ -867,7 +887,7 @@ test('resolveImageMeta and upload endpoints support all image formats, chunked u
     assert.equal(loginRes.status, 200);
     const { token } = (await loginRes.json()) as { token: string };
 
-    // 1. Direct raw binary upload (e.g., AVIF banner)
+    // 1. Compact raw binary upload (<= 520 KB, e.g., AVIF banner) embeds durably as base64 data URI
     const sampleBytes = Buffer.from('AVIF-BANNER-PAYLOAD-TEST-123456');
     const rawRes = await fetch(`${baseUrl}/api/owner/upload`, {
       method: 'POST',
@@ -881,19 +901,8 @@ test('resolveImageMeta and upload endpoints support all image formats, chunked u
     });
     assert.equal(rawRes.status, 201);
     const rawJson = (await rawRes.json()) as { url: string; mimeType: string; size: number };
-    assert.ok(rawJson.url.startsWith('/uploads/') && rawJson.url.endsWith('.avif'));
+    assert.equal(rawJson.url, `data:image/avif;base64,${sampleBytes.toString('base64')}`);
     assert.equal(rawJson.size, sampleBytes.byteLength);
-    createdFiles.push(path.basename(rawJson.url));
-
-    // Verify served back from /uploads/:filename and /api/uploads/:filename
-    const fetchUploaded = await fetch(`${baseUrl}${rawJson.url}`);
-    assert.equal(fetchUploaded.status, 200);
-    assert.equal(fetchUploaded.headers.get('content-type'), 'image/avif');
-    assert.deepEqual(Buffer.from(await fetchUploaded.arrayBuffer()), sampleBytes);
-
-    const fetchApiUploaded = await fetch(`${baseUrl}/api${rawJson.url}`);
-    assert.equal(fetchApiUploaded.status, 200);
-    assert.deepEqual(Buffer.from(await fetchApiUploaded.arrayBuffer()), sampleBytes);
 
     // 2. Reject files > 100 MB in chunked upload init
     const overLimitRes = await fetch(`${baseUrl}/api/owner/upload/init`, {
@@ -910,9 +919,9 @@ test('resolveImageMeta and upload endpoints support all image formats, chunked u
     });
     assert.equal(overLimitRes.status, 413);
 
-    // 3. Multi-chunk binary upload (simulating large file up to 100 MB)
-    const partA = Buffer.alloc(1024 * 64, 0x41);
-    const partB = Buffer.alloc(1024 * 32, 0x42);
+    // 3. Multi-chunk binary upload (> 520 KB) serves via /uploads/:filename and /api/uploads/:filename
+    const partA = Buffer.alloc(1024 * 320, 0x41);
+    const partB = Buffer.alloc(1024 * 240, 0x42);
     const totalExpected = Buffer.concat([partA, partB]);
 
     const initRes = await fetch(`${baseUrl}/api/owner/upload/init`, {
@@ -960,15 +969,20 @@ test('resolveImageMeta and upload endpoints support all image formats, chunked u
     });
     assert.equal(completeRes.status, 201);
     const completeJson = (await completeRes.json()) as { url: string; size: number };
-    assert.ok(completeJson.url.endsWith('.webp'));
+    assert.ok(completeJson.url.startsWith('/uploads/') && completeJson.url.endsWith('.webp'));
     assert.equal(completeJson.size, totalExpected.byteLength);
     createdFiles.push(path.basename(completeJson.url));
 
     const fetchAssembled = await fetch(`${baseUrl}${completeJson.url}`);
     assert.equal(fetchAssembled.status, 200);
+    assert.equal(fetchAssembled.headers.get('content-type'), 'image/webp');
     assert.deepEqual(Buffer.from(await fetchAssembled.arrayBuffer()), totalExpected);
 
-    // 4. Save uploaded /uploads/*.avif URL into heroSlides via PATCH /api/settings and verify GET /api/store
+    const fetchApiUploaded = await fetch(`${baseUrl}/api${completeJson.url}`);
+    assert.equal(fetchApiUploaded.status, 200);
+    assert.deepEqual(Buffer.from(await fetchApiUploaded.arrayBuffer()), totalExpected);
+
+    // 4. Save durable uploaded data URI into heroSlides via PATCH /api/settings and verify GET /api/store
     const preStoreRes = await fetch(`${baseUrl}/api/store`);
     const preStoreJson = (await preStoreRes.json()) as {
       settings: { heroSlides: Array<{ id: string; image: string; title: string; subtitle: string; ctaLabel: string }> };
@@ -988,9 +1002,10 @@ test('resolveImageMeta and upload endpoints support all image formats, chunked u
     assert.equal(patchSettingsRes.status, 200);
     const postStoreRes = await fetch(`${baseUrl}/api/store`);
     const postStoreJson = (await postStoreRes.json()) as {
-      settings: { heroSlides: Array<{ image: string }> };
+      settings: { heroSlides: Array<{ image: string }>; settingsUpdatedAt?: string };
     };
     assert.equal(postStoreJson.settings.heroSlides[0].image, rawJson.url);
+    assert.ok(postStoreJson.settings.settingsUpdatedAt);
 
     // Restore original heroSlides
     await fetch(`${baseUrl}/api/settings`, {
@@ -1093,9 +1108,9 @@ test('Product image validation, data-URI gallery preservation, banner settings u
         Authorization: `Bearer ${ownerToken}`,
       },
       body: JSON.stringify({
-        title: 'TEST UPLOADED DATAURI JACKET',
-        category: 'Men',
-        subCategory: 'Outerwear',
+        title: 'TEST UPLOADED DATAURI SUIT',
+        category: 'Stitched',
+        subCategory: '3-Piece Stitched',
         price: 7990,
         image: tinyPngDataUri,
         galleryImages: [tinyPngDataUri, '/uploads/sample-angle-2.webp'],
@@ -1182,4 +1197,152 @@ test('Product image validation, data-URI gallery preservation, banner settings u
     else process.env.OWNER_SESSION_SECRET = prevSecret;
   }
 });
+
+test('Bank Account IBAN settings, bank_transfer checkout with paymentReference, and SEO/AEO/GEO endpoints work end-to-end', async () => {
+  const prevPass = process.env.OWNER_PASSCODE;
+  const prevEmail = process.env.OWNER_EMAIL;
+  process.env.OWNER_PASSCODE = 'BankSeoTest#2027!';
+  process.env.OWNER_EMAIL = 'avorclo252@gmail.com';
+
+  const app = createApiApp();
+  const srv = http.createServer(app);
+  await new Promise<void>((resolve) => srv.listen(0, '127.0.0.1', resolve));
+
+  let originalSettings: Record<string, unknown> | null = null;
+  let createdOrderId: string | null = null;
+  let ownerToken = '';
+
+  try {
+    const port = (srv.address() as AddressInfo).port;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    // Verify /robots.txt, /sitemap.xml, and /llms.txt SEO/AEO/GEO endpoints
+    const [robotsRes, sitemapRes, llmsRes] = await Promise.all([
+      fetch(`${baseUrl}/robots.txt`),
+      fetch(`${baseUrl}/sitemap.xml`),
+      fetch(`${baseUrl}/llms.txt`),
+    ]);
+    assert.equal(robotsRes.status, 200);
+    assert.equal(sitemapRes.status, 200);
+    assert.equal(llmsRes.status, 200);
+    const robotsTxt = await robotsRes.text();
+    const sitemapXml = await sitemapRes.text();
+    const llmsTxt = await llmsRes.text();
+    assert.ok(robotsTxt.includes('Sitemap:'));
+    assert.ok(robotsTxt.includes('GPTBot'));
+    assert.ok(sitemapXml.includes('<urlset'));
+    assert.ok(llmsTxt.includes("AVOR Women's Fashion Pakistan"));
+
+    const loginRes = await fetch(`${baseUrl}/api/owner/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'avorclo252@gmail.com', passcode: 'BankSeoTest#2027!' }),
+    });
+    assert.equal(loginRes.status, 200);
+    ownerToken = ((await loginRes.json()) as { token: string }).token;
+
+    const storePreRes = await fetch(`${baseUrl}/api/owner/store`, {
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    const storePre = (await storePreRes.json()) as {
+      settings: Record<string, unknown>;
+      products: Array<{ id: string; sku: string; title: string; price: number; image: string }>;
+    };
+    originalSettings = JSON.parse(JSON.stringify(storePre.settings));
+
+    const saveBankRes = await fetch(`${baseUrl}/api/settings`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${ownerToken}`,
+      },
+      body: JSON.stringify({
+        bankAccount: {
+          enabled: true,
+          bankName: 'Meezan Bank Limited',
+          accountTitle: 'AVOR Atelier Pakistan',
+          accountNumber: '0102-0109887766',
+          iban: 'pk36mezn0002810109887766',
+          instructions: 'Send receipt screenshot or Ref ID after transfer.',
+        },
+      }),
+    });
+    assert.equal(saveBankRes.status, 200);
+    const savedSettings = (await saveBankRes.json()) as {
+      bankAccount: { iban: string; bankName: string; accountNumber: string };
+      settingsUpdatedAt?: string;
+    };
+    assert.equal(savedSettings.bankAccount.bankName, 'Meezan Bank Limited');
+    assert.equal(savedSettings.bankAccount.iban, 'PK36MEZN0002810109887766');
+    assert.ok(savedSettings.settingsUpdatedAt);
+
+    const sampleProd = storePre.products[0];
+    const orderRes = await fetch(`${baseUrl}/api/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer: {
+          fullName: 'Fatima Zahra',
+          email: 'fatima@example.com',
+          phone: '',
+          address: 'Street 9, Cavalry Ground',
+          city: 'Lahore',
+          postalCode: '54810',
+          country: 'Pakistan',
+        },
+        items: [
+          {
+            productId: sampleProd.id,
+            sku: sampleProd.sku,
+            title: sampleProd.title,
+            price: sampleProd.price,
+            costPrice: 0,
+            image: sampleProd.image,
+            size: 'S',
+            colorName: 'Ivory Cream',
+            colorHex: '#F9F7F3',
+            quantity: 1,
+          },
+        ],
+        paymentMethod: 'bank_transfer',
+        paymentReference: 'RAAST-9988123',
+      }),
+    });
+    assert.equal(orderRes.status, 201);
+    const orderJson = (await orderRes.json()) as {
+      id: string;
+      paymentMethod: string;
+      paymentStatus: string;
+      paymentReference?: string;
+    };
+    createdOrderId = orderJson.id;
+    assert.equal(orderJson.paymentMethod, 'bank_transfer');
+    assert.equal(orderJson.paymentStatus, 'pending_transfer');
+    assert.equal(orderJson.paymentReference, 'RAAST-9988123');
+  } finally {
+    const port = (srv.address() as AddressInfo | null)?.port;
+    if (port && ownerToken && originalSettings) {
+      await fetch(`http://127.0.0.1:${port}/api/settings`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${ownerToken}`,
+        },
+        body: JSON.stringify(originalSettings),
+      }).catch(() => {});
+    }
+    if (createdOrderId) {
+      const { readStoreData, writeStoreData } = await import('./storeData');
+      const db = readStoreData();
+      db.orders = db.orders.filter((o) => o.id !== createdOrderId);
+      writeStoreData(db);
+    }
+    await new Promise<void>((resolve) => srv.close(() => resolve()));
+    if (prevPass === undefined) delete process.env.OWNER_PASSCODE;
+    else process.env.OWNER_PASSCODE = prevPass;
+    if (prevEmail === undefined) delete process.env.OWNER_EMAIL;
+    else process.env.OWNER_EMAIL = prevEmail;
+  }
+});
+
 

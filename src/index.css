@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Syne", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -9,14 +9,14 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: #000000;
-    background-color: #FFFFFF;
+    color: #3A2C26;
+    background-color: #F9F7F3;
     scroll-behavior: smooth;
   }
 
   h1, h2, h3, .font-editorial {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
 }
