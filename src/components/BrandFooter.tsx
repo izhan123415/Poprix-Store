@@ -194,11 +194,11 @@ export function BrandFooter({
   const activeContent = activeTopic ? topicDetails[activeTopic] : null;
 
   return (
-    <footer ref={footerRef} className="bg-[#3A2C26] text-[#F9F7F3] relative overflow-hidden">
-      <div className="w-full px-4 sm:px-6 lg:px-8 pt-16 pb-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
+    <footer ref={footerRef} className="bg-[#1E1613] text-[#F9F7F3] relative overflow-hidden border-t border-[#D7C2A8]/20">
+      <div className="w-full px-4 sm:px-6 lg:px-10 pt-16 pb-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
         {/* Brand Summary & Socials */}
         <div className="avor-footer-col lg:col-span-4 space-y-5">
-          <div className="inline-flex items-center bg-[#F9F7F3] px-4 py-2 border border-[#D7C2A8]/70">
+          <div className="inline-flex items-center bg-white px-4 py-2 border border-[#D7C2A8]/60">
             <img
               src="/assets/aistudio/Avor_56463e8d.png"
               alt="AVOR Women's Fashion"
@@ -332,9 +332,24 @@ export function BrandFooter({
         </div>
       </div>
 
-      {/* Warm Espresso Bottom Strip */}
-      <div className="bg-[#3A2C26] border-t border-[#D7C2A8]/20">
-        <div className="w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#F9F7F3]/70">
+      {/* Architectural Brand Statement Divider */}
+      <div className="w-full px-4 sm:px-6 lg:px-10 pt-2 pb-8 border-t border-[#D7C2A8]/15">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <p
+            className="text-4xl sm:text-6xl lg:text-7xl font-medium tracking-tight text-[#F9F7F3] leading-none"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            {settings.storeName || 'AVOR'}<span className="text-[#D9A7A7]">&reg;</span>
+          </p>
+          <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-[#D7C2A8]">
+            Pakistan Women&apos;s Couture House · COD &amp; Bank Transfer
+          </p>
+        </div>
+      </div>
+
+      {/* Bottom Legal & Currency Bar */}
+      <div className="bg-[#1E1613] border-t border-[#D7C2A8]/20">
+        <div className="w-full px-4 sm:px-6 lg:px-10 py-6 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#F9F7F3]/70">
           <p>&copy; {new Date().getFullYear()} {settings.storeName || 'AVOR'} Women&apos;s Fashion. All Rights Reserved.</p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -347,7 +362,7 @@ export function BrandFooter({
                 className="bg-transparent text-[#F9F7F3] text-xs font-medium focus:outline-none cursor-pointer"
               >
                 {COUNTRY_OPTIONS.map((opt) => (
-                  <option key={opt.code} value={opt.code} className="bg-[#3A2C26] text-[#F9F7F3]">
+                  <option key={opt.code} value={opt.code} className="bg-[#1E1613] text-[#F9F7F3]">
                     {opt.name} ({opt.currencyCode})
                   </option>
                 ))}
@@ -357,7 +372,7 @@ export function BrandFooter({
             <button
               type="button"
               onClick={onOpenCart}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-[#F9F7F3] text-[#3A2C26] font-semibold text-xs hover:bg-[#D9A7A7] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-[#F9F7F3] text-[#1E1613] font-semibold text-xs hover:bg-[#D9A7A7] transition-colors cursor-pointer"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span className="tabular-nums">Bag ({cartCount})</span>

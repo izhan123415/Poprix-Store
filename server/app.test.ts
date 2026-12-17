@@ -1319,6 +1319,41 @@ test('Bank Account IBAN settings, bank_transfer checkout with paymentReference, 
     assert.equal(orderJson.paymentMethod, 'bank_transfer');
     assert.equal(orderJson.paymentStatus, 'pending_transfer');
     assert.equal(orderJson.paymentReference, 'RAAST-9988123');
+
+    // Card and wallet payment methods must be rejected (COD + IBAN Bank Transfer only)
+    for (const disallowedMethod of ['card', 'wallet']) {
+      const rejectedRes = await fetch(`${baseUrl}/api/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: {
+            fullName: 'Hira Bilal',
+            email: 'hira@example.com',
+            phone: '+92 321 5550199',
+            address: 'Block 4 Gulshan',
+            city: 'Karachi',
+            postalCode: '75300',
+            country: 'Pakistan',
+          },
+          items: [
+            {
+              productId: sampleProd.id,
+              sku: sampleProd.sku,
+              title: sampleProd.title,
+              price: sampleProd.price,
+              costPrice: 0,
+              image: sampleProd.image,
+              size: 'S',
+              colorName: 'Ivory Cream',
+              colorHex: '#F9F7F3',
+              quantity: 1,
+            },
+          ],
+          paymentMethod: disallowedMethod,
+        }),
+      });
+      assert.equal(rejectedRes.status, 400);
+    }
   } finally {
     const port = (srv.address() as AddressInfo | null)?.port;
     if (port && ownerToken && originalSettings) {

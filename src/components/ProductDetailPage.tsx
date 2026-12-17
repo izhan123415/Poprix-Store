@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowUpRight,
   Bookmark,
   Check,
   ChevronLeft,
   ChevronRight,
-  CreditCard,
+  Landmark,
   Maximize2,
   Minus,
   Pause,
@@ -82,8 +81,6 @@ const SIZE_COLUMN_META: { key: SizeColumnKey; label: string }[] = [
   { key: 'footLength', label: 'Measure' },
 ];
 
-type DossierTab = 'craft' | 'sizing' | 'care' | 'shipping';
-
 export function ProductDetailPage({
   product,
   relatedProducts,
@@ -112,7 +109,6 @@ export function ProductDetailPage({
   const [marqueeRunning, setMarqueeRunning] = useState(true);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [sizeChartInlineOpen, setSizeChartInlineOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<DossierTab>('craft');
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [showStickyDock, setShowStickyDock] = useState(false);
 
@@ -121,9 +117,6 @@ export function ProductDetailPage({
   const marqueeTrackRef = useRef<HTMLDivElement | null>(null);
   const marqueeOffsetRef = useRef(0);
   const editorialRef = useRef<HTMLElement | null>(null);
-  const craftBandRef = useRef<HTMLElement | null>(null);
-  const tabContentRef = useRef<HTMLDivElement | null>(null);
-  const lookbookDuoRef = useRef<HTMLElement | null>(null);
   const relatedRef = useRef<HTMLElement | null>(null);
 
   const isUnstitched = useMemo(
@@ -170,28 +163,14 @@ export function ProductDetailPage({
       );
       if (editorialRef.current) {
         revealOnScroll('.pdp-editorial-reveal', editorialRef.current, {
-          y: 30,
-          stagger: 0.12,
-          start: 'top 84%',
-        });
-      }
-      if (craftBandRef.current) {
-        revealOnScroll('.pdp-craft-reveal', craftBandRef.current, {
-          y: 28,
+          y: 24,
           stagger: 0.1,
-          start: 'top 84%',
-        });
-      }
-      if (lookbookDuoRef.current) {
-        revealOnScroll('.pdp-duo-plate', lookbookDuoRef.current, {
-          y: 26,
-          stagger: 0.1,
-          start: 'top 85%',
+          start: 'top 86%',
         });
       }
       if (relatedRef.current) {
         revealOnScroll('.pdp-related-card', relatedRef.current, {
-          y: 26,
+          y: 22,
           stagger: 0.07,
           start: 'top 86%',
         });
@@ -208,15 +187,6 @@ export function ProductDetailPage({
       { opacity: 1, y: 0, duration: 0.38, ease: 'power3.out', clearProps: 'transform,opacity' }
     );
   }, [sizeChartInlineOpen]);
-
-  useEffect(() => {
-    if (prefersReducedMotion() || !tabContentRef.current) return;
-    gsap.fromTo(
-      tabContentRef.current,
-      { opacity: 0, y: 12 },
-      { opacity: 1, y: 0, duration: 0.36, ease: 'power2.out', clearProps: 'transform,opacity' }
-    );
-  }, [activeTab]);
 
   useEffect(() => {
     let rafId = 0;
@@ -378,10 +348,6 @@ export function ProductDetailPage({
 
   const qualifiesFreeDelivery =
     effectiveUnitPrice * quantity >= settings.freeShippingThreshold;
-
-  const secondaryFeatureImage = galleryPool[1 % galleryPool.length] || product.image;
-  const thirdFeatureImage = galleryPool[2 % galleryPool.length] || secondaryFeatureImage;
-  const fourthFeatureImage = galleryPool[3 % galleryPool.length] || product.image;
 
   return (
     <div ref={pageRef} className="bg-[#F9F7F3] text-[#3A2C26] overflow-x-clip">
@@ -869,8 +835,8 @@ export function ProductDetailPage({
                       <span>2–4 Day Delivery</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
-                      <CreditCard className="w-3.5 h-3.5 text-[#8B6F63]" />
-                      <span>COD &amp; Card</span>
+                      <Landmark className="w-3.5 h-3.5 text-[#8B6F63]" />
+                      <span>COD &amp; Bank</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
                       <RefreshCw className="w-3.5 h-3.5 text-[#8B6F63]" />
@@ -884,328 +850,125 @@ export function ProductDetailPage({
         </div>
       </section>
 
-      {/* LUXURY EDITORIAL STATEMENT SPLIT */}
-      <section ref={editorialRef} className="w-full bg-[#F9F7F3] py-16 lg:py-24">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-0 items-center">
-          <div className="pdp-editorial-reveal lg:col-span-5 px-4 sm:px-8 lg:px-14 space-y-7">
+      {/* CONCISE FABRICATION & INTERACTIVE SIZE MATRIX */}
+      <section ref={editorialRef} className="w-full bg-[#F9F7F3] px-4 sm:px-6 lg:px-10 py-14 lg:py-18 border-t border-[#D7C2A8]/55">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Left: Clean Essentials Spec List */}
+          <div className="pdp-editorial-reveal lg:col-span-5 space-y-6">
             <div>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.24em] text-[#8B6F63] mb-3">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#8B6F63] mb-2">
                 {product.collection} · {product.sku}
               </p>
               <h2
-                className="text-3xl sm:text-4xl lg:text-[42px] font-medium text-[#3A2C26] leading-[1.08] tracking-tight mb-5 text-balance"
+                className="text-2xl sm:text-3xl font-medium text-[#3A2C26] leading-tight mb-3"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                The Craft of {product.subCategory}
+                Fabric &amp; Fit Notes
               </h2>
-              <p className="text-sm text-[#3A2C26]/75 leading-relaxed max-w-lg">
+              <p className="text-sm text-[#3A2C26]/75 leading-relaxed">
                 {product.description}
               </p>
             </div>
 
-            {/* Clean Hairline Spec List */}
-            <div className="space-y-3 pt-2 text-xs">
-              <div className="flex items-baseline justify-between gap-6 py-2.5 border-b border-[#D7C2A8]/55">
-                <span className="uppercase tracking-[0.16em] text-[#3A2C26]/55 font-semibold shrink-0">
-                  Fabrication
+            <div className="space-y-2.5 text-xs border-t border-[#D7C2A8]/55 pt-4">
+              <div className="flex items-baseline justify-between gap-4 py-2 border-b border-[#D7C2A8]/45">
+                <span className="uppercase tracking-[0.14em] text-[#3A2C26]/60 font-semibold shrink-0">
+                  Fabric
                 </span>
                 <span className="font-medium text-[#3A2C26] text-right">{product.fabric}</span>
               </div>
-              <div className="flex items-baseline justify-between gap-6 py-2.5 border-b border-[#D7C2A8]/55">
-                <span className="uppercase tracking-[0.16em] text-[#3A2C26]/55 font-semibold shrink-0">
-                  {isUnstitched ? 'Ensemble Style' : 'Silhouette'}
+              <div className="flex items-baseline justify-between gap-4 py-2 border-b border-[#D7C2A8]/45">
+                <span className="uppercase tracking-[0.14em] text-[#3A2C26]/60 font-semibold shrink-0">
+                  {isUnstitched ? 'Format' : 'Silhouette'}
                 </span>
                 <span className="font-medium text-[#3A2C26] text-right">{product.fit}</span>
               </div>
-              <div className="flex items-baseline justify-between gap-6 py-2.5 border-b border-[#D7C2A8]/55">
-                <span className="uppercase tracking-[0.16em] text-[#3A2C26]/55 font-semibold shrink-0">
-                  Active Shade
+              <div className="flex items-baseline justify-between gap-4 py-2 border-b border-[#D7C2A8]/45">
+                <span className="uppercase tracking-[0.14em] text-[#3A2C26]/60 font-semibold shrink-0">
+                  Care
                 </span>
-                <span className="font-medium text-[#3A2C26] inline-flex items-center gap-2">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shadow-[inset_0_0_0_1px_rgba(58,44,38,0.28)]"
-                    style={{ backgroundColor: selectedColor.hex }}
-                  />
-                  <span>{selectedColor.name}</span>
+                <span className="font-medium text-[#3A2C26] text-right">
+                  {product.careInstructions[0] || 'Dry clean or gentle hand wash'}
                 </span>
               </div>
-              <div className="flex items-baseline justify-between gap-6 py-2.5">
-                <span className="uppercase tracking-[0.16em] text-[#3A2C26]/55 font-semibold shrink-0">
-                  {isUnstitched ? 'Included Cuts' : 'Selected Fit'}
+              <div className="flex items-baseline justify-between gap-4 py-2">
+                <span className="uppercase tracking-[0.14em] text-[#3A2C26]/60 font-semibold shrink-0">
+                  Dispatch
                 </span>
-                <span className="font-medium text-[#8B6F63] text-right tabular-nums">
-                  {activeMeasurementSummary}
+                <span className="font-medium text-[#8B6F63] text-right">
+                  2–4 Days Nationwide · COD &amp; Bank Transfer
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Right: Full-Bleed Editorial Plate + Floating Frosted Fabric Callout */}
-          <div className="pdp-editorial-reveal lg:col-span-7 relative">
-            <div className="relative aspect-[4/3] sm:aspect-[16/11] bg-[#EFE7DA] overflow-hidden">
-              <StudioProductMedia
-                src={secondaryFeatureImage}
-                alt={`${product.title} Fabric Detail`}
-                tintHex={selectedColor.hex}
-                className="object-cover object-center"
-              />
-              <div className="hidden sm:block absolute bottom-6 left-6 max-w-xs bg-[#F9F7F3]/88 backdrop-blur-2xl border border-[#D7C2A8]/65 p-5 shadow-[0_24px_64px_rgba(58,44,38,0.18)]">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8B6F63] mb-1.5">
-                  Atelier Specification
+          {/* Right: Clean Interactive Size / Cut Matrix */}
+          <div className="pdp-editorial-reveal lg:col-span-7 bg-[#EFE7DA]/65 border border-[#D7C2A8]/60 p-5 sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#8B6F63]">
+                  {isUnstitched ? 'Included Yardage' : 'Measurement Guide'}
                 </p>
-                <p className="text-xs font-medium text-[#3A2C26] leading-relaxed">
-                  {product.fabric} · Curated for {product.collection} ({product.modelInfo}).
+                <p className="text-xs text-[#3A2C26]/70 mt-0.5">
+                  {product.sizeChartNote || 'Flat garment measurements in inches'} · Click row to select
                 </p>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* FULL-WIDTH ESPRESSO ATELIER DOSSIER & CLICKABLE SIZE / FABRIC MATRIX */}
-      <section ref={craftBandRef} className="w-full bg-[#3A2C26] text-[#F9F7F3] py-16 lg:py-22">
-        <div className="w-full px-4 sm:px-8 lg:px-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left Sticky Interactive Chapter Switcher */}
-          <div className="pdp-craft-reveal lg:col-span-4 space-y-6">
-            <div>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.24em] text-[#D9A7A7] mb-2">
-                Product Dossier
-              </p>
-              <h3
-                className="text-2xl sm:text-3xl font-medium text-[#F9F7F3] leading-tight"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                Tailoring, Measurements &amp; Care
-              </h3>
+              <span className="text-xs font-semibold text-[#F9F7F3] bg-[#3A2C26] px-3 py-1.5">
+                Selected: {selectedSize}
+              </span>
             </div>
 
-            <div className="space-y-1">
-              {(
-                [
-                  { id: 'craft', num: '01', label: 'Embroidery & Construction' },
-                  {
-                    id: 'sizing',
-                    num: '02',
-                    label: isUnstitched ? 'Fabric Cut Matrix' : 'Interactive Size Matrix',
-                  },
-                  { id: 'care', num: '03', label: 'Care & Preservation' },
-                  { id: 'shipping', num: '04', label: 'Dispatch & 7-Day Exchanges' },
-                ] as { id: DossierTab; num: string; label: string }[]
-              ).map((tab) => {
-                const active = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`w-full flex items-center justify-between px-4 py-3.5 text-left transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[#8B6F63] text-[#F9F7F3]'
-                        : 'bg-[#F9F7F3]/[0.06] text-[#F9F7F3]/75 hover:bg-[#F9F7F3]/[0.12] hover:text-[#F9F7F3]'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.14em]">
-                      <span className="font-mono text-[10px] text-[#D9A7A7]">{tab.num}</span>
-                      <span>{tab.label}</span>
-                    </span>
-                    <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Right Animated Content Stage */}
-          <div className="pdp-craft-reveal lg:col-span-8">
-            <div ref={tabContentRef} className="bg-[#F9F7F3]/[0.06] border border-[#D7C2A8]/20 p-6 sm:p-10 min-h-[260px]">
-              {activeTab === 'craft' && (
-                <div className="space-y-6">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9A7A7]">
-                    01 · Craft &amp; Silhouette
-                  </p>
-                  <p className="text-base sm:text-lg text-[#F9F7F3]/92 leading-relaxed max-w-2xl">
-                    {product.description}
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-4 border-t border-[#D7C2A8]/20">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#D7C2A8] mb-1">
-                        Fabrication
-                      </p>
-                      <p className="text-xs font-medium text-[#F9F7F3]">{product.fabric}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#D7C2A8] mb-1">
-                        Cut &amp; Drape
-                      </p>
-                      <p className="text-xs font-medium text-[#F9F7F3]">{product.fit}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#D7C2A8] mb-1">
-                        Studio Reference
-                      </p>
-                      <p className="text-xs font-medium text-[#F9F7F3]">{product.modelInfo}</p>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'sizing' && (
-                <div className="space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9A7A7] mb-1">
-                        02 · {isUnstitched ? 'Unstitched Cut Matrix' : 'Interactive Size Matrix'}
-                      </p>
-                      <p className="text-xs text-[#F9F7F3]/75">
-                        {product.sizeChartNote || 'Flat garment measurements in inches'} · Click row to select
-                      </p>
-                    </div>
-                    <span className="text-xs font-semibold text-[#3A2C26] bg-[#D9A7A7] px-3 py-1.5">
-                      Selected: {selectedSize}
-                    </span>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left tabular-nums">
-                      <thead>
-                        <tr className="bg-[#F9F7F3]/12 text-[#F9F7F3] uppercase tracking-wider text-[10px]">
-                          <th className="py-3 px-4 font-semibold">
-                            {isUnstitched ? 'Edition' : 'Size'}
-                          </th>
-                          {activeSizeColumns.map((col) => (
-                            <th key={col.key} className="py-3 px-4 font-semibold">
-                              {col.label}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {sizeChartRows.map((row, idx) => {
-                          const normalizedSize =
-                            product.sizes.find(
-                              (s) => s.trim().toLowerCase() === row.size.trim().toLowerCase()
-                            ) || row.size;
-                          const rowStock = product.stockBySize[normalizedSize];
-                          const outOfStock = rowStock !== undefined && rowStock <= 0;
-                          const isSelected =
-                            selectedSize.trim().toLowerCase() === row.size.trim().toLowerCase();
-                          return (
-                            <tr
-                              key={`${row.size}-${idx}`}
-                              onClick={() => !outOfStock && handleSelectSizeFromChart(row.size)}
-                              className={`transition-colors ${
-                                outOfStock
-                                  ? 'text-[#F9F7F3]/30 line-through cursor-not-allowed'
-                                  : isSelected
-                                  ? 'bg-[#8B6F63] text-[#F9F7F3] font-semibold cursor-pointer'
-                                  : idx % 2 === 0
-                                  ? 'bg-[#F9F7F3]/[0.04] text-[#F9F7F3]/90 hover:bg-[#F9F7F3]/15 cursor-pointer'
-                                  : 'bg-transparent text-[#F9F7F3]/90 hover:bg-[#F9F7F3]/15 cursor-pointer'
-                              }`}
-                            >
-                              <td className="py-3 px-4 font-semibold">{row.size}</td>
-                              {activeSizeColumns.map((col) => (
-                                <td key={col.key} className="py-3 px-4">
-                                  {row[col.key] || '—'}
-                                </td>
-                              ))}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'care' && (
-                <div className="space-y-6">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9A7A7]">
-                    03 · Garment &amp; Embroidery Care Protocol
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {product.careInstructions.map((line, i) => (
-                      <div key={line} className="p-4 bg-[#F9F7F3]/[0.06] border border-[#D7C2A8]/20 flex items-start gap-3">
-                        <span className="font-mono text-[11px] text-[#D9A7A7] font-semibold">
-                          0{i + 1}
-                        </span>
-                        <span className="text-xs text-[#F9F7F3]/90 leading-relaxed">{line}</span>
-                      </div>
+            <div className="overflow-x-auto bg-white border border-[#D7C2A8]/55">
+              <table className="w-full text-xs text-left tabular-nums">
+                <thead>
+                  <tr className="bg-[#EFE7DA]/70 text-[#3A2C26] uppercase tracking-wider text-[10px] border-b border-[#D7C2A8]/55">
+                    <th className="py-3 px-4 font-semibold">
+                      {isUnstitched ? 'Edition' : 'Size'}
+                    </th>
+                    {activeSizeColumns.map((col) => (
+                      <th key={col.key} className="py-3 px-4 font-semibold">
+                        {col.label}
+                      </th>
                     ))}
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'shipping' && (
-                <div className="space-y-5 tabular-nums">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9A7A7]">
-                    04 · All-Pakistan Express Dispatch &amp; 7-Day Exchanges
-                  </p>
-                  <p className="text-sm text-[#F9F7F3]/85 leading-relaxed max-w-2xl">
-                    Nationwide COD &amp; Prepaid delivery across 150+ cities in Pakistan (Karachi,
-                    Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, Quetta &amp; more)
-                    plus international express. Orders confirmed before 4:00 PM PKT dispatch the same
-                    business day, with 7-day complimentary size exchange on unworn pieces.
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 text-xs">
-                    <div className="p-4 bg-[#F9F7F3]/[0.06] border border-[#D7C2A8]/20">
-                      <p className="text-[10px] uppercase tracking-wider text-[#D7C2A8] mb-1">
-                        Standard Express Rate
-                      </p>
-                      <p className="font-semibold text-[#F9F7F3]">
-                        {formatDisplayPrice(
-                          settings.standardShippingRate,
-                          settings.currencyCode,
-                          countryCode
-                        )}
-                      </p>
-                    </div>
-                    <div className="p-4 bg-[#8B6F63]/45 border border-[#D7C2A8]/30">
-                      <p className="text-[10px] uppercase tracking-wider text-[#D9A7A7] mb-1">
-                        Complimentary Express Shipping
-                      </p>
-                      <p className="font-semibold text-[#F9F7F3]">
-                        Orders above{' '}
-                        {formatDisplayPrice(
-                          settings.freeShippingThreshold,
-                          settings.currencyCode,
-                          countryCode
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#D7C2A8]/35">
+                  {sizeChartRows.map((row, idx) => {
+                    const normalizedSize =
+                      product.sizes.find(
+                        (s) => s.trim().toLowerCase() === row.size.trim().toLowerCase()
+                      ) || row.size;
+                    const rowStock = product.stockBySize[normalizedSize];
+                    const outOfStock = rowStock !== undefined && rowStock <= 0;
+                    const isSelected =
+                      selectedSize.trim().toLowerCase() === row.size.trim().toLowerCase();
+                    return (
+                      <tr
+                        key={`${row.size}-${idx}`}
+                        onClick={() => !outOfStock && handleSelectSizeFromChart(row.size)}
+                        className={`transition-colors ${
+                          outOfStock
+                            ? 'text-[#3A2C26]/30 line-through cursor-not-allowed'
+                            : isSelected
+                            ? 'bg-[#8B6F63] text-[#F9F7F3] font-semibold cursor-pointer'
+                            : 'text-[#3A2C26] hover:bg-[#EFE7DA]/70 cursor-pointer'
+                        }`}
+                      >
+                        <td className="py-3 px-4 font-semibold">{row.size}</td>
+                        {activeSizeColumns.map((col) => (
+                          <td key={col.key} className="py-3 px-4">
+                            {row[col.key] || '—'}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* EDGE-TO-EDGE DUAL EDITORIAL DETAIL PLATES */}
-      <section ref={lookbookDuoRef} className="w-full bg-[#F9F7F3] pt-1">
-        <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-1">
-          <div className="pdp-duo-plate relative aspect-[4/4.6] overflow-hidden bg-[#EFE7DA] group">
-            <StudioProductMedia
-              src={thirdFeatureImage}
-              alt={`${product.title} Silhouette Plate`}
-              tintHex={selectedColor.hex}
-              className="object-cover object-top transition-transform duration-1000 group-hover:scale-[1.03]"
-            />
-            <div className="absolute bottom-5 left-5 px-4 py-2.5 bg-[#F9F7F3]/90 backdrop-blur-xl border border-[#D7C2A8]/60 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#3A2C26]">
-              01 · {product.fit}
-            </div>
-          </div>
-
-          <div className="pdp-duo-plate relative aspect-[4/4.6] overflow-hidden bg-[#EFE7DA] group">
-            <StudioProductMedia
-              src={fourthFeatureImage}
-              alt={`${product.title} Shade Finish`}
-              tintHex={selectedColor.hex}
-              className="object-cover object-center transition-transform duration-1000 group-hover:scale-[1.03]"
-            />
-            <div className="absolute bottom-5 left-5 px-4 py-2.5 bg-[#F9F7F3]/90 backdrop-blur-xl border border-[#D7C2A8]/60 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#3A2C26]">
-              02 · {selectedColor.name}
-            </div>
+            <p className="text-[11px] text-[#3A2C26]/65 mt-3 tabular-nums">
+              {activeMeasurementSummary}
+            </p>
           </div>
         </div>
       </section>

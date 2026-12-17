@@ -84,10 +84,9 @@ export function Navbar({
 
   return (
     <div className="sticky top-0 z-40">
-      {/* Slim Espresso Announcement Bar */}
       {settings.announcementEnabled && !bannerDismissed && activeView !== 'owner' && (
-        <div className="bg-[#3A2C26] text-[#F9F7F3] text-[10px] sm:text-[11px] py-2 px-9 flex items-center justify-center relative">
-          <p className="text-center leading-snug tracking-[0.08em] sm:tracking-[0.11em] font-medium max-w-5xl">
+        <div className="bg-[#1E1613] text-[#F9F7F3] text-[10.5px] py-1.5 px-9 flex items-center justify-center relative border-b border-[#D7C2A8]/15">
+          <p className="text-center leading-snug tracking-[0.09em] font-medium max-w-5xl truncate">
             {settings.announcementText}
           </p>
           <button
@@ -101,10 +100,9 @@ export function Navbar({
         </div>
       )}
 
-      {/* Main Frosted Ivory Flagship Header */}
-      <header className="bg-[#F9F7F3]/90 backdrop-blur-2xl supports-[backdrop-filter]:bg-[#F9F7F3]/82 border-b border-[#D7C2A8]/45 shadow-[0_10px_30px_rgba(58,44,38,0.06)] transition-colors">
-        <div className="w-full px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-6">
-          {/* Left: Mobile Menu + Brand Wordmark */}
+      <header className="bg-[#F9F7F3]/92 backdrop-blur-2xl supports-[backdrop-filter]:bg-[#F9F7F3]/86 border-b border-[#D7C2A8]/55 transition-colors">
+        <div className="w-full px-4 sm:px-6 lg:px-10 h-[66px] flex items-center justify-between gap-6">
+          {/* Zone 1: Menu Trigger + Official White-Backed Brand Wordmark */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
@@ -127,13 +125,13 @@ export function Navbar({
               <img
                 src="/assets/aistudio/Avor_56463e8d.png"
                 alt="AVOR Women's Fashion"
-                className="h-9 sm:h-11 w-auto object-contain mix-blend-multiply"
+                className="h-9 sm:h-10 w-auto object-contain mix-blend-multiply"
                 referrerPolicy="no-referrer"
               />
             </button>
           </div>
 
-          {/* Center: Clean Women's Navigation Links */}
+          {/* Zone 2: Minimal Architectural Single-Line Links */}
           <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-7">
             {PRIMARY_NAV_LINKS.map((item) => {
               const isSelected =
@@ -147,7 +145,7 @@ export function Navbar({
                   key={item.category}
                   type="button"
                   onClick={() => handleCategoryClick(item.category)}
-                  className={`relative text-[12px] font-medium tracking-[0.11em] uppercase whitespace-nowrap shrink-0 py-1.5 transition-colors cursor-pointer group ${
+                  className={`relative text-[11.5px] font-medium tracking-[0.12em] uppercase whitespace-nowrap shrink-0 py-1.5 transition-colors cursor-pointer group ${
                     isSelected
                       ? 'text-[#3A2C26]'
                       : isSale
@@ -168,9 +166,9 @@ export function Navbar({
             })}
           </nav>
 
-          {/* Right: Country Selector + Search + Account + Wishlist + Bag */}
-          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 bg-white/75 border border-[#D7C2A8]/50 hover:bg-white transition-all">
+          {/* Zone 3: Destination Currency & Essential Actions */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 border border-[#D7C2A8]/65 bg-white/80 hover:border-[#8B6F63] transition-colors">
               <Globe className="w-3.5 h-3.5 text-[#8B6F63] shrink-0" />
               <select
                 aria-label="Header country and currency selector"
@@ -236,10 +234,9 @@ export function Navbar({
           </div>
         </div>
 
-        {/* Clean Frosted Search Tray */}
         {searchOpen && (
-          <div className="px-4 sm:px-6 lg:px-8 py-3.5 bg-[#F9F7F3]/95 backdrop-blur-2xl border-t border-[#D7C2A8]/40">
-            <div className="w-full flex items-center gap-3 bg-white/95 border border-[#D7C2A8]/60 px-4 py-2.5">
+          <div className="px-4 sm:px-6 lg:px-10 py-3.5 bg-[#F9F7F3]/98 border-t border-[#D7C2A8]/50">
+            <div className="w-full flex items-center gap-3 bg-white border border-[#D7C2A8]/70 px-4 py-2.5">
               <Search className="w-4 h-4 text-[#8B6F63] shrink-0" />
               <input
                 type="search"
@@ -277,16 +274,15 @@ export function Navbar({
         )}
       </header>
 
-      {/* Borderless Editorial Women's Navigation Drawer */}
       {drawerOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="AVOR Women's Store Navigation"
-          className="fixed inset-0 z-50 flex bg-[#3A2C26]/45 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex bg-[#1E1613]/55 backdrop-blur-xs"
         >
-          <div className="w-full max-w-xs bg-[#F9F7F3] h-full flex flex-col shadow-[0_28px_72px_rgba(58,44,38,0.24)]">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-[#D7C2A8]/45">
+          <div className="w-full max-w-xs bg-[#F9F7F3] h-full flex flex-col border-r border-[#D7C2A8]/55">
+            <div className="px-6 py-4 flex items-center justify-between border-b border-[#D7C2A8]/45 bg-white">
               <div className="flex items-center py-0.5">
                 <img
                   src="/assets/aistudio/Avor_56463e8d.png"
@@ -357,7 +353,7 @@ export function Navbar({
                     setDrawerOpen(false);
                     onOpenWishlist();
                   }}
-                  className="w-full flex items-center justify-between px-4 py-3 bg-white border border-[#D7C2A8]/50 text-xs font-medium text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between px-4 py-3 bg-white border border-[#D7C2A8]/55 text-xs font-medium text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
                 >
                   <span>Saved Wishlist</span>
                   <span className="tabular-nums opacity-75">({wishlistCount})</span>

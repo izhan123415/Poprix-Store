@@ -2131,16 +2131,17 @@ export function createApiApp(): Express {
         ? `AVR-${String(Date.now()).slice(-4)}${crypto.randomInt(10, 99)}`
         : `AVR-${existingMaxNum + 1}`;
 
+    if (paymentMethod === 'card' || paymentMethod === 'wallet') {
+      res.status(400).json({
+        error: 'Card and wallet payments are disabled. Please select Cash on Delivery (COD) or Direct Bank Transfer (IBAN / Raast).',
+      });
+      return;
+    }
+
     const allowedMethod: Order['paymentMethod'] =
-      paymentMethod === 'bank_transfer' || paymentMethod === 'card' || paymentMethod === 'wallet'
-        ? paymentMethod
-        : 'cod';
+      paymentMethod === 'bank_transfer' ? 'bank_transfer' : 'cod';
     const derivedPaymentStatus: Order['paymentStatus'] =
-      allowedMethod === 'cod'
-        ? 'pending_cod'
-        : allowedMethod === 'bank_transfer'
-        ? 'pending_transfer'
-        : 'paid';
+      allowedMethod === 'bank_transfer' ? 'pending_transfer' : 'pending_cod';
     const cleanRef =
       typeof paymentReference === 'string' && paymentReference.trim()
         ? paymentReference.trim().slice(0, 80)

@@ -16,8 +16,12 @@ test('buildHomeSeoMetadata produces ClothingStore, WebSite, ItemList, and FAQPag
   assert.match(meta.title, /Pakistan/i);
   assert.match(meta.description, /stitched|unstitched|bridal/i);
   assert.ok(meta.canonicalUrl === 'https://avor.pk');
+  assert.equal(meta.ogImage, 'https://avor.pk/og-logo.png');
   const graph = (meta.structuredData['@graph'] as Array<Record<string, unknown>>) || [];
   assert.equal(graph.length, 4);
+  const orgNode = graph[0] as Record<string, unknown>;
+  assert.equal((orgNode.logo as Record<string, unknown>).url, 'https://avor.pk/search-dp.png');
+  assert.doesNotMatch(String(orgNode.paymentAccepted), /Visa|Mastercard|SadaPay|NayaPay/i);
   const faqNode = graph.find((n) => n['@type'] === 'FAQPage');
   assert.ok(faqNode);
   assert.ok(Array.isArray(faqNode.mainEntity) && faqNode.mainEntity.length === AVOR_FAQ_ITEMS.length);

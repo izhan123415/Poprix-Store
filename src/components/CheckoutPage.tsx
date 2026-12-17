@@ -7,7 +7,6 @@ import {
   ChevronRight,
   ChevronUp,
   Copy,
-  CreditCard,
   Landmark,
   Lock,
   Mail,
@@ -16,7 +15,6 @@ import {
   Printer,
   ShieldCheck,
   ShoppingBag,
-  Smartphone,
   Sparkles,
   Truck,
 } from 'lucide-react';
@@ -107,11 +105,10 @@ export function CheckoutPage({
     loadSavedCustomerProfile(defaultCountry)
   );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
-    settings.codEnabled ? 'cod' : bankTransferAvailable ? 'bank_transfer' : 'card'
+    settings.codEnabled ? 'cod' : 'bank_transfer'
   );
   const [paymentReference, setPaymentReference] = useState('');
   const [copiedBankField, setCopiedBankField] = useState<'account' | 'iban' | null>(null);
-  const [cardLast4, setCardLast4] = useState('');
   const [billingSameAsShipping, setBillingSameAsShipping] = useState(true);
   const [billingAddress, setBillingAddress] = useState('');
   const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
@@ -206,11 +203,6 @@ export function CheckoutPage({
       return;
     }
 
-    if (paymentMethod === 'card' && cardLast4.replace(/\D/g, '').length < 12) {
-      setSubmitError('Please enter a valid 16-digit card number for card payment.');
-      return;
-    }
-
     if (!billingSameAsShipping && !billingAddress.trim()) {
       setSubmitError('Please enter your billing street address or check same as shipping.');
       return;
@@ -302,13 +294,9 @@ export function CheckoutPage({
                 <p className="text-[#3A2C26]/70">
                   Method:{' '}
                   <strong className="text-[#3A2C26]">
-                    {confirmedOrder.paymentMethod === 'cod'
-                      ? 'Cash on Delivery (COD)'
-                      : confirmedOrder.paymentMethod === 'bank_transfer'
+                    {confirmedOrder.paymentMethod === 'bank_transfer'
                       ? 'Direct Bank Transfer (IBAN / Raast)'
-                      : confirmedOrder.paymentMethod === 'card'
-                      ? 'Credit / Debit Card'
-                      : 'Digital Wallet'}
+                      : 'Cash on Delivery (COD)'}
                   </strong>
                 </p>
                 <p className="text-[#3A2C26]/70 mt-1">
@@ -711,58 +699,34 @@ export function CheckoutPage({
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {settings.codEnabled && (
+                {(settings.codEnabled || !bankTransferAvailable) && (
                   <button
                     type="button"
                     onClick={() => handleExpressSelect('cod')}
-                    className={`flex-1 min-w-[110px] py-2.5 px-3 text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`flex-1 min-w-[140px] py-2.5 px-3 text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       paymentMethod === 'cod'
                         ? 'bg-[#8B6F63] text-[#F9F7F3]'
                         : 'bg-[#3A2C26] text-[#F9F7F3] hover:bg-[#8B6F63]'
                     }`}
                   >
                     <Truck className="w-3.5 h-3.5 shrink-0" />
-                    <span>Cash (COD)</span>
+                    <span>Cash on Delivery (COD)</span>
                   </button>
                 )}
                 {bankTransferAvailable && (
                   <button
                     type="button"
                     onClick={() => handleExpressSelect('bank_transfer')}
-                    className={`flex-1 min-w-[120px] py-2.5 px-3 text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                    className={`flex-1 min-w-[150px] py-2.5 px-3 text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       paymentMethod === 'bank_transfer'
                         ? 'bg-[#8B6F63] text-[#F9F7F3]'
                         : 'bg-[#3A2C26] text-[#F9F7F3] hover:bg-[#8B6F63]'
                     }`}
                   >
                     <Landmark className="w-3.5 h-3.5 shrink-0" />
-                    <span>Bank Transfer</span>
+                    <span>Bank Transfer (IBAN / Raast)</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => handleExpressSelect('card')}
-                  className={`flex-1 min-w-[100px] py-2.5 px-3 text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                    paymentMethod === 'card'
-                      ? 'bg-[#8B6F63] text-[#F9F7F3]'
-                      : 'bg-[#3A2C26] text-[#F9F7F3] hover:bg-[#8B6F63]'
-                  }`}
-                >
-                  <CreditCard className="w-3.5 h-3.5 shrink-0" />
-                  <span>Card</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleExpressSelect('wallet')}
-                  className={`flex-1 min-w-[100px] py-2.5 px-3 text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                    paymentMethod === 'wallet'
-                      ? 'bg-[#8B6F63] text-[#F9F7F3]'
-                      : 'bg-[#3A2C26] text-[#F9F7F3] hover:bg-[#8B6F63]'
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5 shrink-0" />
-                  <span>Wallet</span>
-                </button>
               </div>
             </div>
 
@@ -898,7 +862,7 @@ export function CheckoutPage({
               </legend>
 
               <div className="space-y-2">
-                {settings.codEnabled && (
+                {(settings.codEnabled || !bankTransferAvailable) && (
                   <label
                     className={`flex items-start gap-3 p-3.5 cursor-pointer transition-all ${
                       paymentMethod === 'cod'
@@ -1064,85 +1028,6 @@ export function CheckoutPage({
                     </div>
                   </label>
                 )}
-
-                <label
-                  className={`flex items-start gap-3 p-3.5 cursor-pointer transition-all ${
-                    paymentMethod === 'card'
-                      ? 'bg-[#EFE7DA] border border-[#8B6F63]/40 shadow-[0_10px_28px_rgba(58,44,38,0.06)]'
-                      : 'bg-[#EFE7DA]/45 hover:bg-[#EFE7DA]/80'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="card"
-                    checked={paymentMethod === 'card'}
-                    onChange={() => setPaymentMethod('card')}
-                    className="mt-1 accent-[#8B6F63]"
-                  />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-[#3A2C26]">
-                        Credit or Debit Card (Visa · Mastercard)
-                      </span>
-                      <CreditCard className="w-4 h-4 text-[#3A2C26]" />
-                    </div>
-                    {paymentMethod === 'card' && (
-                      <div className="mt-3 grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-                        <input
-                          type="text"
-                          value={cardLast4}
-                          onChange={(e) => setCardLast4(e.target.value)}
-                          placeholder="4242 4242 4242 4242"
-                          aria-label="Card number"
-                          className="sm:col-span-2 px-3.5 py-2.5 text-xs bg-white text-[#3A2C26] focus:outline-none focus:shadow-[0_0_0_2px_#8B6F63]"
-                        />
-                        <input
-                          type="text"
-                          placeholder="MM / YY"
-                          aria-label="Card expiry"
-                          className="px-3.5 py-2.5 text-xs bg-white text-[#3A2C26] focus:outline-none focus:shadow-[0_0_0_2px_#8B6F63]"
-                        />
-                        <input
-                          type="text"
-                          placeholder="CVV"
-                          aria-label="Security code"
-                          className="px-3.5 py-2.5 text-xs bg-white text-[#3A2C26] focus:outline-none focus:shadow-[0_0_0_2px_#8B6F63]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </label>
-
-                <label
-                  className={`flex items-start gap-3 p-3.5 cursor-pointer transition-all ${
-                    paymentMethod === 'wallet'
-                      ? 'bg-[#EFE7DA] border border-[#8B6F63]/40 shadow-[0_10px_28px_rgba(58,44,38,0.06)]'
-                      : 'bg-[#EFE7DA]/45 hover:bg-[#EFE7DA]/80'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="wallet"
-                    checked={paymentMethod === 'wallet'}
-                    onChange={() => setPaymentMethod('wallet')}
-                    className="mt-1 accent-[#8B6F63]"
-                  />
-                  <div className="flex-1 flex items-center justify-between gap-2">
-                    <div>
-                      <span className="text-sm font-semibold text-[#3A2C26] block">
-                        Digital Wallet (SadaPay / NayaPay / JazzCash)
-                      </span>
-                      {paymentMethod === 'wallet' && (
-                        <span className="text-xs text-[#3A2C26]/65 block mt-0.5">
-                          Instant confirmation with zero processing surcharge.
-                        </span>
-                      )}
-                    </div>
-                    <Smartphone className="w-4 h-4 text-[#3A2C26] shrink-0" />
-                  </div>
-                </label>
               </div>
 
               {/* Clean Collapsed Billing Toggle */}

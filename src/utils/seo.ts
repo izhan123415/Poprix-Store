@@ -34,7 +34,7 @@ export const AVOR_FAQ_ITEMS: SeoFaqItem[] = [
   {
     question: 'What payment methods does AVOR accept in Pakistan?',
     answer:
-      'Customers across Pakistan can pay via Cash on Delivery (COD), Direct Bank Transfer / IBAN (instant bank deposit or Raast transfer), Visa/Mastercard debit or credit cards, and digital wallets including SadaPay, NayaPay, and JazzCash.',
+      'Customers across Pakistan can pay seamlessly via Cash on Delivery (COD) nationwide or Direct Bank Transfer (IBAN / Raast) directly to AVOR Women’s Fashion verified bank account.',
   },
   {
     question: 'Can I exchange stitched or unstitched suits if the size or shade does not fit?',
@@ -49,9 +49,9 @@ function normalizeOrigin(origin?: string): string {
 }
 
 function toAbsoluteAssetUrl(url: string, origin: string): string {
-  if (!url) return `${origin}/assets/aistudio/Avor_56463e8d.png`;
+  if (!url) return `${origin}/og-logo.png`;
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  if (url.startsWith('data:')) return `${origin}/assets/aistudio/Avor_56463e8d.png`;
+  if (url.startsWith('data:')) return `${origin}/og-logo.png`;
   return `${origin}${url.startsWith('/') ? url : `/${url}`}`;
 }
 
@@ -76,9 +76,7 @@ export function buildHomeSeoMetadata(
       ? `Shop ${filterLabel} women's designer dresses by ${storeName} in Pakistan. Handworked stitched silk pret, festive bridal formals, and 3-piece unstitched Swiss lawn with nationwide Cash on Delivery and IBAN Bank Transfer.`
       : `${storeName} is Pakistan's signature women's fashion house for stitched luxury pret, bridal & festive chiffon formals, velvet ensembles, and 3-piece unstitched Swiss lawn suits with 2–4 day COD & IBAN Bank Transfer across Karachi, Lahore, Islamabad & all cities.`;
 
-  const heroImg =
-    settings.heroSlides?.[0]?.image || '/src/assets/images/hero_womens_couture_1797526561879.jpg';
-  const ogImage = toAbsoluteAssetUrl(heroImg, baseOrigin);
+  const ogImage = `${baseOrigin}/og-logo.png`;
 
   const structuredData = {
     '@context': 'https://schema.org',
@@ -89,13 +87,18 @@ export function buildHomeSeoMetadata(
         name: `${storeName} Women's Fashion`,
         alternateName: ['AVOR', 'AVOR Couture Pakistan', "AVOR Women's Boutique"],
         url: baseOrigin,
-        logo: `${baseOrigin}/assets/aistudio/Avor_56463e8d.png`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${baseOrigin}/search-dp.png`,
+          width: 512,
+          height: 512,
+        },
         image: ogImage,
         email: supportEmail,
         description,
         priceRange: 'PKR 3,990 - PKR 25,000',
         currenciesAccepted: 'PKR, USD, GBP, AED, SAR, CAD',
-        paymentAccepted: 'Cash on Delivery, Bank Transfer IBAN, Raast, Visa, Mastercard, SadaPay, NayaPay',
+        paymentAccepted: 'Cash on Delivery, Direct Bank Transfer IBAN, Raast',
         areaServed: [
           { '@type': 'Country', name: 'Pakistan' },
           { '@type': 'City', name: 'Karachi' },
@@ -331,9 +334,9 @@ export function buildLlmsTxt(
     `- Free Shipping Threshold: ${settings.currencySymbol}${settings.freeShippingThreshold.toLocaleString('en-US')}`,
     `- Payment Options: ${[
       settings.codEnabled ? 'Cash on Delivery (COD)' : null,
-      settings.bankAccount?.enabled ? `Direct Bank Transfer (${settings.bankAccount.bankName || 'IBAN'})` : null,
-      'Visa / Mastercard',
-      'SadaPay / NayaPay / JazzCash',
+      settings.bankAccount?.enabled
+        ? `Direct Bank Transfer (${settings.bankAccount.bankName || 'IBAN / Raast'})`
+        : 'Direct Bank Transfer (IBAN / Raast)',
     ]
       .filter(Boolean)
       .join(', ')}`,

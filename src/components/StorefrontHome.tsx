@@ -1,7 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+  Star,
+} from 'lucide-react';
 import gsap from 'gsap';
-import { ensureGsapRegistered, prefersReducedMotion, revealOnScroll } from '../utils/gsapAnimations';
+import { ensureGsapRegistered, prefersReducedMotion } from '../utils/gsapAnimations';
 import type {
   CountryCode,
   Product,
@@ -91,6 +101,65 @@ const BEST_SELLER_TABS: { key: BestSellerFilter; label: string }[] = [
   { key: 'Festive Formals', label: 'Festive Formals' },
 ];
 
+const ATELIER_PILLARS = [
+  {
+    index: '01',
+    title: 'Stitched Luxury Prêt',
+    description:
+      'Ready-to-wear 2-piece and 3-piece ensembles crafted in pure raw silk, Korean silk, and fine linen with balanced Pakistani proportions.',
+    details: 'Sizes XS–XL · Hand-finished piping · Ready to ship',
+    category: 'Stitched' as StoreCategoryFilter,
+  },
+  {
+    index: '02',
+    title: 'Unstitched 3-Pc Lawn & Silk',
+    description:
+      'Generous 8.0m+ heritage fabric boxes woven in Swiss voile lawn and zari organza, giving your tailor complete freedom for custom silhouettes.',
+    details: '3.0m Embroidered Shirt · 2.5m Trouser · 2.5m Dupatta',
+    category: 'Unstitched' as StoreCategoryFilter,
+  },
+  {
+    index: '03',
+    title: 'Bridal & Festive Chiffon',
+    description:
+      'Luminous crinkle chiffon peshwas, hand-worked gotta-patti dupattas, and micro-velvet formals composed for Nikah, Walima, and Eid evenings.',
+    details: 'Zari & Resham Work · Blush, Ivory & Champagne',
+    category: 'Formals' as StoreCategoryFilter,
+  },
+  {
+    index: '04',
+    title: 'Nationwide COD & Bank Dispatch',
+    description:
+      'Same-day insured courier dispatch before 4:00 PM PKT across 150+ cities in Pakistan via Cash on Delivery or Direct Bank Transfer (IBAN / Raast).',
+    details: '2–4 Working Days · 7-Day Complimentary Size Exchange',
+    category: 'All' as StoreCategoryFilter,
+  },
+];
+
+const CLIENT_TESTIMONIALS = [
+  {
+    name: 'Sana Tariq',
+    city: 'Islamabad · Stitched Raw Silk Client',
+    quote:
+      'The fall of the Noor Ivory raw silk kurta looks genuinely bespoke. Measurements matched the chart to the quarter-inch and arrived in two days via COD.',
+    rating: '4.9 / 5',
+  },
+  {
+    name: 'Hira Zubair',
+    city: 'Karachi · Festive Chiffon Client',
+    quote:
+      'Finally a Pakistani boutique whose colors look identical in daylight to the editorial campaign. The zari dupatta finish feels understated and heirloom-grade.',
+    rating: '5.0 / 5',
+  },
+  {
+    name: 'Ayesha Kamran',
+    city: 'Lahore · Unstitched 3-Pc Client',
+    quote:
+      'Ordered three unstitched Swiss lawn boxes via IBAN transfer — generous fabric yards, clean embroidery, and wrapped like a couture gift box.',
+    rating: '4.9 / 5',
+  },
+];
+
 export function StorefrontHome({
   products,
   settings,
@@ -110,6 +179,7 @@ export function StorefrontHome({
   const [heroPaused, setHeroPaused] = useState(false);
   const [bestSellerTab, setBestSellerTab] = useState<BestSellerFilter>('All');
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
+  const [testimonialIndex, setTestimonialIndex] = useState(0);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState<{
@@ -120,12 +190,6 @@ export function StorefrontHome({
   const mainRef = useRef<HTMLElement | null>(null);
   const heroContentRef = useRef<HTMLDivElement | null>(null);
   const heroImageRef = useRef<HTMLImageElement | null>(null);
-  const catSectionRef = useRef<HTMLElement | null>(null);
-  const newArrivalsRef = useRef<HTMLElement | null>(null);
-  const campaignSplitRef = useRef<HTMLElement | null>(null);
-  const bestSellersRef = useRef<HTMLElement | null>(null);
-  const duoSectionRef = useRef<HTMLElement | null>(null);
-  const newsletterRef = useRef<HTMLElement | null>(null);
 
   const slides =
     settings.heroSlides && settings.heroSlides.length > 0
@@ -135,7 +199,7 @@ export function StorefrontHome({
             id: 'default',
             title: settings.heroTitle,
             subtitle: settings.heroSubtitle,
-            ctaLabel: settings.heroCtaLabel || 'SHOP COLLECTION',
+            ctaLabel: settings.heroCtaLabel || 'Explore Collection',
             image: '/src/assets/images/hero_womens_couture_1797526561879.jpg',
             targetFilter: 'All',
           },
@@ -205,77 +269,35 @@ export function StorefrontHome({
       if (heroImageRef.current) {
         gsap.fromTo(
           heroImageRef.current,
-          { scale: 1.07 },
-          { scale: 1, duration: 1.45, ease: 'power3.out', clearProps: 'transform' }
+          { scale: 1.06 },
+          { scale: 1, duration: 1.35, ease: 'power3.out', clearProps: 'transform' }
         );
       }
       if (heroContentRef.current) {
         gsap.fromTo(
           heroContentRef.current.children,
-          { opacity: 0, y: 24 },
+          { opacity: 0, y: 20 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.78,
-            stagger: 0.09,
-            delay: 0.15,
+            duration: 0.72,
+            stagger: 0.08,
+            delay: 0.12,
             ease: 'power3.out',
             clearProps: 'transform,opacity',
           }
         );
       }
-
-      if (catSectionRef.current) {
-        revealOnScroll('.avor-cat-tile', catSectionRef.current, {
-          y: 26,
-          stagger: 0.06,
-          start: 'top 86%',
-        });
-      }
-      if (newArrivalsRef.current) {
-        revealOnScroll('.avor-new-card', newArrivalsRef.current, {
-          y: 28,
-          stagger: 0.07,
-          start: 'top 85%',
-        });
-      }
-      if (campaignSplitRef.current) {
-        revealOnScroll('.avor-campaign-reveal', campaignSplitRef.current, {
-          y: 28,
-          stagger: 0.1,
-          start: 'top 82%',
-        });
-      }
-      if (bestSellersRef.current) {
-        revealOnScroll('.avor-best-card', bestSellersRef.current, {
-          y: 28,
-          stagger: 0.07,
-          start: 'top 85%',
-        });
-      }
-      if (duoSectionRef.current) {
-        revealOnScroll('.avor-duo-item', duoSectionRef.current, {
-          y: 28,
-          stagger: 0.1,
-          start: 'top 84%',
-        });
-      }
-      if (newsletterRef.current) {
-        revealOnScroll('.avor-newsletter-inner', newsletterRef.current, {
-          y: 24,
-          start: 'top 88%',
-        });
-      }
     }, mainRef);
 
     return () => ctx.revert();
-  }, [isFilteredCatalog]);
+  }, [isFilteredCatalog, heroIndex]);
 
   useEffect(() => {
     if (isFilteredCatalog || heroPaused || slides.length <= 1 || prefersReducedMotion()) return;
     const timer = window.setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % slides.length);
-    }, 6500);
+    }, 6800);
     return () => window.clearInterval(timer);
   }, [isFilteredCatalog, heroPaused, slides.length]);
 
@@ -302,7 +324,7 @@ export function StorefrontHome({
       setNewsletterEmail('');
       setNewsletterStatus({
         type: 'success',
-        message: "Welcome to AVOR Women's Fashion — you are subscribed to our private updates.",
+        message: "Welcome to AVOR Women's Fashion — you are subscribed to private collection releases.",
       });
     } catch {
       setNewsletterStatus({ type: 'error', message: 'Network error. Please try again.' });
@@ -317,12 +339,13 @@ export function StorefrontHome({
   };
 
   const vis = settings.sectionVisibility;
+  const activeReview = CLIENT_TESTIMONIALS[testimonialIndex % CLIENT_TESTIMONIALS.length];
 
   return (
     <main ref={mainRef} className="bg-[#F9F7F3] text-[#3A2C26]">
       {isFilteredCatalog ? (
         <section className="w-full py-10 sm:py-14 min-h-[70vh]">
-          <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4 pb-6 mb-6 border-b border-[#D7C2A8]/45">
+          <div className="w-full px-4 sm:px-6 lg:px-10 flex flex-wrap items-end justify-between gap-4 pb-6 mb-8 border-b border-[#D7C2A8]/55">
             <div>
               <button
                 type="button"
@@ -354,7 +377,7 @@ export function StorefrontHome({
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'featured' | 'price-asc' | 'price-desc')}
                 aria-label="Sort collection"
-                className="px-4 py-2.5 text-xs font-medium bg-white border border-[#D7C2A8]/60 text-[#3A2C26] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B6F63]/40 cursor-pointer"
+                className="px-4 py-2.5 text-xs font-medium bg-white border border-[#D7C2A8]/65 text-[#3A2C26] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B6F63]/40 cursor-pointer"
               >
                 <option value="featured">Sort: Featured</option>
                 <option value="price-asc">Price: Low to High</option>
@@ -364,7 +387,7 @@ export function StorefrontHome({
           </div>
 
           {filteredCatalog.length === 0 ? (
-            <div className="py-24 text-center bg-[#F9F7F3]">
+            <div className="py-24 text-center bg-[#F9F7F3] px-4">
               <p className="text-base font-medium text-[#3A2C26] mb-2">
                 No ensembles matched your selection
               </p>
@@ -380,7 +403,7 @@ export function StorefrontHome({
               </button>
             </div>
           ) : (
-            <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-8 px-1 sm:px-2">
+            <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-5 gap-y-10 px-4 sm:px-6 lg:px-10">
               {filteredCatalog.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -398,16 +421,16 @@ export function StorefrontHome({
         </section>
       ) : (
         <>
-          {/* FULL-WIDTH FLAGSHIP COUTURE CAMPAIGN HERO */}
+          {/* 1. ARCHITECTURAL FULL-BLEED HERO (FORMA STUDIO / COLE NAVARRO INSPIRED) */}
           <section
             aria-label="Featured seasonal campaigns"
             onMouseEnter={() => setHeroPaused(true)}
             onMouseLeave={() => setHeroPaused(false)}
             onFocus={() => setHeroPaused(true)}
             onBlur={() => setHeroPaused(false)}
-            className="relative bg-[#3A2C26] text-[#F9F7F3] overflow-hidden border-b border-[#D7C2A8]/35"
+            className="relative bg-[#1E1613] text-[#F9F7F3] overflow-hidden border-b border-[#D7C2A8]/40"
           >
-            <div className="relative h-[560px] sm:h-[640px] lg:h-[740px] w-full overflow-hidden">
+            <div className="relative h-[580px] sm:h-[660px] lg:h-[760px] w-full overflow-hidden">
               <img
                 key={currentSlide.id}
                 ref={heroImageRef}
@@ -420,19 +443,19 @@ export function StorefrontHome({
                     img.src = '/src/assets/images/hero_womens_couture_1797526561879.jpg';
                   }
                 }}
-                className="w-full h-full object-cover object-center editorial-fade-up"
+                className="w-full h-full object-cover object-center"
                 referrerPolicy="no-referrer"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#241A15]/92 via-[#241A15]/46 to-[#241A15]/15 sm:bg-gradient-to-r sm:from-[#241A15]/84 sm:via-[#241A15]/40 sm:to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1E1613]/92 via-[#1E1613]/45 to-[#1E1613]/15" />
 
-              {/* Hairline Editorial Carousel Navigation Arrows */}
+              {/* Subtle Top Editorial Controls */}
               {slides.length > 1 && (
-                <div className="hidden sm:flex items-center gap-2 absolute top-7 right-6 lg:right-12 z-20">
+                <div className="hidden sm:flex items-center gap-2 absolute top-7 right-6 lg:right-10 z-20">
                   <button
                     type="button"
                     onClick={() => setHeroIndex((prev) => (prev - 1 + slides.length) % slides.length)}
                     aria-label="Previous campaign slide"
-                    className="w-10 h-10 bg-[#3A2C26]/55 backdrop-blur-md border border-[#F9F7F3]/25 text-[#F9F7F3] hover:bg-[#F9F7F3] hover:text-[#3A2C26] flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-10 h-10 bg-[#1E1613]/55 backdrop-blur-md border border-[#F9F7F3]/25 text-[#F9F7F3] hover:bg-[#F9F7F3] hover:text-[#1E1613] flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -440,96 +463,101 @@ export function StorefrontHome({
                     type="button"
                     onClick={() => setHeroIndex((prev) => (prev + 1) % slides.length)}
                     aria-label="Next campaign slide"
-                    className="w-10 h-10 bg-[#3A2C26]/55 backdrop-blur-md border border-[#F9F7F3]/25 text-[#F9F7F3] hover:bg-[#F9F7F3] hover:text-[#3A2C26] flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-10 h-10 bg-[#1E1613]/55 backdrop-blur-md border border-[#F9F7F3]/25 text-[#F9F7F3] hover:bg-[#F9F7F3] hover:text-[#1E1613] flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
               )}
 
-              <div className="w-full px-5 sm:px-10 lg:px-14 absolute inset-0 flex flex-col justify-end pb-24 sm:pb-24 z-10">
-                <div ref={heroContentRef} className="max-w-2xl">
-                  {settings.heroEyebrow && (
-                    <p className="text-[11px] font-semibold tracking-[0.26em] uppercase text-[#D9A7A7] mb-3">
-                      {settings.heroEyebrow}
+              {/* Forma Studio Editorial Bottom Split */}
+              <div className="w-full px-5 sm:px-8 lg:px-10 absolute inset-0 flex flex-col justify-end pb-12 sm:pb-14 z-10">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end">
+                  <div ref={heroContentRef} className="lg:col-span-8">
+                    {settings.heroEyebrow && (
+                      <p className="text-[11px] font-medium tracking-[0.22em] uppercase text-[#D9A7A7] mb-3">
+                        {settings.heroEyebrow}
+                      </p>
+                    )}
+                    <h1
+                      className="text-[clamp(2.55rem,5.4vw,4.85rem)] font-medium tracking-tight text-[#F9F7F3] leading-[0.98] mb-4 text-balance"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      {currentSlide.title}
+                    </h1>
+                    <p className="text-sm sm:text-[15px] text-[#F9F7F3]/85 max-w-xl mb-7 leading-relaxed">
+                      {currentSlide.subtitle}
                     </p>
-                  )}
-                  <h1
-                    className="text-[clamp(2.5rem,5vw,4.35rem)] font-medium tracking-tight text-[#F9F7F3] leading-[1.03] mb-4 text-balance"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    {currentSlide.title}
-                  </h1>
-                  <p className="text-sm sm:text-[15px] text-[#F9F7F3]/90 max-w-lg mb-8 leading-relaxed">
-                    {currentSlide.subtitle}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (currentSlide.targetFilter && currentSlide.targetFilter !== 'All') {
-                          onSelectSubCategory(currentSlide.targetFilter as ProductSubCategory);
-                        } else {
-                          const el = document.getElementById('new-arrivals');
-                          if (el) el.scrollIntoView({ behavior: 'smooth' });
-                        }
-                      }}
-                      className="group inline-flex items-center gap-3 px-8 py-4 bg-[#F9F7F3] text-[#3A2C26] text-xs font-semibold uppercase tracking-[0.2em] hover:bg-[#8B6F63] hover:text-[#F9F7F3] transition-colors duration-300 shadow-[0_18px_40px_rgba(36,26,21,0.34)] cursor-pointer"
-                    >
-                      <span>{currentSlide.ctaLabel || 'SHOP COLLECTION'}</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectCategory('Unstitched')}
-                      className="inline-flex items-center gap-2 px-7 py-4 bg-[#3A2C26]/55 backdrop-blur-md border border-[#F9F7F3]/40 text-[#F9F7F3] text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#F9F7F3] hover:text-[#3A2C26] transition-colors duration-300 cursor-pointer"
-                    >
-                      <span>Unstitched Edit</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (currentSlide.targetFilter && currentSlide.targetFilter !== 'All') {
+                            onSelectSubCategory(currentSlide.targetFilter as ProductSubCategory);
+                          } else {
+                            const el = document.getElementById('new-arrivals');
+                            if (el) el.scrollIntoView({ behavior: 'smooth' });
+                          }
+                        }}
+                        className="group inline-flex items-center gap-3 px-7 py-3.5 bg-[#F9F7F3] text-[#1E1613] text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#D9A7A7] transition-colors duration-200 cursor-pointer"
+                      >
+                        <span>{currentSlide.ctaLabel || 'Explore Collection'}</span>
+                        <ArrowUpRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCategory('Unstitched')}
+                        className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#1E1613]/60 backdrop-blur-md border border-[#F9F7F3]/40 text-[#F9F7F3] text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#F9F7F3] hover:text-[#1E1613] transition-colors duration-200 cursor-pointer"
+                      >
+                        <span>Unstitched Edit</span>
+                      </button>
+                    </div>
                   </div>
+
+                  {slides.length > 1 && (
+                    <div className="lg:col-span-4 flex lg:justify-end">
+                      <div className="inline-flex items-center gap-1 bg-[#1E1613]/70 backdrop-blur-xl border border-[#F9F7F3]/25 p-1">
+                        {slides.map((sl, idx) => {
+                          const isActive = heroIndex % slides.length === idx;
+                          return (
+                            <button
+                              key={sl.id}
+                              type="button"
+                              onClick={() => setHeroIndex(idx)}
+                              aria-label={`Hero slide ${idx + 1}: ${sl.title}`}
+                              className={`px-3 py-1.5 text-[11px] font-mono font-medium tracking-[0.14em] tabular-nums transition-colors cursor-pointer ${
+                                isActive
+                                  ? 'bg-[#F9F7F3] text-[#1E1613]'
+                                  : 'text-[#F9F7F3]/75 hover:text-[#F9F7F3]'
+                              }`}
+                            >
+                              0{idx + 1}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
-
-              {slides.length > 1 && (
-                <div className="absolute bottom-4 right-5 sm:bottom-6 sm:right-10 lg:right-12 z-20 flex items-center gap-1.5 bg-[#241A15]/65 backdrop-blur-xl border border-[#F9F7F3]/20 p-1.5">
-                  {slides.map((sl, idx) => {
-                    const isActive = heroIndex % slides.length === idx;
-                    return (
-                      <button
-                        key={sl.id}
-                        type="button"
-                        onClick={() => setHeroIndex(idx)}
-                        aria-label={`Hero slide ${idx + 1}: ${sl.title}`}
-                        className={`px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] tabular-nums transition-colors cursor-pointer ${
-                          isActive
-                            ? 'bg-[#F9F7F3] text-[#3A2C26]'
-                            : 'text-[#F9F7F3]/75 hover:text-[#F9F7F3]'
-                        }`}
-                      >
-                        0{idx + 1}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
 
-            {/* Crisp Shopify Architectural Atelier Assurance Bar */}
+            {/* 4-Column Couture Assurance Bar */}
             <div className="bg-[#EFE7DA] text-[#3A2C26] border-t border-[#D7C2A8]/65">
-              <div className="w-full px-4 sm:px-6 lg:px-8 py-3 grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-2 text-[10.5px] sm:text-[11px] font-medium tracking-[0.04em] sm:tracking-[0.06em]">
-                <div className="flex items-start sm:items-center justify-start gap-2">
+              <div className="w-full px-4 sm:px-6 lg:px-10 py-3.5 grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2 text-[11px] font-medium tracking-[0.04em]">
+                <div className="flex items-center gap-2.5">
                   <span className="text-[#8B6F63] font-mono shrink-0">01</span>
                   <span className="leading-snug">Ready-to-Wear Stitched Pret</span>
                 </div>
-                <div className="flex items-start sm:items-center justify-start gap-2">
+                <div className="flex items-center gap-2.5">
                   <span className="text-[#8B6F63] font-mono shrink-0">02</span>
                   <span className="leading-snug">3-Pc Unstitched Swiss Lawn</span>
                 </div>
-                <div className="flex items-start sm:items-center justify-start gap-2">
+                <div className="flex items-center gap-2.5">
                   <span className="text-[#8B6F63] font-mono shrink-0">03</span>
                   <span className="leading-snug">Bridal &amp; Festive Chiffon</span>
                 </div>
-                <div className="flex items-start sm:items-center justify-start gap-2">
+                <div className="flex items-center gap-2.5">
                   <span className="text-[#8B6F63] font-mono shrink-0">04</span>
                   <span className="leading-snug">Pakistan COD &amp; Bank Transfer</span>
                 </div>
@@ -537,18 +565,262 @@ export function StorefrontHome({
             </div>
           </section>
 
-          {/* SHOP BY CATEGORY — CLEAN EDGE-TO-EDGE FRAMES WITHOUT OVERLAY CLUTTER */}
-          {vis.categoryStrip && (
-            <section
-              ref={catSectionRef}
-              className="w-full py-12 lg:py-16 bg-[#F9F7F3]"
-            >
-              <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4 mb-5">
+          {/* 2. SCULPTURAL HOUSE STATEMENT & METRICS (FORMA STUDIO SECTION 2) */}
+          <section className="w-full px-4 sm:px-6 lg:px-10 py-14 lg:py-20 border-b border-[#D7C2A8]/55">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+              <div className="lg:col-span-3">
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B6F63]">
+                  01. The House
+                </p>
+              </div>
+
+              <div className="lg:col-span-9 space-y-10">
+                <div className="max-w-3xl space-y-5">
+                  <h2
+                    className="text-2xl sm:text-4xl lg:text-[42px] font-medium text-[#3A2C26] leading-[1.12] tracking-tight text-balance"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    We craft Pakistani women&apos;s ensembles that balance restrained artistry,
+                    pure natural textiles, and effortless drape across every season.
+                  </h2>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => onSelectCategory('Clothing')}
+                      className="group inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#3A2C26] hover:text-[#8B6F63] border-b border-[#3A2C26] hover:border-[#8B6F63] pb-1 transition-colors cursor-pointer"
+                    >
+                      <span>View Full House Catalog</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Forma Studio Counter Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 pt-8 border-t border-[#D7C2A8]/55 tabular-nums">
+                  <div>
+                    <p
+                      className="text-4xl sm:text-5xl font-medium text-[#3A2C26]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      150+
+                    </p>
+                    <p className="text-xs text-[#3A2C26]/70 mt-1.5">
+                      Cities Served Nationwide Across Pakistan
+                    </p>
+                  </div>
+                  <div>
+                    <p
+                      className="text-4xl sm:text-5xl font-medium text-[#3A2C26]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      8.0m+
+                    </p>
+                    <p className="text-xs text-[#3A2C26]/70 mt-1.5">
+                      Full Embroidered Yardage per Unstitched Box
+                    </p>
+                  </div>
+                  <div>
+                    <p
+                      className="text-4xl sm:text-5xl font-medium text-[#3A2C26]"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      98%
+                    </p>
+                    <p className="text-xs text-[#3A2C26]/70 mt-1.5">
+                      Verified Client Fit &amp; Fabric Satisfaction
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 3. ASYMMETRIC EDITORIAL LOOKBOOK PLATES (COLE NAVARRO + FORMA STUDIO) */}
+          <section className="w-full px-4 sm:px-6 lg:px-10 py-14 lg:py-20 border-b border-[#D7C2A8]/55">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+              <div>
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B6F63] mb-2">
+                  02. Selected Collections
+                </p>
                 <h2
-                  className="text-xl sm:text-2xl lg:text-3xl font-medium text-[#3A2C26]"
+                  className="text-2xl sm:text-4xl font-medium text-[#3A2C26] tracking-tight"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  Shop by Edit
+                  A Curated Edit of Silhouettes &amp; Craft
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectCategory('Clothing')}
+                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
+              >
+                <span>See All Suits</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+              {/* Row 1: 7 cols + 5 cols asymmetric */}
+              <button
+                type="button"
+                onClick={() => onSelectCategory('Stitched')}
+                className="lg:col-span-7 group text-left cursor-pointer"
+              >
+                <div className="aspect-[16/10] sm:aspect-[16/11] overflow-hidden bg-[#EFE7DA] border border-[#D7C2A8]/55 group-hover:border-[#8B6F63] transition-colors">
+                  <img
+                    src={sectionImages.womenSplit}
+                    alt="Stitched Raw Silk & Luxury Pret"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/src/assets/images/stitched_luxury_pret_1797526561347.jpg';
+                      }
+                    }}
+                    className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4 pt-3 pb-1 border-b border-[#D7C2A8]/45">
+                  <div>
+                    <p
+                      className="text-lg sm:text-xl font-medium text-[#3A2C26] group-hover:text-[#8B6F63] transition-colors"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      Stitched Raw Silk &amp; Prêt-à-Porter
+                    </p>
+                    <p className="text-xs text-[#3A2C26]/65">Ready-to-Wear · XS–XL Tailoring</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-mono text-[#8B6F63] shrink-0">
+                    <span>01</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSelectCategory('Unstitched')}
+                className="lg:col-span-5 group text-left cursor-pointer"
+              >
+                <div className="aspect-[4/3] lg:aspect-[4/4.25] overflow-hidden bg-[#EFE7DA] border border-[#D7C2A8]/55 group-hover:border-[#8B6F63] transition-colors">
+                  <img
+                    src={sectionImages.moodKnits}
+                    alt="Unstitched 3-Piece Swiss Voile Lawn"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg';
+                      }
+                    }}
+                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4 pt-3 pb-1 border-b border-[#D7C2A8]/45">
+                  <div>
+                    <p
+                      className="text-lg sm:text-xl font-medium text-[#3A2C26] group-hover:text-[#8B6F63] transition-colors"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      Unstitched 3-Pc Swiss Lawn
+                    </p>
+                    <p className="text-xs text-[#3A2C26]/65">8.0m+ Box · Chiffon &amp; Organza Dupatta</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-mono text-[#8B6F63] shrink-0">
+                    <span>02</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </button>
+
+              {/* Row 2: 5 cols + 7 cols asymmetric */}
+              <button
+                type="button"
+                onClick={() => onSelectCategory('Formals')}
+                className="lg:col-span-5 group text-left cursor-pointer"
+              >
+                <div className="aspect-[4/3] lg:aspect-[4/4.25] overflow-hidden bg-[#EFE7DA] border border-[#D7C2A8]/55 group-hover:border-[#8B6F63] transition-colors">
+                  <img
+                    src={sectionImages.focusBanner}
+                    alt="Bridal and Festive Chiffon Formals"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/src/assets/images/stitched_blush_formal_1797526563596.jpg';
+                      }
+                    }}
+                    className="w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4 pt-3 pb-1 border-b border-[#D7C2A8]/45">
+                  <div>
+                    <p
+                      className="text-lg sm:text-xl font-medium text-[#3A2C26] group-hover:text-[#8B6F63] transition-colors"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      Bridal &amp; Festive Formals
+                    </p>
+                    <p className="text-xs text-[#3A2C26]/65">Crinkle Chiffon · Gotta &amp; Tilla Work</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-mono text-[#8B6F63] shrink-0">
+                    <span>03</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onSelectSubCategory('Dupattas & Shawls')}
+                className="lg:col-span-7 group text-left cursor-pointer"
+              >
+                <div className="aspect-[16/10] sm:aspect-[16/11] overflow-hidden bg-[#EFE7DA] border border-[#D7C2A8]/55 group-hover:border-[#8B6F63] transition-colors">
+                  <img
+                    src={sectionImages.footwearBanner}
+                    alt="Zari Organza Dupattas & Heritage Silk"
+                    referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const img = e.currentTarget;
+                      if (!img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg';
+                      }
+                    }}
+                    className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4 pt-3 pb-1 border-b border-[#D7C2A8]/45">
+                  <div>
+                    <p
+                      className="text-lg sm:text-xl font-medium text-[#3A2C26] group-hover:text-[#8B6F63] transition-colors"
+                      style={{ fontFamily: 'var(--font-display)' }}
+                    >
+                      Zari Organza &amp; Seasonal Shawls
+                    </p>
+                    <p className="text-xs text-[#3A2C26]/65">Loomed Borders · Heirloom Finishing</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-mono text-[#8B6F63] shrink-0">
+                    <span>04</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          {/* 4. SHOP BY EDIT RAIL (COMPACT EDITORIAL STRIP) */}
+          {vis.categoryStrip && (
+            <section className="w-full px-4 sm:px-6 lg:px-10 py-12 bg-[#EFE7DA]/55 border-b border-[#D7C2A8]/55">
+              <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+                <h2
+                  className="text-xl sm:text-2xl font-medium text-[#3A2C26]"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Browse by Silhouette
                 </h2>
                 <button
                   type="button"
@@ -560,7 +832,7 @@ export function StorefrontHome({
                 </button>
               </div>
 
-              <div className="w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-2 gap-y-4 px-1 sm:px-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 {categoryCards.map((item) => {
                   const itemCount = products.filter(
                     (p) =>
@@ -580,9 +852,9 @@ export function StorefrontHome({
                           onSelectSubCategory(item.subCategory);
                         }
                       }}
-                      className="avor-cat-tile group text-left cursor-pointer"
+                      className="group text-left cursor-pointer"
                     >
-                      <div className="aspect-[3/4] overflow-hidden bg-[#EFE7DA] border border-[#D7C2A8]/55 group-hover:border-[#8B6F63]/75 transition-colors mb-2.5">
+                      <div className="aspect-[3/4] overflow-hidden bg-[#EFE7DA] border border-[#D7C2A8]/55 group-hover:border-[#8B6F63] transition-colors mb-2">
                         <img
                           src={item.image}
                           alt={item.label}
@@ -597,10 +869,10 @@ export function StorefrontHome({
                           className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                         />
                       </div>
-                      <p className="px-2 text-[12px] font-semibold tracking-tight text-[#3A2C26] group-hover:text-[#8B6F63] transition-colors">
+                      <p className="text-[12px] font-semibold tracking-tight text-[#3A2C26] group-hover:text-[#8B6F63] transition-colors">
                         {item.label}
                       </p>
-                      <p className="px-2 text-[10.5px] text-[#3A2C26]/55 tabular-nums">
+                      <p className="text-[10.5px] text-[#3A2C26]/60 tabular-nums">
                         {itemCount} {itemCount === 1 ? 'Design' : 'Designs'}
                       </p>
                     </button>
@@ -610,279 +882,301 @@ export function StorefrontHome({
             </section>
           )}
 
-          {/* NEW ARRIVALS — STITCHED & UNSTITCHED STUDIO GRID */}
-          <section ref={newArrivalsRef} id="new-arrivals" className="bg-[#F9F7F3] py-10 lg:py-14">
-            <div className="w-full">
-              <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-4 mb-5">
+          {/* 5. NEW ARRIVALS — STITCHED & UNSTITCHED STUDIO GRID */}
+          <section id="new-arrivals" className="bg-[#F9F7F3] px-4 sm:px-6 lg:px-10 py-14 lg:py-18 border-b border-[#D7C2A8]/55">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
+              <div>
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B6F63] mb-1.5">
+                  Latest Releases
+                </p>
                 <h2
-                  className="text-xl sm:text-2xl lg:text-3xl font-medium text-[#3A2C26]"
+                  className="text-2xl sm:text-3xl font-medium text-[#3A2C26]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   New Arrivals
                 </h2>
-                <button
-                  type="button"
-                  onClick={() => onSelectCategory('New Arrivals')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#3A2C26] text-[#F9F7F3] text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-[#8B6F63] transition-colors cursor-pointer"
-                >
-                  <span>View All New Arrivals</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
               </div>
+              <button
+                type="button"
+                onClick={() => onSelectCategory('New Arrivals')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1E1613] text-[#F9F7F3] text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-[#8B6F63] transition-colors cursor-pointer"
+              >
+                <span>View All New Arrivals</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
 
-              <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-8 px-1 sm:px-2">
-                {newArrivalsProducts.map((product) => (
-                  <div key={product.id} className="avor-new-card">
-                    <ProductCard
-                      product={product}
-                      settings={settings}
-                      countryCode={countryCode}
-                      labelOverride="NEW ARRIVAL"
-                      wishlisted={wishlistIds.includes(product.id)}
-                      onToggleWishlist={onToggleWishlist}
-                      onSelectProduct={onSelectProduct}
-                      onAddToCart={onAddToCart}
-                    />
-                  </div>
-                ))}
-              </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-5 gap-y-10">
+              {newArrivalsProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  settings={settings}
+                  countryCode={countryCode}
+                  labelOverride="New Arrival"
+                  wishlisted={wishlistIds.includes(product.id)}
+                  onToggleWishlist={onToggleWishlist}
+                  onSelectProduct={onSelectProduct}
+                  onAddToCart={onAddToCart}
+                />
+              ))}
             </div>
           </section>
 
-          {/* ESPRESSO CAMPAIGN SPLIT — STITCHED PRET & FESTIVE FORMALS */}
-          <section ref={campaignSplitRef} className="bg-[#3A2C26] text-[#F9F7F3] my-8 lg:my-12">
-            <div className="w-full grid grid-cols-1 lg:grid-cols-12 items-center">
-              <div className="avor-campaign-reveal lg:col-span-7 relative aspect-[4/3] sm:aspect-[16/10] overflow-hidden bg-[#3A2C26] group">
-                <img
-                  src={sectionImages.focusBanner}
-                  alt="AVOR Stitched Luxury Pret and Festive Formals"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    const img = e.currentTarget;
-                    if (!img.dataset.fallbackApplied) {
-                      img.dataset.fallbackApplied = '1';
-                      img.src = '/src/assets/images/stitched_blush_formal_1797526563596.jpg';
-                    }
-                  }}
-                  className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                />
-              </div>
-
-              <div className="avor-campaign-reveal lg:col-span-5 px-6 sm:px-10 lg:px-14 py-12 lg:py-16 space-y-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D9A7A7]">
-                  Ready-To-Wear &amp; Festive Formals
+          {/* 6. DARK ESPRESSO OBSIDIAN ATELIER CRAFT (FORMA STUDIO DARK SERVICES STICKY SPLIT) */}
+          <section className="bg-[#1E1613] text-[#F9F7F3] px-4 sm:px-6 lg:px-10 py-16 lg:py-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+              <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
+                <p className="text-xs font-mono uppercase tracking-[0.22em] text-[#D9A7A7]">
+                  03. Atelier Craft
                 </p>
                 <h2
-                  className="text-3xl sm:text-4xl font-medium tracking-tight text-[#F9F7F3] leading-[1.12] text-balance"
+                  className="text-3xl sm:text-4xl lg:text-[44px] font-medium text-[#F9F7F3] leading-[1.08] tracking-tight text-balance"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  Stitched Luxury Pret &amp; Handworked Chiffon
+                  Tailored for Grace, Built to Endure
                 </h2>
-                <p className="text-sm text-[#F9F7F3]/80 leading-relaxed">
-                  Luminous raw silk kurtas, blush crinkle chiffon peshwas, and heirloom gotta-work
-                  dupattas tailored for effortless elegance across every gathering.
+                <p className="text-sm text-[#F9F7F3]/75 max-w-md leading-relaxed">
+                  Every stitch, zari motif, and lawn weave goes through strict atelier quality
+                  inspection before sealed courier dispatch across Pakistan.
                 </p>
-                <div className="pt-2 flex flex-wrap items-center gap-3">
+                <div className="pt-2 flex flex-wrap gap-3">
                   <button
                     type="button"
                     onClick={() => onSelectCategory('Stitched')}
-                    className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[#F9F7F3] text-[#3A2C26] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#D9A7A7] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#F9F7F3] text-[#1E1613] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#D9A7A7] transition-colors cursor-pointer"
                   >
                     <span>Shop Stitched</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => onSelectCategory('Unstitched')}
-                    className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#8B6F63] text-[#F9F7F3] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#F9F7F3] hover:text-[#3A2C26] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-3.5 border border-[#F9F7F3]/35 text-[#F9F7F3] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#8B6F63] hover:border-[#8B6F63] transition-colors cursor-pointer"
                   >
                     <span>Shop Unstitched</span>
                   </button>
                 </div>
               </div>
+
+              <div className="lg:col-span-7 divide-y divide-[#D7C2A8]/20 border-y border-[#D7C2A8]/20">
+                {ATELIER_PILLARS.map((pillar) => (
+                  <button
+                    key={pillar.index}
+                    type="button"
+                    onClick={() => onSelectCategory(pillar.category)}
+                    className="w-full py-7 sm:py-8 text-left group flex flex-col sm:flex-row sm:items-start justify-between gap-4 hover:bg-[#F9F7F3]/[0.03] px-2 transition-colors cursor-pointer"
+                  >
+                    <div className="space-y-2.5 max-w-xl">
+                      <span className="font-mono text-xs text-[#D9A7A7] block">
+                        /{pillar.index}
+                      </span>
+                      <h3
+                        className="text-xl sm:text-2xl font-medium text-[#F9F7F3] group-hover:text-[#D9A7A7] transition-colors"
+                        style={{ fontFamily: 'var(--font-display)' }}
+                      >
+                        {pillar.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#F9F7F3]/75 leading-relaxed">
+                        {pillar.description}
+                      </p>
+                      <p className="text-[11px] font-mono text-[#D7C2A8] pt-1">
+                        {pillar.details}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center justify-center w-9 h-9 border border-[#D7C2A8]/30 text-[#F9F7F3]/80 group-hover:bg-[#F9F7F3] group-hover:text-[#1E1613] transition-colors shrink-0">
+                      <ArrowUpRight className="w-4 h-4" />
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
 
-          {/* BEST SELLERS — STITCHED & UNSTITCHED EDIT */}
-          <section ref={bestSellersRef} className="bg-[#F9F7F3] py-12 lg:py-16">
-            <div className="w-full">
-              <div className="w-full px-4 sm:px-6 lg:px-8 flex flex-wrap items-end justify-between gap-6 mb-6">
+          {/* 7. KINETIC TYPOGRAPHIC MARQUEE (COLE NAVARRO INSPIRED) */}
+          <div
+            aria-hidden="true"
+            className="bg-[#EFE7DA] border-y border-[#D7C2A8]/65 py-4 overflow-hidden avor-marquee-wrapper"
+          >
+            <div className="avor-marquee-track flex items-center gap-10 whitespace-nowrap w-max">
+              {[0, 1].map((dup) => (
+                <div key={dup} className="flex items-center gap-10 text-lg sm:text-xl font-medium text-[#3A2C26]" style={{ fontFamily: 'var(--font-display)' }}>
+                  <span>Stitched Raw Silk Prêt</span>
+                  <span className="text-[#8B6F63]">·</span>
+                  <span>Unstitched 3-Pc Swiss Lawn</span>
+                  <span className="text-[#8B6F63]">·</span>
+                  <span>Bridal &amp; Festive Chiffon</span>
+                  <span className="text-[#8B6F63]">·</span>
+                  <span>Nationwide COD &amp; Bank Transfer</span>
+                  <span className="text-[#8B6F63]">·</span>
+                  <span>All-Pakistan Couture House</span>
+                  <span className="text-[#8B6F63]">·</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 8. MOST LOVED ENSEMBLES FILTERABLE SHOWCASE */}
+          <section className="bg-[#F9F7F3] px-4 sm:px-6 lg:px-10 py-14 lg:py-20 border-b border-[#D7C2A8]/55">
+            <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
+              <div>
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B6F63] mb-1.5">
+                  Client Favorites
+                </p>
                 <h2
-                  className="text-xl sm:text-2xl lg:text-3xl font-medium text-[#3A2C26]"
+                  className="text-2xl sm:text-3xl font-medium text-[#3A2C26]"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   Most Loved Ensembles
                 </h2>
-
-                <div className="flex items-center gap-7 overflow-x-auto">
-                  {BEST_SELLER_TABS.map((tab) => {
-                    const active = bestSellerTab === tab.key;
-                    return (
-                      <button
-                        key={tab.key}
-                        type="button"
-                        onClick={() => setBestSellerTab(tab.key)}
-                        className={`relative pb-2 text-xs font-semibold tracking-[0.14em] uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                          active
-                            ? 'text-[#8B6F63]'
-                            : 'text-[#3A2C26]/55 hover:text-[#3A2C26]'
-                        }`}
-                      >
-                        <span>{tab.label}</span>
-                        {active && (
-                          <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#8B6F63]" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
 
-              <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-8 mb-10 px-1 sm:px-2">
-                {bestSellerProducts.map((product) => (
-                  <div key={product.id} className="avor-best-card">
-                    <ProductCard
-                      product={product}
-                      settings={settings}
-                      countryCode={countryCode}
-                      wishlisted={wishlistIds.includes(product.id)}
-                      onToggleWishlist={onToggleWishlist}
-                      onSelectProduct={onSelectProduct}
-                      onAddToCart={onAddToCart}
-                    />
-                  </div>
-                ))}
+              <div className="flex items-center gap-6 sm:gap-8 overflow-x-auto pb-1">
+                {BEST_SELLER_TABS.map((tab) => {
+                  const active = bestSellerTab === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setBestSellerTab(tab.key)}
+                      className={`relative pb-2 text-xs font-semibold tracking-[0.14em] uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        active
+                          ? 'text-[#8B6F63]'
+                          : 'text-[#3A2C26]/55 hover:text-[#3A2C26]'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      {active && (
+                        <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#8B6F63]" />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              <div className="flex justify-center">
-                <button
-                  type="button"
-                  onClick={() =>
-                    bestSellerTab === 'All'
-                      ? onSelectCategory('Clothing')
-                      : onSelectSubCategory(bestSellerTab)
-                  }
-                  className="inline-flex items-center gap-2.5 px-8 py-3.5 bg-[#3A2C26] text-[#F9F7F3] text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#8B6F63] transition-colors cursor-pointer"
-                >
-                  <span>
-                    {bestSellerTab === 'All'
-                      ? 'Shop Full Collection'
-                      : `Explore All ${bestSellerTab}`}
-                  </span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-5 gap-y-10 mb-10">
+              {bestSellerProducts.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  settings={settings}
+                  countryCode={countryCode}
+                  wishlisted={wishlistIds.includes(product.id)}
+                  onToggleWishlist={onToggleWishlist}
+                  onSelectProduct={onSelectProduct}
+                  onAddToCart={onAddToCart}
+                />
+              ))}
+            </div>
+
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() =>
+                  bestSellerTab === 'All'
+                    ? onSelectCategory('Clothing')
+                    : onSelectSubCategory(bestSellerTab)
+                }
+                className="inline-flex items-center gap-2.5 px-8 py-3.5 bg-[#1E1613] text-[#F9F7F3] text-xs font-semibold uppercase tracking-[0.18em] hover:bg-[#8B6F63] transition-colors cursor-pointer"
+              >
+                <span>
+                  {bestSellerTab === 'All'
+                    ? 'Shop Full Collection'
+                    : `Explore All ${bestSellerTab}`}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
             </div>
           </section>
 
-          {/* EDITORIAL DUO LOOKBOOK — UNSTITCHED SWISS LAWN & ZARI ORGANZA */}
-          <section
-            ref={duoSectionRef}
-            className="w-full px-4 sm:px-6 lg:px-8 py-12 lg:py-16 bg-[#EFE7DA]/55 border-y border-[#D7C2A8]/45"
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              <div className="avor-duo-item lg:col-span-5 space-y-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8B6F63]">
-                  Unstitched Heritage Atelier
+          {/* 9. CLIENT PRAISE SWITCHER (FORMA STUDIO TESTIMONIAL BLOCK) */}
+          <section className="bg-[#EFE7DA]/60 px-4 sm:px-6 lg:px-10 py-14 lg:py-20 border-b border-[#D7C2A8]/55">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-4 space-y-2">
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B6F63]">
+                  04. Client Praise
                 </p>
-                <h2
-                  className="text-3xl sm:text-4xl font-medium tracking-tight text-[#3A2C26] leading-[1.12] text-balance"
+                <div className="flex items-center gap-1.5 text-[#8B6F63] pt-1">
+                  {[0, 1, 2, 3, 4].map((s) => (
+                    <Star key={s} className="w-3.5 h-3.5 fill-[#8B6F63] text-[#8B6F63]" />
+                  ))}
+                  <span className="ml-1.5 text-xs font-mono font-semibold text-[#3A2C26] tabular-nums">
+                    {activeReview.rating}
+                  </span>
+                </div>
+                <p className="text-xs text-[#3A2C26]/65">
+                  Verified Pakistani &amp; International Clients
+                </p>
+              </div>
+
+              <div className="lg:col-span-8 space-y-6">
+                <blockquote
+                  className="text-2xl sm:text-3xl font-medium text-[#3A2C26] leading-[1.24] text-balance"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  Embroidered Swiss Lawn &amp; Zari Organza Suites
-                </h2>
-                <p className="text-sm text-[#3A2C26]/75 leading-relaxed">
-                  Unstitched 3-piece ensembles curated for bespoke tailoring — breathable embroidered
-                  lawn shirts paired with crinkle chiffon dupattas and lustrous zari organza borders.
-                </p>
-                <div className="pt-2 flex flex-wrap items-center gap-6">
-                  <button
-                    type="button"
-                    onClick={() => onSelectSubCategory('3-Piece Unstitched')}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#3A2C26] hover:text-[#8B6F63] underline underline-offset-4 cursor-pointer"
-                  >
-                    <span>Shop Unstitched Lawn</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onSelectSubCategory('Silk & Organza')}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#8B6F63] hover:text-[#3A2C26] underline underline-offset-4 cursor-pointer"
-                  >
-                    <span>Shop Organza &amp; Silk</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
+                  &ldquo;{activeReview.quote}&rdquo;
+                </blockquote>
 
-              <div className="avor-duo-item lg:col-span-7 grid grid-cols-2 gap-3 sm:gap-5">
-                <button
-                  type="button"
-                  onClick={() => onSelectSubCategory('3-Piece Unstitched')}
-                  className="group text-left cursor-pointer"
-                >
-                  <div className="aspect-[3/4] overflow-hidden bg-[#EFE7DA] border border-[#D7C2A8]/55">
-                    <img
-                      src={sectionImages.moodKnits}
-                      alt="AVOR Unstitched Swiss Lawn Collection"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        const img = e.currentTarget;
-                        if (!img.dataset.fallbackApplied) {
-                          img.dataset.fallbackApplied = '1';
-                          img.src = '/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg';
-                        }
-                      }}
-                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                    />
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#D7C2A8]/55">
+                  <div>
+                    <p className="text-sm font-semibold text-[#3A2C26]">{activeReview.name}</p>
+                    <p className="text-xs text-[#3A2C26]/65">{activeReview.city}</p>
                   </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSelectSubCategory('Dupattas & Shawls')}
-                  className="group text-left mt-8 sm:mt-12 cursor-pointer"
-                >
-                  <div className="aspect-[3/4] overflow-hidden bg-[#EFE7DA] border border-[#D7C2A8]/55">
-                    <img
-                      src={sectionImages.footwearBanner}
-                      alt="AVOR Embroidered Zari Organza & Shawls"
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        const img = e.currentTarget;
-                        if (!img.dataset.fallbackApplied) {
-                          img.dataset.fallbackApplied = '1';
-                          img.src = '/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg';
-                        }
-                      }}
-                      className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                    />
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTestimonialIndex(
+                          (prev) => (prev - 1 + CLIENT_TESTIMONIALS.length) % CLIENT_TESTIMONIALS.length
+                        )
+                      }
+                      aria-label="Previous client review"
+                      className="w-10 h-10 bg-white border border-[#D7C2A8]/70 text-[#3A2C26] hover:bg-[#1E1613] hover:text-[#F9F7F3] flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setTestimonialIndex((prev) => (prev + 1) % CLIENT_TESTIMONIALS.length)
+                      }
+                      aria-label="Next client review"
+                      className="w-10 h-10 bg-white border border-[#D7C2A8]/70 text-[#3A2C26] hover:bg-[#1E1613] hover:text-[#F9F7F3] flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
-                </button>
+                </div>
               </div>
             </div>
           </section>
 
-          {/* AEO / BUYER GUIDE ACCORDION — ANSWERS SEARCH & SHOPPER QUESTIONS DIRECTLY */}
-          <section id="faq" aria-label="Frequently asked questions" className="bg-[#F9F7F3] py-12 lg:py-16 border-b border-[#D7C2A8]/45">
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8B6F63] mb-2">
-                    Atelier Client Guide
-                  </p>
-                  <h2
-                    className="text-2xl sm:text-3xl font-medium text-[#3A2C26]"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    Sizing, Unstitched Cuts &amp; Nationwide Delivery
-                  </h2>
-                </div>
-                <p className="text-xs text-[#3A2C26]/65 max-w-xs">
-                  All-Pakistan dispatch in 2–4 working days via COD &amp; IBAN Bank Transfer.
+          {/* 10. AEO FAQ ACCORDION (FORMA STUDIO HAIRLINE + / - ROW STYLE) */}
+          <section
+            id="faq"
+            aria-label="Frequently asked questions"
+            className="bg-[#F9F7F3] px-4 sm:px-6 lg:px-10 py-14 lg:py-20 border-b border-[#D7C2A8]/55"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+              <div className="lg:col-span-4 space-y-3">
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#8B6F63]">
+                  05. Client Guide
+                </p>
+                <h2
+                  className="text-2xl sm:text-3xl font-medium text-[#3A2C26]"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  Sizing, Unstitched Cuts &amp; Nationwide Delivery
+                </h2>
+                <p className="text-xs text-[#3A2C26]/70 leading-relaxed">
+                  All-Pakistan dispatch in 2–4 working days via Cash on Delivery (COD) &amp;
+                  Direct Bank Transfer (IBAN / Raast).
                 </p>
               </div>
 
-              <div className="divide-y divide-[#D7C2A8]/60 border-y border-[#D7C2A8]/60">
+              <div className="lg:col-span-8 divide-y divide-[#D7C2A8]/60 border-y border-[#D7C2A8]/60">
                 {AVOR_FAQ_ITEMS.map((item, idx) => {
                   const isOpen = openFaqIndex === idx;
                   return (
@@ -891,19 +1185,17 @@ export function StorefrontHome({
                         type="button"
                         aria-expanded={isOpen}
                         onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                        className="w-full py-4 sm:py-5 flex items-center justify-between gap-4 text-left cursor-pointer group"
+                        className="w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer group"
                       >
                         <span className="text-sm sm:text-[15px] font-semibold text-[#3A2C26] group-hover:text-[#8B6F63] transition-colors">
                           {item.question}
                         </span>
-                        <ChevronDown
-                          className={`w-4 h-4 text-[#8B6F63] shrink-0 transition-transform duration-200 ${
-                            isOpen ? 'rotate-180' : ''
-                          }`}
-                        />
+                        <span className="w-7 h-7 border border-[#D7C2A8]/70 flex items-center justify-center text-[#8B6F63] shrink-0">
+                          {isOpen ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                        </span>
                       </button>
                       {isOpen && (
-                        <p className="pb-5 pr-8 text-xs sm:text-sm text-[#3A2C26]/75 leading-relaxed">
+                        <p className="pb-5 pr-10 text-xs sm:text-sm text-[#3A2C26]/75 leading-relaxed">
                           {item.answer}
                         </p>
                       )}
@@ -916,10 +1208,10 @@ export function StorefrontHome({
         </>
       )}
 
-      {/* MINIMAL NEWSLETTER BAND */}
+      {/* PRIVATE ATELIER NEWSLETTER BAND */}
       {vis.newsletter && (
-        <section ref={newsletterRef} className="bg-[#F9F7F3] py-16 lg:py-22">
-          <div className="avor-newsletter-inner max-w-xl mx-auto px-4 sm:px-6 text-center">
+        <section className="bg-[#F9F7F3] px-4 sm:px-6 lg:px-10 py-16 lg:py-20">
+          <div className="max-w-xl mx-auto text-center">
             <h3
               className="text-2xl sm:text-3xl font-medium text-[#3A2C26] mb-2.5"
               style={{ fontFamily: 'var(--font-display)' }}
@@ -927,7 +1219,8 @@ export function StorefrontHome({
               Join the AVOR Circle
             </h3>
             <p className="text-sm text-[#3A2C26]/70 mb-7 max-w-md mx-auto leading-relaxed">
-              Early access to festive stitched collections, unstitched lawn volumes, and private trunk releases.
+              Early access to festive stitched collections, unstitched lawn volumes, and private
+              trunk releases.
             </p>
             <form
               onSubmit={handleNewsletterSubmit}
@@ -939,11 +1232,11 @@ export function StorefrontHome({
                 onChange={(e) => setNewsletterEmail(e.target.value)}
                 placeholder="Enter your email address"
                 aria-label="Newsletter email address"
-                className="flex-1 px-5 py-3.5 text-xs bg-white border border-[#D7C2A8]/65 text-[#3A2C26] placeholder:text-[#3A2C26]/45 focus:outline-none focus:border-[#8B6F63] transition-colors"
+                className="flex-1 px-5 py-3.5 text-xs bg-white border border-[#D7C2A8]/70 text-[#3A2C26] placeholder:text-[#3A2C26]/45 focus:outline-none focus:border-[#8B6F63] transition-colors"
               />
               <button
                 type="submit"
-                className="px-8 py-3.5 bg-[#3A2C26] text-[#F9F7F3] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#8B6F63] transition-colors cursor-pointer whitespace-nowrap"
+                className="px-8 py-3.5 bg-[#1E1613] text-[#F9F7F3] text-xs font-semibold uppercase tracking-[0.16em] hover:bg-[#8B6F63] transition-colors cursor-pointer whitespace-nowrap"
               >
                 Subscribe
               </button>
