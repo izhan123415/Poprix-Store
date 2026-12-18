@@ -1,0 +1,1256 @@
+{
+  "products": [
+    {
+      "id": "prod_st_noor_01",
+      "slug": "noor-ivory-raw-silk-3pc-pret",
+      "sku": "AVR-ST-101",
+      "title": "NOOR IVORY 3-PC RAW SILK PRET",
+      "subtitle": "3-PIECE STITCHED | WOMEN",
+      "category": "Stitched",
+      "subCategory": "3-Piece Stitched",
+      "gender": "WOMEN",
+      "collection": "Luxury Pret",
+      "price": 14990,
+      "compareAtPrice": 17990,
+      "costPrice": 6400,
+      "description": "Finely tailored ivory pure raw silk kameez with champagne tilla and pearl resham neckline embroidery, paired with a straight flared trouser and gold-bordered organza dupatta.",
+      "fabric": "100% Pure Raw Silk Shirt & Trouser · Woven Organza Dupatta",
+      "fit": "Tailored A-Line Stitched Kameez · Ready to Wear",
+      "modelInfo": "Model is 5'7\" (170cm) wearing size S",
+      "careInstructions": [
+        "Dry clean recommended for silk and metallic zari work",
+        "Steam press on reverse side using low silk setting",
+        "Store folded in breathable cotton garment bag"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Ivory Cream",
+          "hex": "#F9F7F3",
+          "stock": 22
+        },
+        {
+          "name": "Champagne Beige",
+          "hex": "#D7C2A8",
+          "stock": 16
+        }
+      ],
+      "stockBySize": {
+        "XS": 6,
+        "S": 11,
+        "M": 9,
+        "L": 6,
+        "XL": 4
+      },
+      "sizeChartNote": "Ready-to-wear Stitched garment measurements in inches",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "36\"",
+          "length": "41.0\"",
+          "shoulder": "13.8\"",
+          "waist": "28\"",
+          "sleeve": "20.5\""
+        },
+        {
+          "size": "S",
+          "chest": "38\"",
+          "length": "42.0\"",
+          "shoulder": "14.3\"",
+          "waist": "30\"",
+          "sleeve": "21.0\""
+        },
+        {
+          "size": "M",
+          "chest": "40\"",
+          "length": "43.0\"",
+          "shoulder": "14.8\"",
+          "waist": "32\"",
+          "sleeve": "21.5\""
+        },
+        {
+          "size": "L",
+          "chest": "43\"",
+          "length": "44.0\"",
+          "shoulder": "15.5\"",
+          "waist": "35\"",
+          "sleeve": "22.0\""
+        },
+        {
+          "size": "XL",
+          "chest": "46\"",
+          "length": "44.5\"",
+          "shoulder": "16.2\"",
+          "waist": "38\"",
+          "sleeve": "22.5\""
+        }
+      ],
+      "image": "/src/assets/images/stitched_luxury_pret_1797526561347.jpg",
+      "galleryImages": [],
+      "badgeText": "New Arrival",
+      "featured": true,
+      "active": true,
+      "supplierName": "Pakistan National Women's Atelier Hub",
+      "dropshipperId": "ds_local_pakistan",
+      "supplierSku": "PAK-ST-101",
+      "createdAt": "2026-12-01T10:00:00.000Z"
+    },
+    {
+      "id": "prod_st_zariya_02",
+      "slug": "zariya-blush-chiffon-3pc-formal",
+      "sku": "AVR-FM-204",
+      "title": "ZARIYA BLUSH CHIFFON 3-PC FORMAL",
+      "subtitle": "3-PIECE STITCHED | FESTIVE FORMAL",
+      "category": "Formals",
+      "subCategory": "Festive Formals",
+      "gender": "WOMEN",
+      "collection": "Festive Edit 26",
+      "price": 18490,
+      "compareAtPrice": 21990,
+      "costPrice": 8200,
+      "description": "Dusty blush crinkle chiffon peshwas-cut shirt embellished with delicate sequin vines, silk lining, matching raw silk culottes, and a scalloped embroidered chiffon dupatta.",
+      "fabric": "Pure Crinkle Chiffon · Silk Undershirt · Raw Silk Trouser",
+      "fit": "Flared Festive Fit · Ready to Wear",
+      "modelInfo": "Model is 5'8\" (173cm) wearing size S",
+      "careInstructions": [
+        "Specialist dry clean only",
+        "Do not wring or tumble dry over hand-worked sequins"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Blush Pink",
+          "hex": "#D9A7A7",
+          "stock": 18
+        },
+        {
+          "name": "Taupe Brown",
+          "hex": "#8B6F63",
+          "stock": 10
+        }
+      ],
+      "stockBySize": {
+        "XS": 4,
+        "S": 9,
+        "M": 8,
+        "L": 5,
+        "XL": 2
+      },
+      "sizeChartNote": "Stitched formal dress flat measurements in inches",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "36\"",
+          "length": "44.0\"",
+          "shoulder": "13.8\"",
+          "waist": "28\"",
+          "sleeve": "21.0\""
+        },
+        {
+          "size": "S",
+          "chest": "38\"",
+          "length": "45.0\"",
+          "shoulder": "14.3\"",
+          "waist": "30\"",
+          "sleeve": "21.5\""
+        },
+        {
+          "size": "M",
+          "chest": "40\"",
+          "length": "46.0\"",
+          "shoulder": "14.8\"",
+          "waist": "32\"",
+          "sleeve": "22.0\""
+        },
+        {
+          "size": "L",
+          "chest": "43\"",
+          "length": "46.5\"",
+          "shoulder": "15.5\"",
+          "waist": "35\"",
+          "sleeve": "22.5\""
+        },
+        {
+          "size": "XL",
+          "chest": "46\"",
+          "length": "47.0\"",
+          "shoulder": "16.2\"",
+          "waist": "38\"",
+          "sleeve": "23.0\""
+        }
+      ],
+      "image": "/src/assets/images/stitched_blush_formal_1797526563596.jpg",
+      "galleryImages": [],
+      "badgeText": "Festive Edit",
+      "featured": true,
+      "active": true,
+      "supplierName": "Pakistan National Women's Atelier Hub",
+      "dropshipperId": "ds_local_pakistan",
+      "supplierSku": "PAK-FM-204",
+      "createdAt": "2026-12-02T10:00:00.000Z"
+    },
+    {
+      "id": "prod_un_mahira_03",
+      "slug": "mahira-swiss-lawn-3pc-unstitched",
+      "sku": "AVR-UN-305",
+      "title": "MAHIRA SWISS LAWN 3-PC UNSTITCHED",
+      "subtitle": "3-PIECE UNSTITCHED | EMBROIDERED LAWN",
+      "category": "Unstitched",
+      "subCategory": "3-Piece Unstitched",
+      "gender": "WOMEN",
+      "collection": "Summer & Festive Lawn",
+      "price": 6990,
+      "compareAtPrice": 8490,
+      "costPrice": 2850,
+      "description": "Air-jet woven ivory Swiss lawn unstitched dress length featuring botanical neckline and daman embroidery, dyed cambric trouser, and a contrasting blush chiffon dupatta.",
+      "fabric": "100% Extra-Fine Swiss Voile Lawn · Pure Chiffon Dupatta",
+      "fit": "Unstitched 3-Piece Dress Material (Tailorable XS–XXL)",
+      "modelInfo": "Full 8.0-meter three-piece unstitched fabric suite",
+      "careInstructions": [
+        "Wash cold separately before stitching",
+        "Dry in shade to protect pastel resham dyes"
+      ],
+      "sizes": [
+        "3-PC UNSTITCHED"
+      ],
+      "colors": [
+        {
+          "name": "Ivory & Blush",
+          "hex": "#F9F7F3",
+          "stock": 34
+        },
+        {
+          "name": "Blush Rose",
+          "hex": "#D9A7A7",
+          "stock": 24
+        }
+      ],
+      "stockBySize": {
+        "3-PC UNSTITCHED": 58
+      },
+      "sizeChartNote": "Unstitched fabric lengths & cut specifications (meters)",
+      "sizeChart": [
+        {
+          "size": "3-PC UNSTITCHED",
+          "shirtCut": "3.0m Embroidered Front & Printed Back",
+          "trouserCut": "2.5m Dyed Cotton Cambric",
+          "dupattaCut": "2.5m Embroidered Crinkle Chiffon"
+        }
+      ],
+      "image": "/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg",
+      "galleryImages": [],
+      "badgeText": "New Arrival",
+      "featured": true,
+      "active": true,
+      "supplierName": "Daraz.pk Women's Fashion & Unstitched",
+      "dropshipperId": "ds_daraz",
+      "supplierSku": "DRZ-WM-305",
+      "createdAt": "2026-12-03T10:00:00.000Z"
+    },
+    {
+      "id": "prod_st_mehar_04",
+      "slug": "mehar-taupe-2pc-coord-kurti",
+      "sku": "AVR-ST-114",
+      "title": "MEHAR TAUPE 2-PC CO-ORD KURTI",
+      "subtitle": "2-PIECE STITCHED | EVERYDAY PRET",
+      "category": "Stitched",
+      "subCategory": "Co-Ords & Kurtis",
+      "gender": "WOMEN",
+      "collection": "Contemporary Pret",
+      "price": 7490,
+      "compareAtPrice": 8990,
+      "costPrice": 3100,
+      "description": "Elevated warm-taupe two-piece cotton jacquard co-ord featuring pintuck cuff sleeves, mother-of-pearl placket buttons, and wide-leg cropped trousers.",
+      "fabric": "100% Breathable Jacquard Cambric Cotton",
+      "fit": "Relaxed Everyday Pret Fit · Ready to Wear",
+      "modelInfo": "Model is 5'6\" (168cm) wearing size S",
+      "careInstructions": [
+        "Cold machine wash gentle cycle",
+        "Warm iron on reverse"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Taupe Brown",
+          "hex": "#8B6F63",
+          "stock": 26
+        },
+        {
+          "name": "Espresso Ink",
+          "hex": "#3A2C26",
+          "stock": 18
+        }
+      ],
+      "stockBySize": {
+        "XS": 6,
+        "S": 12,
+        "M": 14,
+        "L": 8,
+        "XL": 4
+      },
+      "sizeChartNote": "2-Piece Stitched Kurti & Trouser measurements in inches",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "36\"",
+          "length": "36.5\"",
+          "shoulder": "13.8\"",
+          "waist": "27\"",
+          "sleeve": "20.0\""
+        },
+        {
+          "size": "S",
+          "chest": "38\"",
+          "length": "37.5\"",
+          "shoulder": "14.3\"",
+          "waist": "29\"",
+          "sleeve": "20.5\""
+        },
+        {
+          "size": "M",
+          "chest": "40\"",
+          "length": "38.5\"",
+          "shoulder": "14.8\"",
+          "waist": "31\"",
+          "sleeve": "21.0\""
+        },
+        {
+          "size": "L",
+          "chest": "43\"",
+          "length": "39.5\"",
+          "shoulder": "15.5\"",
+          "waist": "34\"",
+          "sleeve": "21.5\""
+        },
+        {
+          "size": "XL",
+          "chest": "46\"",
+          "length": "40.0\"",
+          "shoulder": "16.2\"",
+          "waist": "37\"",
+          "sleeve": "22.0\""
+        }
+      ],
+      "image": "/src/assets/images/stitched_taupe_coord_1797526562394.jpg",
+      "galleryImages": [],
+      "badgeText": "Best Seller",
+      "featured": true,
+      "active": true,
+      "supplierName": "Pakistan National Women's Atelier Hub",
+      "createdAt": "2026-12-04T10:00:00.000Z"
+    },
+    {
+      "id": "prod_un_alizeh_05",
+      "slug": "alizeh-organza-zari-3pc-unstitched",
+      "sku": "AVR-UN-410",
+      "title": "ALIZEH ORGANZA & ZARI 3-PC UNSTITCHED",
+      "subtitle": "3-PIECE UNSTITCHED | LUXURY FORMAL",
+      "category": "Unstitched",
+      "subCategory": "Silk & Organza",
+      "gender": "WOMEN",
+      "collection": "Festive Unstitched",
+      "price": 11490,
+      "compareAtPrice": 13490,
+      "costPrice": 4800,
+      "description": "Champagne taupe embroidered silk organza three-piece unstitched ensemble complete with antique kora border patti, raw silk trouser length, and jacquard zari dupatta.",
+      "fabric": "Pure Silk Organza Shirt & Dupatta · Raw Silk Trouser",
+      "fit": "Unstitched 3-Piece Formal Suite",
+      "modelInfo": "Includes embroidered front, back, sleeves & organza borders",
+      "careInstructions": [
+        "Dry clean recommended after stitching",
+        "Steam lightly on low heat"
+      ],
+      "sizes": [
+        "3-PC UNSTITCHED"
+      ],
+      "colors": [
+        {
+          "name": "Champagne Beige",
+          "hex": "#D7C2A8",
+          "stock": 22
+        },
+        {
+          "name": "Taupe Brown",
+          "hex": "#8B6F63",
+          "stock": 16
+        }
+      ],
+      "stockBySize": {
+        "3-PC UNSTITCHED": 38
+      },
+      "sizeChartNote": "Formal Unstitched suite fabric lengths",
+      "sizeChart": [
+        {
+          "size": "3-PC UNSTITCHED",
+          "shirtCut": "3.25m Embroidered Organza + Borders",
+          "trouserCut": "2.5m Pure Raw Silk",
+          "dupattaCut": "2.5m Woven Zari Organza"
+        }
+      ],
+      "image": "/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg",
+      "galleryImages": [],
+      "badgeText": "Festive Edit",
+      "featured": true,
+      "active": true,
+      "supplierName": "Alibaba Luxury Silk & Pret Sourcing",
+      "dropshipperId": "ds_alibaba",
+      "supplierSku": "ALB-WM-410",
+      "createdAt": "2026-12-05T10:00:00.000Z"
+    },
+    {
+      "id": "prod_st_sahira_06",
+      "slug": "sahira-champagne-atelier-pret",
+      "sku": "AVR-LP-122",
+      "title": "SAHIRA CHAMPAGNE 3-PC LUXURY PRET",
+      "subtitle": "3-PIECE STITCHED | LUXURY PRET",
+      "category": "Luxury Pret",
+      "subCategory": "Luxury Pret",
+      "gender": "WOMEN",
+      "collection": "Couture 26",
+      "price": 16490,
+      "costPrice": 7100,
+      "description": "Signature ivory and champagne heritage long kameez tailored with cutwork lace inserts, wide-cut draped trousers, and hand-tasseled net-organza dupatta.",
+      "fabric": "Katan Silk Shirt & Trouser · Silk Organza Dupatta",
+      "fit": "Classic Longline Pret Silhouette",
+      "modelInfo": "Model is 5'7\" wearing size S",
+      "careInstructions": [
+        "Specialist dry clean only",
+        "Store hanging or neatly folded in tissue"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Champagne Beige",
+          "hex": "#D7C2A8",
+          "stock": 16
+        },
+        {
+          "name": "Ivory Cream",
+          "hex": "#F9F7F3",
+          "stock": 18
+        }
+      ],
+      "stockBySize": {
+        "XS": 4,
+        "S": 10,
+        "M": 10,
+        "L": 6,
+        "XL": 4
+      },
+      "sizeChartNote": "Luxury Pret long kameez flat measurements in inches",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "36\"",
+          "length": "44.5\"",
+          "shoulder": "13.8\"",
+          "waist": "28\"",
+          "sleeve": "21.0\""
+        },
+        {
+          "size": "S",
+          "chest": "38\"",
+          "length": "45.5\"",
+          "shoulder": "14.3\"",
+          "waist": "30\"",
+          "sleeve": "21.5\""
+        },
+        {
+          "size": "M",
+          "chest": "40\"",
+          "length": "46.5\"",
+          "shoulder": "14.8\"",
+          "waist": "32\"",
+          "sleeve": "22.0\""
+        },
+        {
+          "size": "L",
+          "chest": "43\"",
+          "length": "47.0\"",
+          "shoulder": "15.5\"",
+          "waist": "35\"",
+          "sleeve": "22.5\""
+        },
+        {
+          "size": "XL",
+          "chest": "46\"",
+          "length": "47.5\"",
+          "shoulder": "16.2\"",
+          "waist": "38\"",
+          "sleeve": "23.0\""
+        }
+      ],
+      "image": "/src/assets/images/hero_womens_couture_1797526561879.jpg",
+      "galleryImages": [],
+      "badgeText": "Signature",
+      "featured": true,
+      "active": true,
+      "supplierName": "Pakistan National Women's Atelier Hub",
+      "createdAt": "2026-12-06T10:00:00.000Z"
+    },
+    {
+      "id": "prod_st_ayesha_07",
+      "slug": "ayesha-rose-silk-2pc-stitched",
+      "sku": "AVR-ST-135",
+      "title": "AYESHA ROSE SILK 2-PC STITCHED",
+      "subtitle": "2-PIECE STITCHED | WOMEN",
+      "category": "New Arrivals",
+      "subCategory": "2-Piece Stitched",
+      "gender": "WOMEN",
+      "collection": "Contemporary Pret",
+      "price": 9490,
+      "compareAtPrice": 11490,
+      "costPrice": 3900,
+      "description": "Fluid dusty rose viscose silk shirt adorned with tonal resham sleeve cuffs and straight cropped trousers tailored for intimate dinners and Eid gatherings.",
+      "fabric": "Viscose Raw Silk Blend · Soft Breathable Finish",
+      "fit": "Straight Classic Kameez Fit",
+      "modelInfo": "Model is 5'6\" wearing size S",
+      "careInstructions": [
+        "Hand wash cold with mild silk wash or dry clean"
+      ],
+      "sizes": [
+        "XS",
+        "S",
+        "M",
+        "L"
+      ],
+      "colors": [
+        {
+          "name": "Blush Pink",
+          "hex": "#D9A7A7",
+          "stock": 22
+        },
+        {
+          "name": "Ivory Cream",
+          "hex": "#F9F7F3",
+          "stock": 14
+        }
+      ],
+      "stockBySize": {
+        "XS": 6,
+        "S": 12,
+        "M": 10,
+        "L": 8
+      },
+      "sizeChartNote": "Stitched 2-Piece measurements in inches",
+      "sizeChart": [
+        {
+          "size": "XS",
+          "chest": "36\"",
+          "length": "39.5\"",
+          "shoulder": "13.8\"",
+          "waist": "28\"",
+          "sleeve": "20.5\""
+        },
+        {
+          "size": "S",
+          "chest": "38\"",
+          "length": "40.5\"",
+          "shoulder": "14.3\"",
+          "waist": "30\"",
+          "sleeve": "21.0\""
+        },
+        {
+          "size": "M",
+          "chest": "40\"",
+          "length": "41.5\"",
+          "shoulder": "14.8\"",
+          "waist": "32\"",
+          "sleeve": "21.5\""
+        },
+        {
+          "size": "L",
+          "chest": "43\"",
+          "length": "42.5\"",
+          "shoulder": "15.5\"",
+          "waist": "35\"",
+          "sleeve": "22.0\""
+        }
+      ],
+      "image": "/src/assets/images/stitched_blush_formal_1797526563596.jpg",
+      "galleryImages": [],
+      "badgeText": "New Arrival",
+      "featured": true,
+      "active": true,
+      "supplierName": "Pakistan National Women's Atelier Hub",
+      "createdAt": "2026-12-07T10:00:00.000Z"
+    },
+    {
+      "id": "prod_un_gul_08",
+      "slug": "gul-rose-cambric-2pc-unstitched",
+      "sku": "AVR-UN-320",
+      "title": "GUL ROSE CAMBRIC 2-PC UNSTITCHED",
+      "subtitle": "2-PIECE UNSTITCHED | PRINTED LAWN & CAMBRIC",
+      "category": "Unstitched",
+      "subCategory": "2-Piece Unstitched",
+      "gender": "WOMEN",
+      "collection": "Daily Luxe",
+      "price": 4990,
+      "compareAtPrice": 5990,
+      "costPrice": 1950,
+      "description": "Refined botanical floral printed lawn shirt fabric paired with matching dyed cambric trouser length and embroidered neckline motif patti.",
+      "fabric": "100% Combed Fine Cotton Lawn & Cambric",
+      "fit": "Unstitched 2-Piece Suit (Shirt + Trouser)",
+      "modelInfo": "5.5 meters unstitched crisp summer cotton",
+      "careInstructions": [
+        "Machine wash cold before tailoring",
+        "Iron on medium cotton setting"
+      ],
+      "sizes": [
+        "2-PC UNSTITCHED"
+      ],
+      "colors": [
+        {
+          "name": "Blush Pink",
+          "hex": "#D9A7A7",
+          "stock": 30
+        },
+        {
+          "name": "Ivory Cream",
+          "hex": "#F9F7F3",
+          "stock": 25
+        }
+      ],
+      "stockBySize": {
+        "2-PC UNSTITCHED": 55
+      },
+      "sizeChartNote": "Unstitched 2-Piece fabric cut length",
+      "sizeChart": [
+        {
+          "size": "2-PC UNSTITCHED",
+          "shirtCut": "3.0m Printed & Embroidered Shirt",
+          "trouserCut": "2.5m Dyed Cotton Trouser"
+        }
+      ],
+      "image": "/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg",
+      "galleryImages": [],
+      "badgeText": "Daily Luxe",
+      "featured": true,
+      "active": true,
+      "supplierName": "Daraz.pk Women's Fashion & Unstitched",
+      "createdAt": "2026-12-08T10:00:00.000Z"
+    },
+    {
+      "id": "prod_st_hoor_09",
+      "slug": "hoor-espresso-embroidered-velvet",
+      "sku": "AVR-FM-220",
+      "title": "HOOR ESPRESSO EMBROIDERED VELVET 3-PC",
+      "subtitle": "3-PIECE STITCHED | WINTER FORMAL",
+      "category": "Formals",
+      "subCategory": "Velvet",
+      "gender": "WOMEN",
+      "collection": "Evening Couture",
+      "price": 19990,
+      "costPrice": 8800,
+      "description": "Opulent micro-velvet espresso and champagne zari embroidered winter suit finished with silk piping, straight trousers, and gossamer zari organza shawl.",
+      "fabric": "9000 Micro-Velvet Shirt · Raw Silk Trouser · Organza Shawl",
+      "fit": "Structured Formal Silhouette · Ready to Wear",
+      "modelInfo": "Model is 5'7\" wearing size S",
+      "careInstructions": [
+        "Dry clean only",
+        "Steam velvet from the interior side"
+      ],
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        {
+          "name": "Espresso Ink",
+          "hex": "#3A2C26",
+          "stock": 16
+        },
+        {
+          "name": "Taupe Brown",
+          "hex": "#8B6F63",
+          "stock": 12
+        }
+      ],
+      "stockBySize": {
+        "S": 8,
+        "M": 10,
+        "L": 6,
+        "XL": 4
+      },
+      "sizeChartNote": "Stitched velvet dress flat measurements in inches",
+      "sizeChart": [
+        {
+          "size": "S",
+          "chest": "38\"",
+          "length": "43.0\"",
+          "shoulder": "14.3\"",
+          "waist": "30\"",
+          "sleeve": "21.5\""
+        },
+        {
+          "size": "M",
+          "chest": "40\"",
+          "length": "44.0\"",
+          "shoulder": "14.8\"",
+          "waist": "32\"",
+          "sleeve": "22.0\""
+        },
+        {
+          "size": "L",
+          "chest": "43\"",
+          "length": "45.0\"",
+          "shoulder": "15.5\"",
+          "waist": "35\"",
+          "sleeve": "22.5\""
+        },
+        {
+          "size": "XL",
+          "chest": "46\"",
+          "length": "45.5\"",
+          "shoulder": "16.2\"",
+          "waist": "38\"",
+          "sleeve": "23.0\""
+        }
+      ],
+      "image": "/src/assets/images/stitched_taupe_coord_1797526562394.jpg",
+      "galleryImages": [],
+      "badgeText": "Couture",
+      "featured": true,
+      "active": true,
+      "supplierName": "Pakistan National Women's Atelier Hub",
+      "createdAt": "2026-12-09T10:00:00.000Z"
+    },
+    {
+      "id": "prod_acc_shawl_10",
+      "slug": "zari-weave-organza-dupatta",
+      "sku": "AVR-AC-501",
+      "title": "ZARI WEAVE ORGANZA DUPATTA",
+      "subtitle": "2.5 METERS | DUPATTAS & SHAWLS",
+      "category": "Accessories",
+      "subCategory": "Dupattas & Shawls",
+      "gender": "WOMEN",
+      "collection": "Atelier Finishing",
+      "price": 3990,
+      "costPrice": 1550,
+      "description": "Sheer hand-loomed champagne zari organza dupatta edged with blush resham scalloped borders to elevate stitched or unstitched ensembles.",
+      "fabric": "Pure Silk Organza with Metallic Zari Border",
+      "fit": "Full Generous Drape (2.5m x 1.1m)",
+      "modelInfo": "Ready-to-drape hand-finished kiran edging",
+      "careInstructions": [
+        "Dry clean only",
+        "Store flat wrapped in tissue"
+      ],
+      "sizes": [
+        "ONE SIZE"
+      ],
+      "colors": [
+        {
+          "name": "Champagne Beige",
+          "hex": "#D7C2A8",
+          "stock": 30
+        },
+        {
+          "name": "Blush Pink",
+          "hex": "#D9A7A7",
+          "stock": 24
+        }
+      ],
+      "stockBySize": {
+        "ONE SIZE": 54
+      },
+      "sizeChartNote": "Generous boutique dupatta dimensions",
+      "sizeChart": [
+        {
+          "size": "ONE SIZE",
+          "dupattaCut": "2.5m Length × 43\" Width"
+        }
+      ],
+      "image": "/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg",
+      "galleryImages": [],
+      "badgeText": "Atelier",
+      "featured": true,
+      "active": true,
+      "supplierName": "Pakistan National Women's Atelier Hub",
+      "createdAt": "2026-12-10T10:00:00.000Z"
+    }
+  ],
+  "dropshippers": [
+    {
+      "id": "ds_daraz",
+      "name": "Daraz.pk Women's Fashion & Unstitched",
+      "region": "All-Pakistan Marketplace & DEX (150+ Cities)",
+      "specialty": "Sync AVOR Women Stitched Pret & Unstitched Lawn Catalog with Nationwide COD",
+      "status": "connected",
+      "apiEndpoint": "https://api.sellercenter.daraz.pk/rest",
+      "apiKeyMasked": "drz_pk_••••••882c",
+      "markupPercent": 125,
+      "autoSyncInventory": true,
+      "shippingDays": "1–3 Working Days (All Pakistan COD)",
+      "lastSyncedAt": "2026-12-10T09:15:00.000Z",
+      "catalogFeed": [
+        {
+          "supplierSku": "DRZ-WM-401",
+          "title": "SANA IVORY SWISS LAWN 3-PC UNSTITCHED",
+          "category": "Unstitched",
+          "subCategory": "3-Piece Unstitched",
+          "gender": "WOMEN",
+          "collection": "Festive Lawn",
+          "supplierCost": 2750,
+          "suggestedRetail": 6490,
+          "fabric": "100% Swiss Voile Lawn · Chiffon Dupatta",
+          "fit": "Unstitched 3-Piece (Shirt 3m · Trouser 2.5m · Dupatta 2.5m)",
+          "sizes": [
+            "3-PC UNSTITCHED"
+          ],
+          "colors": [
+            {
+              "name": "Ivory Cream",
+              "hex": "#F9F7F3",
+              "stock": 42
+            },
+            {
+              "name": "Blush Pink",
+              "hex": "#D9A7A7",
+              "stock": 28
+            }
+          ],
+          "image": "/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg",
+          "stockAvailable": 70
+        },
+        {
+          "supplierSku": "DRZ-WM-408",
+          "title": "HIRA BLUSH EMBROIDERED 2-PC CO-ORD",
+          "category": "Stitched",
+          "subCategory": "2-Piece Stitched",
+          "gender": "WOMEN",
+          "collection": "Contemporary Pret",
+          "supplierCost": 3400,
+          "suggestedRetail": 7990,
+          "fabric": "Cotton Slub Jacquard",
+          "fit": "Ready-to-Wear Stitched Fit",
+          "sizes": [
+            "XS",
+            "S",
+            "M",
+            "L"
+          ],
+          "colors": [
+            {
+              "name": "Blush Pink",
+              "hex": "#D9A7A7",
+              "stock": 34
+            },
+            {
+              "name": "Taupe Brown",
+              "hex": "#8B6F63",
+              "stock": 24
+            }
+          ],
+          "image": "/src/assets/images/stitched_taupe_coord_1797526562394.jpg",
+          "stockAvailable": 58
+        }
+      ]
+    },
+    {
+      "id": "ds_alibaba",
+      "name": "Alibaba Luxury Silk & Pret Sourcing",
+      "region": "Global Factory Direct (Alibaba Trade Assurance)",
+      "specialty": "Verified Pakistani & Global Women’s Silk, Chiffon & Embroidered Pret Suppliers",
+      "status": "connected",
+      "apiEndpoint": "https://open-api.alibaba.com/router/rest",
+      "apiKeyMasked": "alb_trd_••••••419f",
+      "markupPercent": 140,
+      "autoSyncInventory": true,
+      "shippingDays": "5–9 Business Days (Air Express)",
+      "lastSyncedAt": "2026-12-18T18:45:41.076Z",
+      "catalogFeed": [
+        {
+          "supplierSku": "ALB-WM-902",
+          "title": "FARAH CHAMPAGNE SILK KAFTAN 2-PC PRET",
+          "category": "Luxury Pret",
+          "subCategory": "Luxury Pret",
+          "gender": "WOMEN",
+          "collection": "Evening Pret",
+          "supplierCost": 5200,
+          "suggestedRetail": 12990,
+          "fabric": "Pure Mulberry Katan Silk",
+          "fit": "Flowing Draped Pret Fit",
+          "sizes": [
+            "XS",
+            "S",
+            "M",
+            "L"
+          ],
+          "colors": [
+            {
+              "name": "Champagne Beige",
+              "hex": "#D7C2A8",
+              "stock": 30
+            },
+            {
+              "name": "Ivory Cream",
+              "hex": "#F9F7F3",
+              "stock": 24
+            }
+          ],
+          "image": "/src/assets/images/stitched_luxury_pret_1797526561347.jpg",
+          "stockAvailable": 54
+        },
+        {
+          "supplierSku": "ALB-WM-915",
+          "title": "NARGIS ZARI CHIFFON 3-PC UNSTITCHED",
+          "category": "Unstitched",
+          "subCategory": "Silk & Organza",
+          "gender": "WOMEN",
+          "collection": "Wedding Formals",
+          "supplierCost": 4950,
+          "suggestedRetail": 11990,
+          "fabric": "Pure Crinkle Chiffon · Silk Underslip",
+          "fit": "Unstitched 3-Piece Formal Dress Length",
+          "sizes": [
+            "3-PC UNSTITCHED"
+          ],
+          "colors": [
+            {
+              "name": "Blush Pink",
+              "hex": "#D9A7A7",
+              "stock": 32
+            },
+            {
+              "name": "Champagne Beige",
+              "hex": "#D7C2A8",
+              "stock": 20
+            }
+          ],
+          "image": "/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg",
+          "stockAvailable": 52
+        }
+      ]
+    },
+    {
+      "id": "ds_local_pakistan",
+      "name": "Pakistan National Women's Atelier Hub",
+      "region": "All-Pakistan Nationwide Express (150+ Cities)",
+      "specialty": "Nationwide COD Dispatch · Karachi, Lahore, Islamabad, Peshawar, Quetta & All Cities",
+      "status": "connected",
+      "apiEndpoint": "https://hub.pakexpress-knit.pk/v1/inventory",
+      "apiKeyMasked": "pak_exp_••••••310b",
+      "markupPercent": 140,
+      "autoSyncInventory": true,
+      "shippingDays": "1–3 Working Days (All Pakistan COD)",
+      "lastSyncedAt": "2026-12-10T06:15:00.000Z",
+      "catalogFeed": [
+        {
+          "supplierSku": "PAK-WM-330",
+          "title": "LAILA PEARL ORGANZA 3-PC STITCHED",
+          "category": "Formals",
+          "subCategory": "Festive Formals",
+          "gender": "WOMEN",
+          "collection": "Eid Couture",
+          "supplierCost": 6900,
+          "suggestedRetail": 16490,
+          "fabric": "Pure Silk Organza · Raw Silk Trousers",
+          "fit": "Stitched Festive Straight Kameez",
+          "sizes": [
+            "XS",
+            "S",
+            "M",
+            "L",
+            "XL"
+          ],
+          "colors": [
+            {
+              "name": "Blush Pink",
+              "hex": "#D9A7A7",
+              "stock": 28
+            },
+            {
+              "name": "Ivory Cream",
+              "hex": "#F9F7F3",
+              "stock": 22
+            }
+          ],
+          "image": "/src/assets/images/stitched_blush_formal_1797526563596.jpg",
+          "stockAvailable": 50
+        }
+      ]
+    },
+    {
+      "id": "ds_cj",
+      "name": "CJ Women's Boutique Global",
+      "region": "Global Express Warehouses",
+      "specialty": "Luxury Satin Hijabs, Evening Bags & Women’s Ready-to-Wear Separates",
+      "status": "disconnected",
+      "apiEndpoint": "https://developers.cjdropshipping.com/api2.0/v1",
+      "apiKeyMasked": "",
+      "markupPercent": 135,
+      "autoSyncInventory": true,
+      "shippingDays": "5–8 Business Days",
+      "lastSyncedAt": null,
+      "catalogFeed": [
+        {
+          "supplierSku": "CJ-WM-501",
+          "title": "AMINA SILK CHIFFON FORMAL DUPATTA",
+          "category": "Accessories",
+          "subCategory": "Dupattas & Shawls",
+          "gender": "WOMEN",
+          "collection": "Atelier Finishing",
+          "supplierCost": 1600,
+          "suggestedRetail": 3990,
+          "fabric": "100% Pure Silk Chiffon",
+          "fit": "2.5m Scalloped Edge",
+          "sizes": [
+            "ONE SIZE"
+          ],
+          "colors": [
+            {
+              "name": "Ivory Cream",
+              "hex": "#F9F7F3",
+              "stock": 40
+            },
+            {
+              "name": "Blush Pink",
+              "hex": "#D9A7A7",
+              "stock": 36
+            }
+          ],
+          "image": "/src/assets/images/hero_womens_couture_1797526561879.jpg",
+          "stockAvailable": 76
+        }
+      ]
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord_1001",
+      "orderNumber": "AVR-1042",
+      "createdAt": "2026-12-02T14:22:00.000Z",
+      "customer": {
+        "fullName": "Mahnoor Tariq",
+        "email": "mahnoor.tariq@example.com",
+        "phone": "",
+        "address": "House 14, Street 6, Sector F-7/2",
+        "city": "Islamabad",
+        "postalCode": "44000",
+        "country": "Pakistan"
+      },
+      "items": [
+        {
+          "productId": "prod_un_mahira_03",
+          "sku": "AVR-UN-305",
+          "title": "MAHIRA SWISS LAWN 3-PC UNSTITCHED",
+          "price": 6990,
+          "costPrice": 2850,
+          "image": "/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg",
+          "size": "3-PC UNSTITCHED",
+          "colorName": "Ivory & Blush",
+          "colorHex": "#F9F7F3",
+          "quantity": 2,
+          "supplierName": "Daraz.pk Women's Fashion & Unstitched"
+        }
+      ],
+      "subtotal": 13980,
+      "shippingFee": 0,
+      "discountAmount": 0,
+      "total": 13980,
+      "totalCost": 5700,
+      "grossProfit": 8280,
+      "paymentMethod": "cod",
+      "paymentStatus": "pending_cod",
+      "fulfillmentStatus": "processing"
+    },
+    {
+      "id": "ord_1002",
+      "orderNumber": "AVR-1041",
+      "createdAt": "2026-12-01T19:05:00.000Z",
+      "customer": {
+        "fullName": "Ayesha Siddiqui",
+        "email": "ayesha.s@example.com",
+        "phone": "",
+        "address": "Plot 18, Clifton Block 4",
+        "city": "Karachi",
+        "postalCode": "75600",
+        "country": "Pakistan"
+      },
+      "items": [
+        {
+          "productId": "prod_st_noor_01",
+          "sku": "AVR-ST-101",
+          "title": "NOOR IVORY 3-PC RAW SILK PRET",
+          "price": 14990,
+          "costPrice": 6400,
+          "image": "/src/assets/images/stitched_luxury_pret_1797526561347.jpg",
+          "size": "S",
+          "colorName": "Ivory Cream",
+          "colorHex": "#F9F7F3",
+          "quantity": 1,
+          "supplierName": "Pakistan National Women's Atelier Hub"
+        }
+      ],
+      "subtotal": 14990,
+      "shippingFee": 0,
+      "discountCode": "AVOR10",
+      "discountAmount": 1499,
+      "total": 13491,
+      "totalCost": 6400,
+      "grossProfit": 7091,
+      "paymentMethod": "card",
+      "paymentStatus": "paid",
+      "fulfillmentStatus": "sent_to_dropshipper"
+    }
+  ],
+  "settings": {
+    "storeName": "AVOR",
+    "announcementEnabled": true,
+    "announcementText": "Stitched Pret · Bridal Formals · Unstitched 3-Pc · Nationwide COD & Bank Transfer · Code AVOR10",
+    "currencyCode": "PKR",
+    "currencySymbol": "Rs. ",
+    "freeShippingThreshold": 10000,
+    "standardShippingRate": 350,
+    "codEnabled": true,
+    "bankAccount": {
+      "enabled": true,
+      "bankName": "",
+      "accountTitle": "AVOR Women's Fashion",
+      "accountNumber": "",
+      "iban": "",
+      "instructions": "Transfer your exact order total via IBAN or Raast and enter your Transaction ID below or reply to your order confirmation email."
+    },
+    "promoCode": "AVOR10",
+    "promoDiscountPercent": 10,
+    "heroEyebrow": "Women's Couture 2027",
+    "heroTitle": "Grace in Every Thread",
+    "heroSubtitle": "Hand-finished stitched luxury pret, bridal & festive chiffon formals, and three-piece embroidered unstitched lawn suites tailored across Pakistan.",
+    "heroCtaLabel": "EXPLORE COLLECTION",
+    "accentColor": "#8B6F63",
+    "ownerEmail": "avorclo252@gmail.com",
+    "supportEmail": "avorclo252@gmail.com",
+    "orderAlertsEnabled": true,
+    "newsletterWelcomeEnabled": true,
+    "settingsUpdatedAt": "2026-12-18T18:45:41.300Z",
+    "heroSlides": [
+      {
+        "id": "slide_1",
+        "title": "Grace in Every Thread",
+        "subtitle": "Hand-finished stitched three-piece raw silk pret and delicate zari embroidery tailored for the modern Pakistani wardrobe.",
+        "ctaLabel": "SHOP STITCHED PRET",
+        "image": "/src/assets/images/hero_womens_couture_1797526561879.jpg",
+        "targetFilter": "3-Piece Stitched"
+      },
+      {
+        "id": "slide_2",
+        "title": "Bridal & Festive Formals",
+        "subtitle": "Luminous blush chiffon peshwas cuts, zardozi motifs, and woven zari organza dupattas crafted for walima, nikah, and evening soirées.",
+        "ctaLabel": "SHOP FESTIVE FORMALS",
+        "image": "/src/assets/images/stitched_blush_formal_1797526563596.jpg",
+        "targetFilter": "Festive Formals"
+      },
+      {
+        "id": "slide_3",
+        "title": "The Unstitched Lawn Edit",
+        "subtitle": "Three-piece embroidered Swiss voile lawn and pure chiffon dupatta suites ready for your signature bespoke silhouette.",
+        "ctaLabel": "SHOP UNSTITCHED",
+        "image": "/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg",
+        "targetFilter": "3-Piece Unstitched"
+      }
+    ],
+    "categoryStripItems": [
+      {
+        "label": "Stitched Suits",
+        "subCategory": "3-Piece Stitched",
+        "targetCategory": "Stitched",
+        "image": "/src/assets/images/stitched_luxury_pret_1797526561347.jpg"
+      },
+      {
+        "label": "Unstitched 3-Pc",
+        "subCategory": "3-Piece Unstitched",
+        "targetCategory": "Unstitched",
+        "image": "/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg"
+      },
+      {
+        "label": "Luxury Pret",
+        "subCategory": "Luxury Pret",
+        "targetCategory": "Luxury Pret",
+        "image": "/src/assets/images/hero_womens_couture_1797526561879.jpg"
+      },
+      {
+        "label": "Festive Formals",
+        "subCategory": "Festive Formals",
+        "targetCategory": "Formals",
+        "image": "/src/assets/images/stitched_blush_formal_1797526563596.jpg"
+      },
+      {
+        "label": "Co-Ords & Kurtis",
+        "subCategory": "Co-Ords & Kurtis",
+        "targetCategory": "Stitched",
+        "image": "/src/assets/images/stitched_taupe_coord_1797526562394.jpg"
+      },
+      {
+        "label": "Dupattas & Shawls",
+        "subCategory": "Dupattas & Shawls",
+        "targetCategory": "Accessories",
+        "image": "/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg"
+      }
+    ],
+    "sectionImages": {
+      "focusBanner": "/src/assets/images/stitched_blush_formal_1797526563596.jpg",
+      "denimBanner": "/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg",
+      "moodBasics": "/src/assets/images/stitched_taupe_coord_1797526562394.jpg",
+      "moodKnits": "/src/assets/images/unstitched_lawn_bundle_1797526561754.jpg",
+      "footwearBanner": "/src/assets/images/unstitched_festive_chiffon_1797526562271.jpg",
+      "promoBannerBg": "/src/assets/images/hero_womens_couture_1797526561879.jpg",
+      "womenSplit": "/src/assets/images/stitched_luxury_pret_1797526561347.jpg",
+      "juniorsSplit": "/src/assets/images/stitched_taupe_coord_1797526562394.jpg"
+    },
+    "promoBanner": {
+      "enabled": true,
+      "headline": "SEASONAL STITCHED & UNSTITCHED PRIVILEGES",
+      "subheadline": "UP TO 20% OFF",
+      "badgeText": "AVOR WOMEN'S ATELIER EDIT"
+    },
+    "sectionTitles": {
+      "categoriesInFocus": "Stitched Pret & Formals",
+      "denimDrop": "Unstitched 3-Piece Edit",
+      "denimSubtitle": "Embroidered Swiss lawn, silk, and pure chiffon suites crafted for tailored perfection.",
+      "shopTheMood": "Artisanal Craft",
+      "footwear": "Chiffon & Organza Suits",
+      "mustHaves": "Signature Wardrobe",
+      "community": "ATELIER JOURNAL"
+    },
+    "sectionVisibility": {
+      "categoryStrip": true,
+      "categoriesInFocus": true,
+      "denimDrop": true,
+      "shopTheMood": true,
+      "footwearCapsule": true,
+      "mustHaves": true,
+      "promoBanner": true,
+      "communityGrid": true,
+      "genderSplit": true,
+      "newsletter": true
+    }
+  },
+  "newsletterSubscribers": [],
+  "ownerSessionVersion": 2
+}

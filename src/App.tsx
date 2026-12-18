@@ -385,8 +385,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetchPublicStore();
-  }, [fetchPublicStore]);
+    void fetchPublicStore();
+    if (view === 'owner') return;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchPublicStore();
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [fetchPublicStore, view]);
 
   useEffect(() => {
     if (view !== 'owner' || !ownerToken) return;

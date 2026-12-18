@@ -99,50 +99,72 @@ export async function optimizeImageForFastUpload(file: File): Promise<File> {
     return file;
   }
 
+  const TARGET_BYTES = 420 * 1024; // Stays comfortably below server inline embedding limit (520 KB)
+  const dimensionSteps = [MAX_IMAGE_DIMENSION_PX, 1440, 1200];
+  const webpQualities = [0.86, 0.78, 0.7, 0.62];
+  const jpegQualities = [0.84, 0.74, 0.64];
+
   let decoded: Awaited<ReturnType<typeof decodeImageSource>> | null = null;
   try {
     decoded = await decodeImageSource(file);
-    const { width, height } = computeScaledDimensions(decoded.width, decoded.height);
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return file;
 
-    ctx.drawImage = ctx.drawImage.bind(ctx);
-    decoded.draw(ctx, width, height);
+    let bestBlob: Blob | null = null;
+    let bestExt = 'webp';
 
-    let blob = await canvasToBlobAsync(canvas, 'image/webp', 0.86);
-    let outExt = 'webp';
+    for (const maxDim of dimensionSteps) {
+      const { width, height } = computeScaledDimensions(decoded.width, decoded.height, maxDim);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return file;
 
-    if (blob && blob.type === 'image/webp' && blob.size > 360 * 1024) {
-      const compact = await canvasToBlobAsync(canvas, 'image/webp', 0.78);
-      if (compact && compact.size > 0 && compact.type === 'image/webp') {
-        blob = compact;
-      }
-      if (blob.size > 360 * 1024) {
-        const extraCompact = await canvasToBlobAsync(canvas, 'image/webp', 0.7);
-        if (extraCompact && extraCompact.size > 0 && extraCompact.type === 'image/webp') {
-          blob = extraCompact;
+      ctx.drawImage = ctx.drawImage.bind(ctx);
+      decoded.draw(ctx, width, height);
+
+      for (const quality of webpQualities) {
+        const candidate = await canvasToBlobAsync(canvas, 'image/webp', quality);
+        if (!candidate || candidate.size === 0 || candidate.type !== 'image/webp') {
+          break;
+        }
+        if (!bestBlob || candidate.size < bestBlob.size) {
+          bestBlob = candidate;
+          bestExt = 'webp';
+        }
+        if (candidate.size <= TARGET_BYTES) {
+          break;
         }
       }
-    }
 
-    if (!blob || blob.size === 0 || blob.type !== 'image/webp') {
-      blob = await canvasToBlobAsync(canvas, 'image/jpeg', 0.86);
-      outExt = 'jpg';
-      if (blob && blob.size > 360 * 1024) {
-        const compactJpg = await canvasToBlobAsync(canvas, 'image/jpeg', 0.74);
-        if (compactJpg && compactJpg.size > 0) blob = compactJpg;
+      if (bestBlob && bestBlob.size <= TARGET_BYTES) {
+        break;
+      }
+
+      if (!bestBlob || bestBlob.type !== 'image/webp') {
+        for (const quality of jpegQualities) {
+          const candidate = await canvasToBlobAsync(canvas, 'image/jpeg', quality);
+          if (!candidate || candidate.size === 0) continue;
+          if (!bestBlob || candidate.size < bestBlob.size) {
+            bestBlob = candidate;
+            bestExt = 'jpg';
+          }
+          if (candidate.size <= TARGET_BYTES) {
+            break;
+          }
+        }
+      }
+
+      if (bestBlob && bestBlob.size <= TARGET_BYTES) {
+        break;
       }
     }
 
-    if (!blob || blob.size === 0 || blob.size >= file.size * 0.95) {
+    if (!bestBlob || bestBlob.size === 0 || bestBlob.size >= file.size * 0.95) {
       return file;
     }
 
-    return new File([blob], replaceExtension(file.name, outExt), {
-      type: blob.type || (outExt === 'webp' ? 'image/webp' : 'image/jpeg'),
+    return new File([bestBlob], replaceExtension(file.name, bestExt), {
+      type: bestBlob.type || (bestExt === 'webp' ? 'image/webp' : 'image/jpeg'),
       lastModified: file.lastModified,
     });
   } catch {

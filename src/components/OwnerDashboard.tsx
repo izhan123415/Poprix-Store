@@ -1262,6 +1262,11 @@ export function OwnerDashboard({
                   <p className="text-[11px] text-black/60">
                     Uploaded banner images auto-save live immediately. Click Publish after changing headlines or toggles.
                   </p>
+                  {storageMode !== 'cloud_kv' && (
+                    <p className="text-[11px] text-[#8B6F63] mt-1">
+                      Saved to this server container only — connect Cloud Database (Firebase / Upstash Redis KV) so changes stay synced across all browsers and restarts.
+                    </p>
+                  )}
                 </div>
                 <button
                   type="submit"
@@ -1726,6 +1731,11 @@ export function OwnerDashboard({
                   + New Piece
                 </button>
               </div>
+              {storageMode !== 'cloud_kv' && (
+                <div className="px-5 py-2.5 bg-[#F9F7F3] border-b border-[#8B6F63]/15 text-[11px] text-[#3A2C26]">
+                  Images currently save to this server instance only. Connect Cloud Database (Firebase or Upstash Redis KV) so product updates stay published across every browser, device, and restart.
+                </div>
+              )}
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs tabular-nums">

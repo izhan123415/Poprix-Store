@@ -16,15 +16,25 @@ export function StudioProductMedia({
   dark = false,
 }: StudioProductMediaProps) {
   if (!src || !src.startsWith('svg:')) {
+    const resolvedSrc = src || '/src/assets/images/stitched_luxury_pret_1797526561347.jpg';
     return (
       <img
-        src={src || '/src/assets/images/stitched_luxury_pret_1797526561347.jpg'}
+        key={resolvedSrc}
+        src={resolvedSrc}
         alt={alt}
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
         onError={(e) => {
           const img = e.currentTarget;
+          const isUploadPath =
+            resolvedSrc.startsWith('/uploads/') || resolvedSrc.startsWith('/api/uploads/');
+          if (isUploadPath && !img.dataset.retried) {
+            img.dataset.retried = '1';
+            const sep = resolvedSrc.includes('?') ? '&' : '?';
+            img.src = `${resolvedSrc}${sep}retry=${Date.now()}`;
+            return;
+          }
           if (!img.dataset.fallbackApplied) {
             img.dataset.fallbackApplied = '1';
             img.src = '/src/assets/images/stitched_luxury_pret_1797526561347.jpg';

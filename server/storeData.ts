@@ -1141,15 +1141,18 @@ export function readStoreData(): PersistedStoreRecord {
         return memoryFallbackRecord;
       }
       const seed = buildSeedRecord();
-      try {
-        fs.writeFileSync(dbFile, JSON.stringify(seed, null, 2), 'utf8');
-      } catch {
-        // Fallback to in-memory seed when host filesystem is read-only
-      }
-      memoryFallbackRecord = seed;
+      writeStoreData(seed);
       return seed;
     }
     const raw = fs.readFileSync(dbFile, 'utf8');
+    if (!raw.trim()) {
+      if (memoryFallbackRecord) {
+        return memoryFallbackRecord;
+      }
+      const seed = buildSeedRecord();
+      memoryFallbackRecord = seed;
+      return seed;
+    }
     const parsed = JSON.parse(raw) as PersistedStoreRecord;
     const record = normalizePersistedStoreRecord(parsed);
     memoryFallbackRecord = record;
@@ -1167,13 +1170,29 @@ export function readStoreData(): PersistedStoreRecord {
 export function writeStoreData(data: PersistedStoreRecord): void {
   memoryFallbackRecord = data;
   const { dbDir, dbFile } = getStoragePaths();
+  const payload = JSON.stringify(data, null, 2);
+  const tmpFile = `${dbFile}.${process.pid}.${Date.now()}.${Math.random()
+    .toString(36)
+    .slice(2, 8)}.tmp`;
   try {
     if (!fs.existsSync(dbDir)) {
       fs.mkdirSync(dbDir, { recursive: true });
     }
-    fs.writeFileSync(dbFile, JSON.stringify(data, null, 2), 'utf8');
+    fs.writeFileSync(tmpFile, payload, 'utf8');
+    fs.renameSync(tmpFile, dbFile);
   } catch {
-    // Keep memoryFallbackRecord updated even if serverless filesystem rejects writes
+    try {
+      if (fs.existsSync(tmpFile)) {
+        fs.unlinkSync(tmpFile);
+      }
+    } catch {
+      // Ignore cleanup failure
+    }
+    try {
+      fs.writeFileSync(dbFile, payload, 'utf8');
+    } catch {
+      // Keep memoryFallbackRecord updated even if serverless filesystem rejects writes
+    }
   }
 }
 

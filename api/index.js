@@ -227,7 +227,7 @@ var SEED_PRODUCTS = [
       { size: "XL", chest: '46"', length: '44.5"', shoulder: '16.2"', waist: '38"', sleeve: '22.5"' }
     ],
     image: IMG_STITCHED_IVORY,
-    galleryImages: [IMG_STITCHED_IVORY, IMG_HERO, IMG_STITCHED_BLUSH, IMG_UNSTITCHED_CHIFFON],
+    galleryImages: [],
     badgeText: "New Arrival",
     featured: true,
     active: true,
@@ -272,7 +272,7 @@ var SEED_PRODUCTS = [
       { size: "XL", chest: '46"', length: '47.0"', shoulder: '16.2"', waist: '38"', sleeve: '23.0"' }
     ],
     image: IMG_STITCHED_BLUSH,
-    galleryImages: [IMG_STITCHED_BLUSH, IMG_HERO, IMG_STITCHED_IVORY, IMG_UNSTITCHED_CHIFFON],
+    galleryImages: [],
     badgeText: "Festive Edit",
     featured: true,
     active: true,
@@ -318,7 +318,7 @@ var SEED_PRODUCTS = [
       }
     ],
     image: IMG_UNSTITCHED_LAWN,
-    galleryImages: [IMG_UNSTITCHED_LAWN, IMG_UNSTITCHED_CHIFFON, IMG_STITCHED_IVORY, IMG_HERO],
+    galleryImages: [],
     badgeText: "New Arrival",
     featured: true,
     active: true,
@@ -360,7 +360,7 @@ var SEED_PRODUCTS = [
       { size: "XL", chest: '46"', length: '40.0"', shoulder: '16.2"', waist: '37"', sleeve: '22.0"' }
     ],
     image: IMG_STITCHED_TAUPE,
-    galleryImages: [IMG_STITCHED_TAUPE, IMG_STITCHED_IVORY, IMG_HERO, IMG_UNSTITCHED_LAWN],
+    galleryImages: [],
     badgeText: "Best Seller",
     featured: true,
     active: true,
@@ -401,7 +401,7 @@ var SEED_PRODUCTS = [
       }
     ],
     image: IMG_UNSTITCHED_CHIFFON,
-    galleryImages: [IMG_UNSTITCHED_CHIFFON, IMG_UNSTITCHED_LAWN, IMG_STITCHED_BLUSH, IMG_HERO],
+    galleryImages: [],
     badgeText: "Festive Edit",
     featured: true,
     active: true,
@@ -442,7 +442,7 @@ var SEED_PRODUCTS = [
       { size: "XL", chest: '46"', length: '47.5"', shoulder: '16.2"', waist: '38"', sleeve: '23.0"' }
     ],
     image: IMG_HERO,
-    galleryImages: [IMG_HERO, IMG_STITCHED_IVORY, IMG_STITCHED_BLUSH, IMG_UNSTITCHED_CHIFFON],
+    galleryImages: [],
     badgeText: "Signature",
     featured: true,
     active: true,
@@ -481,7 +481,7 @@ var SEED_PRODUCTS = [
       { size: "L", chest: '43"', length: '42.5"', shoulder: '15.5"', waist: '35"', sleeve: '22.0"' }
     ],
     image: IMG_STITCHED_BLUSH,
-    galleryImages: [IMG_STITCHED_BLUSH, IMG_STITCHED_TAUPE, IMG_STITCHED_IVORY, IMG_UNSTITCHED_LAWN],
+    galleryImages: [],
     badgeText: "New Arrival",
     featured: true,
     active: true,
@@ -521,7 +521,7 @@ var SEED_PRODUCTS = [
       }
     ],
     image: IMG_UNSTITCHED_LAWN,
-    galleryImages: [IMG_UNSTITCHED_LAWN, IMG_STITCHED_TAUPE, IMG_UNSTITCHED_CHIFFON, IMG_STITCHED_IVORY],
+    galleryImages: [],
     badgeText: "Daily Luxe",
     featured: true,
     active: true,
@@ -559,7 +559,7 @@ var SEED_PRODUCTS = [
       { size: "XL", chest: '46"', length: '45.5"', shoulder: '16.2"', waist: '38"', sleeve: '23.0"' }
     ],
     image: IMG_STITCHED_TAUPE,
-    galleryImages: [IMG_STITCHED_TAUPE, IMG_UNSTITCHED_CHIFFON, IMG_HERO, IMG_STITCHED_BLUSH],
+    galleryImages: [],
     badgeText: "Couture",
     featured: true,
     active: true,
@@ -592,7 +592,7 @@ var SEED_PRODUCTS = [
     sizeChartNote: "Generous boutique dupatta dimensions",
     sizeChart: [{ size: "ONE SIZE", dupattaCut: '2.5m Length \xD7 43" Width' }],
     image: IMG_UNSTITCHED_CHIFFON,
-    galleryImages: [IMG_UNSTITCHED_CHIFFON, IMG_STITCHED_IVORY, IMG_UNSTITCHED_LAWN, IMG_HERO],
+    galleryImages: [],
     badgeText: "Atelier",
     featured: true,
     active: true,
@@ -1006,14 +1006,18 @@ function readStoreData() {
         return memoryFallbackRecord;
       }
       const seed = buildSeedRecord();
-      try {
-        fs.writeFileSync(dbFile, JSON.stringify(seed, null, 2), "utf8");
-      } catch {
-      }
-      memoryFallbackRecord = seed;
+      writeStoreData(seed);
       return seed;
     }
     const raw = fs.readFileSync(dbFile, "utf8");
+    if (!raw.trim()) {
+      if (memoryFallbackRecord) {
+        return memoryFallbackRecord;
+      }
+      const seed = buildSeedRecord();
+      memoryFallbackRecord = seed;
+      return seed;
+    }
     const parsed = JSON.parse(raw);
     const record = normalizePersistedStoreRecord(parsed);
     memoryFallbackRecord = record;
@@ -1030,12 +1034,25 @@ function readStoreData() {
 function writeStoreData(data) {
   memoryFallbackRecord = data;
   const { dbDir, dbFile } = getStoragePaths();
+  const payload = JSON.stringify(data, null, 2);
+  const tmpFile = `${dbFile}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
   try {
     if (!fs.existsSync(dbDir)) {
       fs.mkdirSync(dbDir, { recursive: true });
     }
-    fs.writeFileSync(dbFile, JSON.stringify(data, null, 2), "utf8");
+    fs.writeFileSync(tmpFile, payload, "utf8");
+    fs.renameSync(tmpFile, dbFile);
   } catch {
+    try {
+      if (fs.existsSync(tmpFile)) {
+        fs.unlinkSync(tmpFile);
+      }
+    } catch {
+    }
+    try {
+      fs.writeFileSync(dbFile, payload, "utf8");
+    } catch {
+    }
   }
 }
 async function readStoreDataAsync() {
@@ -1414,6 +1431,7 @@ function buildLlmsTxt(origin = "https://avor.pk", settings, products = []) {
       settings.bankAccount?.enabled ? `Direct Bank Transfer (${settings.bankAccount.bankName || "IBAN / Raast"})` : "Direct Bank Transfer (IBAN / Raast)"
     ].filter(Boolean).join(", ")}`,
     `- Client Concierge Email: ${supportEmail}`,
+    `- Official Instagram: https://www.instagram.com/avorclo.store`,
     "",
     "## Collections & Catalog Highlights",
     ...active.slice(0, 18).map(
