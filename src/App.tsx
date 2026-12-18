@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { prefersReducedMotion } from './utils/gsapAnimations';
 import {
   fetchCloudOrdersFromFirestore,
   isAuthorizedOwnerUser,
@@ -204,9 +202,6 @@ export default function App() {
   const [cloudSyncEmail, setCloudSyncEmail] = useState<string | null>(null);
   const [cloudSyncLoading, setCloudSyncLoading] = useState(false);
   const [cloudSyncError, setCloudSyncError] = useState('');
-  const [introDone, setIntroDone] = useState<boolean>(() => isOwnerUrl() || prefersReducedMotion());
-  const introOverlayRef = useRef<HTMLDivElement | null>(null);
-  const introLogoRef = useRef<HTMLDivElement | null>(null);
   const settingsMutationSeqRef = useRef(0);
 
   const [activeCategory, setActiveCategory] = useState<StoreCategoryFilter>('All');
@@ -417,35 +412,6 @@ export default function App() {
       window.clearInterval(interval);
     };
   }, [view, ownerToken, cloudSyncEmail, fetchOwnerStore, refreshCloudOrders]);
-
-  useEffect(() => {
-    if (loading || introDone) return;
-    const overlay = introOverlayRef.current;
-    const logo = introLogoRef.current;
-    if (!overlay || !logo) {
-      setIntroDone(true);
-      return;
-    }
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
-        onComplete: () => setIntroDone(true),
-      });
-      tl.fromTo(
-        logo,
-        { opacity: 0, y: 14, scale: 0.96 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: 'power3.out' }
-      ).to(overlay, {
-        yPercent: -100,
-        duration: 0.52,
-        delay: 0.08,
-        ease: 'power4.inOut',
-        onStart: () => {
-          overlay.style.pointerEvents = 'none';
-        },
-      });
-    });
-    return () => ctx.revert();
-  }, [loading, introDone]);
 
   const ownerFetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
     const res = await fetch(url, {
@@ -684,88 +650,6 @@ export default function App() {
     if (ownerToken) await fetchOwnerStore(ownerToken);
   };
 
-  const handleUpdateDropshipper = async (
-    id: string,
-    patch: {
-      status?: 'connected' | 'disconnected';
-      apiKey?: string;
-      markupPercent?: number;
-      autoSyncInventory?: boolean;
-      syncNow?: boolean;
-    }
-  ) => {
-    const res = await ownerFetch(`/api/dropshippers/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    });
-    if (!res.ok) {
-      throw new Error(await readErrorMessage(res, 'Failed to update supplier.'));
-    }
-    if (ownerToken) await fetchOwnerStore(ownerToken);
-  };
-
-  const handleAddDropshipper = async (payload: {
-    name: string;
-    region: string;
-    specialty: string;
-    apiEndpoint: string;
-    apiKey: string;
-    markupPercent: number;
-    shippingDays: string;
-  }) => {
-    const res = await ownerFetch('/api/dropshippers', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) {
-      throw new Error(await readErrorMessage(res, 'Failed to connect custom supplier.'));
-    }
-    if (ownerToken) await fetchOwnerStore(ownerToken);
-  };
-
-  const handleImportFromDropshipper = async (
-    dropshipperId: string,
-    supplierSku: string,
-    customRetailPrice?: number
-  ) => {
-    const res = await ownerFetch(`/api/dropshippers/${dropshipperId}/import`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ supplierSku, customRetailPrice }),
-    });
-    if (!res.ok) {
-      throw new Error(await readErrorMessage(res, 'Failed to import supplier product.'));
-    }
-    if (ownerToken) await fetchOwnerStore(ownerToken);
-  };
-
-  const handleAddFeedItemToDropshipper = async (
-    dropshipperId: string,
-    payload: {
-      supplierSku?: string;
-      title: string;
-      category: Product['category'];
-      subCategory: Product['subCategory'];
-      gender: Product['gender'];
-      supplierCost: number;
-      fabric?: string;
-      fit?: string;
-      image?: string;
-    }
-  ) => {
-    const res = await ownerFetch(`/api/dropshippers/${dropshipperId}/feed`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) {
-      throw new Error(await readErrorMessage(res, 'Failed to link SKU to marketplace feed.'));
-    }
-    if (ownerToken) await fetchOwnerStore(ownerToken);
-  };
-
   const handleUpdateOrderStatus = async (
     orderId: string,
     fulfillmentStatus: FulfillmentStatus,
@@ -895,23 +779,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F9F7F3] text-[#3A2C26]">
-      {/* Non-blocking luxury GSAP opening reveal */}
-      {!introDone && (
-        <div
-          ref={introOverlayRef}
-          aria-hidden="true"
-          className="fixed inset-0 z-50 bg-[#F9F7F3] flex flex-col items-center justify-center pointer-events-auto"
-        >
-          <div ref={introLogoRef} className="flex flex-col items-center gap-3.5">
-            <img
-              src="/assets/aistudio/Avor_56463e8d.png"
-              alt=""
-              className="h-12 sm:h-14 w-auto object-contain mix-blend-multiply"
-            />
-            <span className="block w-12 h-[2px] bg-[#8B6F63]" />
-          </div>
-        </div>
-      )}
       {view === 'store' && (
         <Navbar
           settings={storeData.settings}
@@ -1026,7 +893,6 @@ export default function App() {
         <OwnerDashboard
           key={ownerInitialTab}
           products={storeData.products}
-          dropshippers={storeData.dropshippers}
           orders={mergedOwnerOrders}
           settings={storeData.settings}
           newsletterSubscribers={storeData.newsletterSubscribers || []}
@@ -1057,10 +923,6 @@ export default function App() {
           }}
           onSaveProduct={handleSaveProduct}
           onDeleteProduct={handleDeleteProduct}
-          onUpdateDropshipper={handleUpdateDropshipper}
-          onAddDropshipper={handleAddDropshipper}
-          onImportFromDropshipper={handleImportFromDropshipper}
-          onAddFeedItemToDropshipper={handleAddFeedItemToDropshipper}
           onUpdateOrderStatus={handleUpdateOrderStatus}
           onResendOrderEmails={handleResendOrderEmails}
           onUpdateSettings={handleUpdateSettings}

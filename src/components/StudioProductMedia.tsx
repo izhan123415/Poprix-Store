@@ -20,6 +20,8 @@ export function StudioProductMedia({
       <img
         src={src || '/src/assets/images/stitched_luxury_pret_1797526561347.jpg'}
         alt={alt}
+        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
         onError={(e) => {
           const img = e.currentTarget;

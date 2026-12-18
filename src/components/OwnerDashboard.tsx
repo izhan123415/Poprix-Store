@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   BarChart3,
   Check,
   Copy,
   Download,
   Edit3,
   Eye,
-  FileText,
   Globe,
   KeyRound,
   Landmark,
-  Link2,
   Lock,
   Mail,
   Package,
@@ -27,7 +24,6 @@ import {
   X,
 } from 'lucide-react';
 import type {
-  DropshipperProvider,
   FulfillmentStatus,
   Order,
   Product,
@@ -46,7 +42,6 @@ import {
   calculateMargin,
   formatMoney,
 } from '../utils/commerce';
-import { downloadAvorOwnerGuidePdf } from '../utils/ownerGuidePdf';
 import { optimizeImageForFastUpload } from '../utils/imageUpload';
 import { StudioProductMedia } from './StudioProductMedia';
 
@@ -79,13 +74,11 @@ export type OwnerTab =
   | 'overview'
   | 'customizer'
   | 'products'
-  | 'dropshippers'
   | 'orders'
   | 'settings';
 
 interface OwnerDashboardProps {
   products: Product[];
-  dropshippers: DropshipperProvider[];
   orders: Order[];
   settings: StoreSettings;
   newsletterSubscribers: string[];
@@ -103,44 +96,6 @@ interface OwnerDashboardProps {
   onLockOwner: () => void;
   onSaveProduct: (product: Partial<Product> & { id?: string }) => Promise<void>;
   onDeleteProduct: (productId: string) => Promise<void>;
-  onUpdateDropshipper: (
-    id: string,
-    patch: {
-      status?: 'connected' | 'disconnected';
-      apiKey?: string;
-      markupPercent?: number;
-      autoSyncInventory?: boolean;
-      syncNow?: boolean;
-    }
-  ) => Promise<void>;
-  onAddDropshipper: (payload: {
-    name: string;
-    region: string;
-    specialty: string;
-    apiEndpoint: string;
-    apiKey: string;
-    markupPercent: number;
-    shippingDays: string;
-  }) => Promise<void>;
-  onImportFromDropshipper: (
-    dropshipperId: string,
-    supplierSku: string,
-    customRetailPrice?: number
-  ) => Promise<void>;
-  onAddFeedItemToDropshipper?: (
-    dropshipperId: string,
-    payload: {
-      supplierSku?: string;
-      title: string;
-      category: ProductCategory;
-      subCategory: ProductSubCategory;
-      gender: ProductGender;
-      supplierCost: number;
-      fabric?: string;
-      fit?: string;
-      image?: string;
-    }
-  ) => Promise<void>;
   onUpdateOrderStatus: (
     orderId: string,
     fulfillmentStatus: FulfillmentStatus,
@@ -340,16 +295,8 @@ function ImageAssetField({
   );
 }
 
-function parseGalleryUrlList(raw: string): string[] {
-  return raw
-    .split(/\r?\n|,\s*(?=https?:\/\/|\/|uploads\/|svg:|data:image\/)/i)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
 export function OwnerDashboard({
   products,
-  dropshippers,
   orders,
   settings,
   newsletterSubscribers,
@@ -367,10 +314,6 @@ export function OwnerDashboard({
   onLockOwner,
   onSaveProduct,
   onDeleteProduct,
-  onUpdateDropshipper,
-  onAddDropshipper,
-  onImportFromDropshipper,
-  onAddFeedItemToDropshipper,
   onUpdateOrderStatus,
   onResendOrderEmails,
   onUpdateSettings,
@@ -405,7 +348,7 @@ export function OwnerDashboard({
     careInstructionsText: 'Dry clean recommended for hand-embellished panels\nSteam press inside out on low heat',
     description: '',
     image: STUDIO_IMAGE_PRESETS[1].url,
-    galleryImagesText: '',
+    galleryImages: [] as string[],
     badgeText: '',
     featured: true,
     active: true,
@@ -417,35 +360,8 @@ export function OwnerDashboard({
     sizeChartNote: 'Ready-to-wear garment measurements in inches',
     sizeChart: STITCHED_PRET_CHART_PRESET as ProductSizeChartRow[],
   });
-
-  // Dropshipper modals
-  const [connectModalProvider, setConnectModalProvider] = useState<DropshipperProvider | null>(null);
-  const [connectApiKey, setConnectApiKey] = useState('');
-  const [connectMarkup, setConnectMarkup] = useState(135);
-
-  const [newSupplierOpen, setNewSupplierOpen] = useState(false);
-  const [newSupplier, setNewSupplier] = useState({
-    name: '',
-    region: 'All-Pakistan Express',
-    specialty: 'Women Stitched & Unstitched Suites',
-    apiEndpoint: 'https://api.supplier-sync.com/v2',
-    apiKey: '',
-    markupPercent: 130,
-    shippingDays: '2–5 Business Days',
-  });
-
-  const [feedModalProvider, setFeedModalProvider] = useState<DropshipperProvider | null>(null);
-  const [feedForm, setFeedForm] = useState({
-    supplierSku: '',
-    title: '',
-    category: 'Stitched' as ProductCategory,
-    subCategory: '3-Piece Stitched' as ProductSubCategory,
-    gender: 'WOMEN' as ProductGender,
-    supplierCost: 3400,
-    fabric: 'Digital Embroidered Swiss Lawn',
-    fit: '3-Piece Suite',
-    image: STUDIO_IMAGE_PRESETS[1].url,
-  });
+  const [galleryUrlDraft, setGalleryUrlDraft] = useState('');
+  const [galleryUploadStatus, setGalleryUploadStatus] = useState('');
 
   const [settingsDraft, setSettingsDraft] = useState<StoreSettings>(settings);
   const settingsDraftRef = useRef<StoreSettings>(settings);
@@ -580,8 +496,6 @@ export function OwnerDashboard({
   const [uploadsInFlight, setUploadsInFlight] = useState(0);
   const [productModalError, setProductModalError] = useState('');
   const [savingProduct, setSavingProduct] = useState(false);
-  const [feedModalError, setFeedModalError] = useState('');
-  const [savingFeed, setSavingFeed] = useState(false);
 
   const MAX_IMAGE_BYTES = 100 * 1024 * 1024; // 100 MB
   const DIRECT_UPLOAD_THRESHOLD = 3.5 * 1024 * 1024; // Files > 3.5 MB stream in 2 MB chunks
@@ -737,27 +651,62 @@ export function OwnerDashboard({
     if (files.length === 0) return;
     setProductModalError('');
     setGalleryUploading(true);
-    const results = await Promise.all(
-      files.map((file) => uploadAsset(file, undefined, (msg) => setProductModalError(msg)))
-    );
-    const uploadedUrls = results.filter((url): url is string => Boolean(url));
+    const uploadedUrls: string[] = [];
+    let failedCount = 0;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const looksLikeVideo = file.type.startsWith('video/') || VIDEO_EXT_REGEX.test(file.name);
+      if (looksLikeVideo) {
+        failedCount++;
+        setProductModalError('Product gallery supports images only (PNG, JPG, WEBP, AVIF, GIF).');
+        continue;
+      }
+      setGalleryUploadStatus(`Uploading ${i + 1}/${files.length}...`);
+      const url = await uploadAsset(file, undefined, (msg) => setProductModalError(msg));
+      if (url) {
+        uploadedUrls.push(url);
+      } else {
+        failedCount++;
+      }
+    }
+
     if (uploadedUrls.length > 0) {
       setProdForm((f) => {
-        const existing = parseGalleryUrlList(f.galleryImagesText);
-        return {
-          ...f,
-          galleryImagesText: [...existing, ...uploadedUrls].join('\n'),
-        };
+        const merged = [...f.galleryImages];
+        for (const u of uploadedUrls) {
+          if (!merged.includes(u)) merged.push(u);
+        }
+        return { ...f, galleryImages: merged };
       });
+      if (failedCount === 0) {
+        notify(`Added ${uploadedUrls.length} gallery photo${uploadedUrls.length > 1 ? 's' : ''}. Click Save to publish.`);
+      }
     }
+    setGalleryUploadStatus('');
     setGalleryUploading(false);
     e.target.value = '';
+  };
+
+  const handleAddGalleryUrl = () => {
+    const clean = galleryUrlDraft.trim();
+    if (!clean) return;
+    if (!/^(https?:\/\/|\/|uploads\/|svg:|data:image\/)/i.test(clean)) {
+      setProductModalError('Enter a valid image URL starting with https:// or /uploads/.');
+      return;
+    }
+    setProductModalError('');
+    setProdForm((f) =>
+      f.galleryImages.includes(clean)
+        ? f
+        : { ...f, galleryImages: [...f.galleryImages, clean] }
+    );
+    setGalleryUrlDraft('');
   };
 
   const metrics = useMemo(() => {
     const totalRevenue = orders.reduce((s, o) => s + o.total, 0);
     const totalProfit = orders.reduce((s, o) => s + o.grossProfit, 0);
-    const connectedSuppliers = dropshippers.filter((d) => d.status === 'connected').length;
     const activeProducts = products.filter((p) => p.active).length;
     const avgMargin =
       products.length > 0
@@ -767,16 +716,17 @@ export function OwnerDashboard({
     return {
       totalRevenue,
       totalProfit,
-      connectedSuppliers,
       activeProducts,
       avgMargin: Number(avgMargin.toFixed(1)),
     };
-  }, [orders, dropshippers, products]);
+  }, [orders, products]);
 
   const openNewProductModal = () => {
     setEditingProductId(null);
     setProductModalError('');
     setNewSizeLabel('');
+    setGalleryUrlDraft('');
+    setGalleryUploadStatus('');
     setProdForm({
       title: '',
       subtitle: '3-PIECE STITCHED | WOMEN',
@@ -785,7 +735,7 @@ export function OwnerDashboard({
       subCategory: '3-Piece Stitched',
       gender: 'WOMEN',
       collection: 'AVOR Women',
-      supplierName: 'AVOR Lahore Bridal & Pret Atelier',
+      supplierName: 'AVOR Atelier Direct',
       supplierSku: '',
       costPrice: 4800,
       price: 11900,
@@ -797,7 +747,7 @@ export function OwnerDashboard({
       description:
         'Three-piece embroidered women\'s ensemble crafted for graceful drape and breathable all-season comfort.',
       image: STUDIO_IMAGE_PRESETS[1].url,
-      galleryImagesText: '',
+      galleryImages: [],
       badgeText: 'New Arrival',
       featured: true,
       active: true,
@@ -816,6 +766,8 @@ export function OwnerDashboard({
     setEditingProductId(product.id);
     setProductModalError('');
     setNewSizeLabel('');
+    setGalleryUrlDraft('');
+    setGalleryUploadStatus('');
     setProdForm({
       title: product.title,
       subtitle: product.subtitle,
@@ -824,7 +776,7 @@ export function OwnerDashboard({
       subCategory: product.subCategory || '3-Piece Stitched',
       gender: product.gender || 'WOMEN',
       collection: product.collection,
-      supplierName: product.supplierName || 'AVOR Lahore Bridal & Pret Atelier',
+      supplierName: product.supplierName || 'AVOR Atelier Direct',
       supplierSku: product.supplierSku || '',
       costPrice: product.costPrice,
       price: product.price,
@@ -835,7 +787,9 @@ export function OwnerDashboard({
       careInstructionsText: (product.careInstructions || []).join('\n'),
       description: product.description,
       image: product.image,
-      galleryImagesText: (product.galleryImages || []).join('\n'),
+      galleryImages: Array.isArray(product.galleryImages)
+        ? product.galleryImages.filter(Boolean)
+        : [],
       badgeText: product.badgeText || '',
       featured: product.featured ?? true,
       active: product.active,
@@ -868,7 +822,7 @@ export function OwnerDashboard({
       setProductModalError('Valid retail price greater than 0 is required.');
       return;
     }
-    const galleryImages = parseGalleryUrlList(prodForm.galleryImagesText);
+    const galleryImages = prodForm.galleryImages.map((u) => u.trim()).filter(Boolean);
 
     const sizes = Object.keys(prodForm.stockBySize);
     if (sizes.length === 0) {
@@ -931,7 +885,7 @@ export function OwnerDashboard({
             : ['Dry clean recommended for hand-embellished panels'],
         description: prodForm.description.trim(),
         image: prodForm.image.trim(),
-        galleryImages: galleryImages.length > 0 ? galleryImages : undefined,
+        galleryImages,
         badgeText: prodForm.badgeText.trim() || undefined,
         featured: prodForm.featured,
         active: prodForm.active,
@@ -956,11 +910,6 @@ export function OwnerDashboard({
     }
   };
 
-  const handleDownloadGuide = () => {
-    downloadAvorOwnerGuidePdf(settingsDraft);
-    notify('Downloaded AVOR-Owner-User-Guide.pdf.');
-  };
-
   const handleExportSubscribersCsv = () => {
     const csv = ['email', ...newsletterSubscribers].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -972,61 +921,14 @@ export function OwnerDashboard({
     URL.revokeObjectURL(url);
   };
 
-  const handleExportCatalogCsv = () => {
-    const esc = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const headers = [
-      'SKU',
-      'Title',
-      'Department',
-      'SubCategory',
-      'Gender',
-      'CostPrice_PKR',
-      'RetailPrice_PKR',
-      'TotalStock',
-      'Sizes',
-      'Colors',
-      'Supplier',
-      'ImageURL',
-    ];
-    const rows = products.map((p) => {
-      const stock = Object.values(p.stockBySize || {}).reduce((a, b) => a + b, 0);
-      return [
-        p.sku,
-        p.title,
-        p.category,
-        p.subCategory || '',
-        p.gender || 'WOMEN',
-        p.costPrice,
-        p.price,
-        stock,
-        p.sizes.join(' | '),
-        p.colors.map((c) => c.name).join(' | '),
-        p.supplierName || 'AVOR Atelier Direct',
-        p.image,
-      ]
-        .map(esc)
-        .join(',');
-    });
-    const csv = [headers.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'avor-catalog-daraz-shopify.csv';
-    a.click();
-    URL.revokeObjectURL(url);
-    notify('Exported AVOR catalog CSV (Daraz / Shopify compatible).');
-  };
-
   const formMargin = calculateMargin(prodForm.price, prodForm.costPrice);
 
   const navItems: { id: OwnerTab; label: string; icon: typeof BarChart3 }[] = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
     { id: 'customizer', label: 'Website Customizer', icon: Paintbrush },
     { id: 'products', label: 'Products & Pricing', icon: Package },
-    { id: 'dropshippers', label: 'Alibaba · Daraz · Sync', icon: Link2 },
     { id: 'orders', label: 'Orders', icon: ShoppingCart },
-    { id: 'settings', label: 'Store & Email', icon: Settings },
+    { id: 'settings', label: 'Store & Payment', icon: Settings },
   ];
 
   const sectionImageFields: { key: keyof SectionImages; label: string }[] = [
@@ -1073,14 +975,6 @@ export function OwnerDashboard({
         <div className="hidden lg:block p-5 border-t border-black/10 space-y-2">
           <button
             type="button"
-            onClick={handleDownloadGuide}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#8B6F63] text-white text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Owner User Guide (PDF)</span>
-          </button>
-          <button
-            type="button"
             onClick={onExitOwner}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-black text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
           >
@@ -1106,24 +1000,15 @@ export function OwnerDashboard({
               AVOR Studio / <span className="text-black font-medium capitalize">{activeTab}</span>
             </p>
             <h1 className="text-lg font-semibold text-black">
-              {activeTab === 'overview' && 'Executive Store Overview & Backend Handover'}
-              {activeTab === 'customizer' && 'Website Banners, Images & Theme Customizer'}
-              {activeTab === 'products' && 'Catalog, Size Charts, Inventory & Pricing'}
-              {activeTab === 'dropshippers' && 'Alibaba.com, Daraz.pk & Dropshipper Network'}
-              {activeTab === 'orders' && 'All-Pakistan & Global Orders Fulfillment'}
-              {activeTab === 'settings' && 'Currency, Shipping & Email Integration'}
+              {activeTab === 'overview' && 'Store Overview'}
+              {activeTab === 'customizer' && 'Website Banners, Images & Video'}
+              {activeTab === 'products' && 'Products, Gallery & Pricing'}
+              {activeTab === 'orders' && 'Orders & Fulfillment'}
+              {activeTab === 'settings' && 'Currency, Bank/IBAN, COD & Email'}
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleDownloadGuide}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#8B6F63] text-[#8B6F63] text-xs font-semibold hover:bg-[#8B6F63] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Download Guide PDF</span>
-            </button>
             <button
               type="button"
               onClick={openNewProductModal}
@@ -1158,7 +1043,7 @@ export function OwnerDashboard({
           {/* TAB 1: OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-white border border-black/15 p-5">
                   <p className="text-xs text-black/60 mb-1">Total Store Revenue</p>
                   <p className="text-2xl font-bold text-black tabular-nums">
@@ -1188,45 +1073,20 @@ export function OwnerDashboard({
                     {products.length} total pieces configured
                   </p>
                 </div>
-
-                <div className="bg-white border border-black/15 p-5">
-                  <p className="text-xs text-black/60 mb-1">Connected Dropshippers</p>
-                  <p className="text-2xl font-bold text-black tabular-nums">
-                    {metrics.connectedSuppliers} / {dropshippers.length}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('dropshippers')}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#8B6F63] hover:underline mt-2 cursor-pointer"
-                  >
-                    <span>Manage supplier feeds</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
               </div>
 
-              {/* Executive Backend Handover & Quick Access Card */}
+              {/* Quick Store Control Hub */}
               <div className="bg-black text-white p-6 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="text-[10px] tracking-[0.22em] uppercase text-[#D9A7A7] font-semibold mb-1">
-                      AVOR OWNER HANDOVER CENTER
-                    </p>
-                    <h2 className="text-base sm:text-lg font-semibold">
-                      Your Private Backend Access &amp; Store Control Hub
-                    </h2>
-                    <p className="text-xs text-white/75 mt-1 max-w-2xl leading-relaxed">
-                      Customers never see these controls. Bookmark your private backend URL below to edit banners, manage products &amp; size charts, sync Alibaba.com / Daraz.pk, and verify live inbox alerts ({settings.ownerEmail || 'avorclo252@gmail.com'}).
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleDownloadGuide}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#8B6F63] text-white text-xs font-semibold uppercase tracking-wider hover:bg-white hover:text-black transition-colors cursor-pointer shrink-0"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>Download Handover PDF</span>
-                  </button>
+                <div>
+                  <p className="text-[10px] tracking-[0.22em] uppercase text-[#D9A7A7] font-semibold mb-1">
+                    AVOR PRIVATE STUDIO
+                  </p>
+                  <h2 className="text-base sm:text-lg font-semibold">
+                    Store Control Hub
+                  </h2>
+                  <p className="text-xs text-white/75 mt-1 max-w-2xl leading-relaxed">
+                    Upload hero videos &amp; banners, manage products &amp; gallery photos, confirm COD / Bank Transfer orders, and manage email alerts ({settings.ownerEmail || 'avorclo252@gmail.com'}).
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
@@ -1294,30 +1154,22 @@ export function OwnerDashboard({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                   <button
                     type="button"
                     onClick={() => setActiveTab('customizer')}
                     className="p-3 bg-white/[0.06] hover:bg-[#8B6F63] text-left transition-colors cursor-pointer"
                   >
-                    <p className="font-semibold text-white">Banners &amp; Hero</p>
-                    <p className="text-[11px] text-white/65 mt-0.5">Change slides &amp; photos</p>
+                    <p className="font-semibold text-white">Banners &amp; Hero Video</p>
+                    <p className="text-[11px] text-white/65 mt-0.5">Change slides, photos &amp; videos</p>
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveTab('products')}
                     className="p-3 bg-white/[0.06] hover:bg-[#8B6F63] text-left transition-colors cursor-pointer"
                   >
-                    <p className="font-semibold text-white">Products &amp; Sizes</p>
-                    <p className="text-[11px] text-white/65 mt-0.5">Add items &amp; size charts</p>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('dropshippers')}
-                    className="p-3 bg-white/[0.06] hover:bg-[#8B6F63] text-left transition-colors cursor-pointer"
-                  >
-                    <p className="font-semibold text-white">Alibaba &amp; Daraz</p>
-                    <p className="text-[11px] text-white/65 mt-0.5">Sync &amp; import SKUs</p>
+                    <p className="font-semibold text-white">Products &amp; Gallery</p>
+                    <p className="text-[11px] text-white/65 mt-0.5">Add suites &amp; gallery photos</p>
                   </button>
                   <button
                     type="button"
@@ -1971,252 +1823,14 @@ export function OwnerDashboard({
             </div>
           )}
 
-          {/* TAB 4: ALIBABA · DARAZ · MARKETPLACE & DROPSHIPPER SYNC */}
-          {activeTab === 'dropshippers' && (
-            <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 bg-white border border-black/15 p-5">
-                <div>
-                  <h2 className="text-sm font-semibold text-black">
-                    Alibaba.com, Daraz.pk &amp; Dropshipping Integrations
-                  </h2>
-                  <p className="text-xs text-black/60">
-                    Connect Alibaba Wholesale, Daraz.pk Seller Center, CJ Dropshipping, Spocket, or Pakistan National Express Hub. Link custom SKUs, apply automatic markup, and export Daraz/Shopify CSVs.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleExportCatalogCsv}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-black text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Export Catalog CSV (Daraz / Shopify)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNewSupplierOpen(true)}
-                    className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] cursor-pointer"
-                  >
-                    + Connect Custom Supplier
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-6">
-                {dropshippers.map((provider) => {
-                  const isConnected = provider.status === 'connected';
-                  return (
-                    <div key={provider.id} className="bg-white border border-black/15">
-                      <div className="p-5 border-b border-black/15 flex flex-wrap items-start justify-between gap-4">
-                        <div>
-                          <div className="flex items-center gap-3 mb-1">
-                            <Globe className="w-4 h-4 text-[#8B6F63]" />
-                            <h3 className="text-base font-semibold text-black">
-                              {provider.name}
-                            </h3>
-                            <span
-                              className={`text-xs font-semibold ${
-                                isConnected ? 'text-[#8B6F63]' : 'text-black/60'
-                              }`}
-                            >
-                              · {isConnected ? 'Connected' : 'Disconnected'}
-                            </span>
-                          </div>
-                          <p className="text-xs text-black/75">
-                            {provider.region} · {provider.specialty} · Delivery: {provider.shippingDays}
-                          </p>
-                          {isConnected && provider.apiKeyMasked && (
-                            <p className="text-[11px] font-mono text-black/60 mt-1">
-                              API Key: {provider.apiKeyMasked} · Auto Markup: +{provider.markupPercent}%
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          {onAddFeedItemToDropshipper && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFeedModalProvider(provider);
-                                setFeedForm({
-                                  supplierSku: `${provider.id.replace('ds_', '').toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`,
-                                  title: '',
-                                  category: 'Stitched',
-                                  subCategory: '3-Piece Stitched',
-                                  gender: 'WOMEN',
-                                  supplierCost: 3400,
-                                  fabric: 'Digital Embroidered Swiss Lawn',
-                                  fit: '3-Piece Suite',
-                                  image: STUDIO_IMAGE_PRESETS[1].url,
-                                });
-                              }}
-                              className="inline-flex items-center gap-1 px-3.5 py-2 bg-[#8B6F63] text-white text-xs font-semibold hover:bg-black transition-colors cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Link SKU</span>
-                            </button>
-                          )}
-                          {isConnected ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await onUpdateDropshipper(provider.id, { syncNow: true });
-                                  notify(`Inventory synced with ${provider.name}.`);
-                                }}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-black/25 text-xs font-semibold text-black hover:border-black cursor-pointer"
-                              >
-                                <RefreshCw className="w-3.5 h-3.5" />
-                                <span>Sync Feed</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setConnectModalProvider(provider);
-                                  setConnectApiKey('');
-                                  setConnectMarkup(provider.markupPercent);
-                                }}
-                                className="px-3.5 py-2 border border-black/25 text-xs font-semibold text-black hover:border-black cursor-pointer"
-                              >
-                                API &amp; Markup
-                              </button>
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await onUpdateDropshipper(provider.id, { status: 'disconnected' });
-                                  notify(`Disconnected ${provider.name}.`);
-                                }}
-                                className="px-3.5 py-2 border border-red-200 text-xs font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
-                              >
-                                Disconnect
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setConnectModalProvider(provider);
-                                setConnectApiKey('');
-                                setConnectMarkup(provider.markupPercent);
-                              }}
-                              className="px-4 py-2 bg-black text-white text-xs font-semibold hover:bg-[#8B6F63] cursor-pointer"
-                            >
-                              Connect Supplier
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="p-5 bg-white">
-                        <p className="text-xs font-semibold text-black mb-3">
-                          Supplier Wholesale Feed ({provider.catalogFeed.length} available pieces)
-                        </p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          {provider.catalogFeed.map((item) => {
-                            const alreadyImported = products.some(
-                              (p) => p.supplierSku === item.supplierSku
-                            );
-                            const calculatedRetail = applyMarkupRule(
-                              item.supplierCost,
-                              provider.markupPercent,
-                              settings.currencyCode
-                            );
-                            const estProfit = calculatedRetail - item.supplierCost;
-                            return (
-                              <div
-                                key={item.supplierSku}
-                                className="bg-white border border-black/15 p-4 flex gap-4 items-center"
-                              >
-                                <div className="w-16 h-20 bg-white border border-black/15 shrink-0 overflow-hidden">
-                                  <StudioProductMedia
-                                    src={item.image}
-                                    alt={item.title}
-                                    variant="thumb"
-                                  />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-xs font-semibold text-black truncate">
-                                    {item.title}
-                                  </p>
-                                  <p className="text-[11px] font-mono text-black/60 mb-2">
-                                    {item.supplierSku} · {item.category}
-                                  </p>
-                                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] tabular-nums mb-3">
-                                    <span>
-                                      Cost:{' '}
-                                      <strong>
-                                        {formatMoney(
-                                          item.supplierCost,
-                                          settings.currencySymbol,
-                                          settings.currencyCode
-                                        )}
-                                      </strong>
-                                    </span>
-                                    <span>
-                                      Retail ({provider.markupPercent}%):{' '}
-                                      <strong>
-                                        {formatMoney(
-                                          calculatedRetail,
-                                          settings.currencySymbol,
-                                          settings.currencyCode
-                                        )}
-                                      </strong>
-                                    </span>
-                                    <span className="text-[#8B6F63] font-semibold">
-                                      +{formatMoney(
-                                        estProfit,
-                                        settings.currencySymbol,
-                                        settings.currencyCode
-                                      )}{' '}
-                                      profit
-                                    </span>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    disabled={!isConnected || alreadyImported}
-                                    onClick={async () => {
-                                      await onImportFromDropshipper(
-                                        provider.id,
-                                        item.supplierSku,
-                                        calculatedRetail
-                                      );
-                                      notify(`Imported "${item.title}" to your AVOR Storefront.`);
-                                    }}
-                                    className={`px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                                      alreadyImported
-                                        ? 'bg-black/[0.04] text-[#8B6F63] border border-[#8B6F63]/30 cursor-default'
-                                        : !isConnected
-                                        ? 'bg-black/10 text-black/45 cursor-not-allowed'
-                                        : 'bg-black text-white hover:bg-[#8B6F63] cursor-pointer'
-                                    }`}
-                                  >
-                                    {alreadyImported
-                                      ? 'In AVOR Catalog'
-                                      : !isConnected
-                                      ? 'Connect Supplier First'
-                                      : 'Import to Store'}
-                                  </button>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 5: ORDERS & FULFILLMENT */}
+          {/* TAB 4: ORDERS & FULFILLMENT */}
           {activeTab === 'orders' && (
             <div className="space-y-4">
               <div className="bg-white border border-black/15">
                 <div className="px-5 py-4 border-b border-black/15 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold text-black">
-                      All Orders &amp; Dropshipper Routing ({orders.length})
+                      All Orders ({orders.length})
                     </h2>
                     <p className="text-[11px] text-black/60 mt-0.5">
                       {storageMode === 'cloud_kv'
@@ -2495,7 +2109,6 @@ export function OwnerDashboard({
                             >
                               <option value="pending">Pending</option>
                               <option value="processing">Processing</option>
-                              <option value="sent_to_dropshipper">Sent to Dropshipper</option>
                               <option value="in_transit">In Transit</option>
                               <option value="delivered">Delivered</option>
                             </select>
@@ -3326,18 +2939,6 @@ export function OwnerDashboard({
                       className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-black mb-1">
-                      Supplier Name
-                    </label>
-                    <input
-                      type="text"
-                      value={prodForm.supplierName}
-                      onChange={(e) => setProdForm((f) => ({ ...f, supplierName: e.target.value }))}
-                      placeholder="AVOR Atelier Direct"
-                      className="w-full px-3 py-2 text-sm border border-black/25 bg-white text-black"
-                    />
-                  </div>
                 </div>
 
                 <div className="flex flex-wrap gap-6 text-xs font-semibold">
@@ -3372,61 +2973,108 @@ export function OwnerDashboard({
                   onChange={(url) => setProdForm((f) => ({ ...f, image: url }))}
                 />
 
-                <div className="pt-3 border-t border-black/10 space-y-2.5">
+                <div className="pt-3 border-t border-black/10 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="block text-[11px] font-medium text-black/65">
-                      Gallery Angles for Product Detail Slider (optional)
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-black text-white text-[11px] font-semibold hover:bg-[#8B6F63] transition-colors cursor-pointer">
-                      <Upload className="w-3 h-3" />
-                      <span>{galleryUploading ? 'Uploading...' : '+ Upload Gallery Photos'}</span>
-                      <input
-                        type="file"
-                        multiple
-                        accept={ALL_IMAGE_ACCEPT}
-                        onChange={handleGalleryUpload}
-                        className="hidden"
-                      />
-                    </label>
+                    <div>
+                      <label className="block text-xs font-semibold text-black">
+                        Product Gallery Photos ({prodForm.galleryImages.length})
+                      </label>
+                      <p className="text-[11px] text-black/55">
+                        Upload multiple photos directly for the product page lookbook slider.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {prodForm.galleryImages.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setProdForm((f) => ({ ...f, galleryImages: [] }))}
+                          className="px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50 border border-red-200 cursor-pointer"
+                        >
+                          Clear All
+                        </button>
+                      )}
+                      <label
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 bg-black text-white text-[11px] font-semibold transition-colors ${
+                          galleryUploading ? 'opacity-70 cursor-wait' : 'hover:bg-[#8B6F63] cursor-pointer'
+                        }`}
+                      >
+                        <Upload className="w-3 h-3" />
+                        <span>
+                          {galleryUploading
+                            ? galleryUploadStatus || 'Uploading...'
+                            : '+ Upload Gallery Photos'}
+                        </span>
+                        <input
+                          type="file"
+                          multiple
+                          disabled={galleryUploading}
+                          accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/svg+xml"
+                          onChange={handleGalleryUpload}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
                   </div>
 
-                  {prodForm.galleryImagesText.trim() && (
-                    <div className="flex flex-wrap gap-2">
-                      {parseGalleryUrlList(prodForm.galleryImagesText).map((imgUrl, idx) => (
+                  {prodForm.galleryImages.length > 0 ? (
+                    <div className="flex flex-wrap gap-2.5">
+                      {prodForm.galleryImages.map((imgUrl, idx) => (
                         <div
-                          key={`${idx}-${imgUrl.slice(0, 32)}`}
-                          className="relative w-14 h-16 bg-white border border-black/15 overflow-hidden group"
+                          key={`${idx}-${imgUrl.slice(-24)}`}
+                          className="relative w-20 h-24 bg-[#F9F7F3] border border-black/15 overflow-hidden group"
                         >
-                          <StudioProductMedia src={imgUrl} alt={`Gallery angle ${idx + 1}`} variant="thumb" />
+                          <StudioProductMedia
+                            src={imgUrl}
+                            alt={`Gallery photo ${idx + 1}`}
+                            variant="thumb"
+                          />
+                          <span className="absolute bottom-0.5 left-0.5 bg-black/75 text-white text-[9px] px-1 leading-tight">
+                            {idx + 1}
+                          </span>
                           <button
                             type="button"
                             aria-label={`Remove gallery image ${idx + 1}`}
                             onClick={() =>
-                              setProdForm((f) => {
-                                const next = parseGalleryUrlList(f.galleryImagesText).filter(
-                                  (_, i) => i !== idx
-                                );
-                                return { ...f, galleryImagesText: next.join('\n') };
-                              })
+                              setProdForm((f) => ({
+                                ...f,
+                                galleryImages: f.galleryImages.filter((_, i) => i !== idx),
+                              }))
                             }
-                            className="absolute top-0.5 right-0.5 w-4 h-4 bg-black text-white flex items-center justify-center text-[10px] hover:bg-red-700 cursor-pointer"
+                            className="absolute top-0.5 right-0.5 w-5 h-5 bg-black text-white flex items-center justify-center hover:bg-red-700 cursor-pointer"
                           >
-                            <X className="w-2.5 h-2.5" />
+                            <X className="w-3 h-3" />
                           </button>
                         </div>
                       ))}
                     </div>
+                  ) : (
+                    <p className="text-[11px] text-black/50 italic">
+                      No extra gallery photos yet. Upload photos above to show multiple angles.
+                    </p>
                   )}
 
-                  <textarea
-                    rows={2}
-                    value={prodForm.galleryImagesText}
-                    onChange={(e) =>
-                      setProdForm((f) => ({ ...f, galleryImagesText: e.target.value }))
-                    }
-                    placeholder="Or paste gallery image URLs (one per line or comma-separated)"
-                    className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-black/20 text-black"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={galleryUrlDraft}
+                      onChange={(e) => setGalleryUrlDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddGalleryUrl();
+                        }
+                      }}
+                      placeholder="Optional: paste an image URL and click Add"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono bg-white border border-black/20 text-black"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddGalleryUrl}
+                      className="px-3 py-1.5 bg-white border border-black/25 text-xs font-semibold text-black hover:bg-black hover:text-white transition-colors cursor-pointer shrink-0"
+                    >
+                      + Add URL
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -3991,369 +3639,6 @@ export function OwnerDashboard({
               </div>
             </form>
           </div>
-        </div>
-      )}
-
-      {/* Connect / Configure Dropshipper Modal */}
-      {connectModalProvider && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Configure ${connectModalProvider.name}`}
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
-        >
-          <div className="bg-white border border-black/15 w-full max-w-md p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-black/10">
-              <h3 className="text-base font-semibold text-black">
-                {connectModalProvider.name}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setConnectModalProvider(null)}
-                aria-label="Close supplier modal"
-                className="p-1 text-black/60 hover:text-black cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="text-xs text-black/70">
-              Endpoint: <span className="font-mono">{connectModalProvider.apiEndpoint}</span>
-            </p>
-            <div>
-              <label className="block text-xs font-semibold text-black mb-1">
-                Supplier API Token (optional for sandbox sync)
-              </label>
-              <input
-                type="password"
-                value={connectApiKey}
-                onChange={(e) => setConnectApiKey(e.target.value)}
-                placeholder="Enter supplier API token or leave blank for demo key"
-                className="w-full px-3 py-2 text-sm border border-black/25"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-black mb-1">
-                Default Retail Markup Rule (%)
-              </label>
-              <input
-                type="number"
-                min={10}
-                max={500}
-                value={connectMarkup}
-                onChange={(e) => setConnectMarkup(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm border border-black/25 tabular-nums"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setConnectModalProvider(null)}
-                className="px-4 py-2 text-xs font-semibold border border-black/25 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await onUpdateDropshipper(connectModalProvider.id, {
-                    status: 'connected',
-                    apiKey: connectApiKey,
-                    markupPercent: connectMarkup,
-                    syncNow: true,
-                  });
-                  notify(`${connectModalProvider.name} connected and synced.`);
-                  setConnectModalProvider(null);
-                }}
-                className="px-5 py-2 text-xs font-semibold bg-black text-white hover:bg-[#8B6F63] cursor-pointer"
-              >
-                Save &amp; Connect
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Add Custom Dropshipper Modal */}
-      {newSupplierOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Connect Custom Dropshipper"
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
-        >
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!newSupplier.name.trim()) return;
-              await onAddDropshipper(newSupplier);
-              setNewSupplierOpen(false);
-              notify(`Connected custom supplier "${newSupplier.name}".`);
-            }}
-            className="bg-white border border-black/15 w-full max-w-md p-6 space-y-4"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-black/10">
-              <h3 className="text-base font-semibold text-black">Connect Custom Supplier</h3>
-              <button
-                type="button"
-                onClick={() => setNewSupplierOpen(false)}
-                aria-label="Close custom supplier modal"
-                className="p-1 text-black/60 hover:text-black cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">Supplier Name</label>
-              <input
-                type="text"
-                required
-                value={newSupplier.name}
-                onChange={(e) => setNewSupplier((s) => ({ ...s, name: e.target.value }))}
-                placeholder="e.g. Milan Textile Direct"
-                className="w-full px-3 py-2 text-sm border border-black/25"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold mb-1">Region</label>
-                <input
-                  type="text"
-                  value={newSupplier.region}
-                  onChange={(e) => setNewSupplier((s) => ({ ...s, region: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-black/25"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Markup (%)</label>
-                <input
-                  type="number"
-                  value={newSupplier.markupPercent}
-                  onChange={(e) =>
-                    setNewSupplier((s) => ({ ...s, markupPercent: Number(e.target.value) }))
-                  }
-                  className="w-full px-3 py-2 text-sm border border-black/25 tabular-nums"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">API Endpoint URL</label>
-              <input
-                type="url"
-                value={newSupplier.apiEndpoint}
-                onChange={(e) => setNewSupplier((s) => ({ ...s, apiEndpoint: e.target.value }))}
-                className="w-full px-3 py-2 text-sm font-mono border border-black/25"
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setNewSupplierOpen(false)}
-                className="px-4 py-2 text-xs font-semibold border border-black/25 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 text-xs font-semibold bg-black text-white hover:bg-[#8B6F63] cursor-pointer"
-              >
-                Connect &amp; Sync
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Link Custom Alibaba / Daraz / Supplier SKU Modal */}
-      {feedModalProvider && onAddFeedItemToDropshipper && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Link SKU to ${feedModalProvider.name}`}
-          className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto"
-        >
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              setFeedModalError('');
-              if (uploadsInFlight > 0) {
-                setFeedModalError('Please wait for image upload to finish before saving SKU.');
-                return;
-              }
-              if (!feedForm.title.trim()) {
-                setFeedModalError('Product title is required.');
-                return;
-              }
-              setSavingFeed(true);
-              try {
-                await onAddFeedItemToDropshipper(feedModalProvider.id, feedForm);
-                notify(`Linked SKU "${feedForm.title.toUpperCase()}" to ${feedModalProvider.name}.`);
-                setFeedModalProvider(null);
-              } catch (err) {
-                setFeedModalError(
-                  err instanceof Error ? err.message : 'Could not save SKU to supplier feed.'
-                );
-              } finally {
-                setSavingFeed(false);
-              }
-            }}
-            className="bg-white border border-black/15 w-full max-w-lg p-6 space-y-4 my-6"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-black/10">
-              <div>
-                <h3 className="text-base font-semibold text-black">
-                  Link Product SKU · {feedModalProvider.name}
-                </h3>
-                <p className="text-[11px] text-black/60">
-                  Add an Alibaba.com, Daraz.pk, or wholesale item directly to this supplier feed.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setFeedModalError('');
-                  setFeedModalProvider(null);
-                }}
-                aria-label="Close SKU link modal"
-                className="p-1 text-black/60 hover:text-black cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {feedModalError && (
-              <div
-                role="alert"
-                className="p-3 bg-red-50 border border-red-200 text-xs font-medium text-red-700"
-              >
-                {feedModalError}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold mb-1">Product Title</label>
-                <input
-                  type="text"
-                  required
-                  value={feedForm.title}
-                  onChange={(e) => setFeedForm((f) => ({ ...f, title: e.target.value }))}
-                  placeholder="e.g. EMBROIDERED 3-PC LAWN SUITE"
-                  className="w-full px-3 py-2 text-xs border border-black/25"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Marketplace SKU</label>
-                <input
-                  type="text"
-                  value={feedForm.supplierSku}
-                  onChange={(e) => setFeedForm((f) => ({ ...f, supplierSku: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs font-mono border border-black/25"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div>
-                <label className="block text-xs font-semibold mb-1">Wholesale Cost</label>
-                <input
-                  type="number"
-                  min={100}
-                  required
-                  value={feedForm.supplierCost || ''}
-                  onChange={(e) =>
-                    setFeedForm((f) => ({
-                      ...f,
-                      supplierCost: e.target.value === '' ? 0 : Number(e.target.value),
-                    }))
-                  }
-                  className="w-full px-2.5 py-2 text-xs border border-black/25 tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Department</label>
-                <select
-                  value={feedForm.category}
-                  onChange={(e) =>
-                    setFeedForm((f) => ({ ...f, category: e.target.value as ProductCategory }))
-                  }
-                  className="w-full px-2 py-2 text-xs border border-black/25 bg-white"
-                >
-                  <option value="New Arrivals">New Arrivals</option>
-                  <option value="Stitched">Stitched</option>
-                  <option value="Unstitched">Unstitched</option>
-                  <option value="Luxury Pret">Luxury Pret</option>
-                  <option value="Formals">Formals</option>
-                  <option value="Accessories">Accessories</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Sub-Category</label>
-                <select
-                  value={feedForm.subCategory}
-                  onChange={(e) =>
-                    setFeedForm((f) => ({
-                      ...f,
-                      subCategory: e.target.value as ProductSubCategory,
-                    }))
-                  }
-                  className="w-full px-2 py-2 text-xs border border-black/25 bg-white"
-                >
-                  <option value="3-Piece Stitched">3-Piece Stitched</option>
-                  <option value="2-Piece Stitched">2-Piece Stitched</option>
-                  <option value="3-Piece Unstitched">3-Piece Unstitched</option>
-                  <option value="2-Piece Unstitched">2-Piece Unstitched</option>
-                  <option value="Luxury Pret">Luxury Pret</option>
-                  <option value="Festive Formals">Festive Formals</option>
-                  <option value="Co-Ords & Kurtis">Co-Ords &amp; Kurtis</option>
-                  <option value="Lawn & Cotton">Lawn &amp; Cotton</option>
-                  <option value="Silk & Organza">Silk &amp; Organza</option>
-                  <option value="Velvet">Velvet</option>
-                  <option value="Dupattas & Shawls">Dupattas &amp; Shawls</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold mb-1">Audience</label>
-                <select
-                  value={feedForm.gender}
-                  onChange={(e) =>
-                    setFeedForm((f) => ({ ...f, gender: e.target.value as ProductGender }))
-                  }
-                  className="w-full px-2 py-2 text-xs border border-black/25 bg-white"
-                >
-                  <option value="WOMEN">WOMEN</option>
-                </select>
-              </div>
-            </div>
-
-            <ImageAssetField
-              label="Supplier Product Photo"
-              allowSvg
-              value={feedForm.image}
-              onUploadFile={uploadAsset}
-              onChange={(url) => setFeedForm((f) => ({ ...f, image: url }))}
-            />
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-black/10">
-              <button
-                type="button"
-                disabled={savingFeed}
-                onClick={() => {
-                  setFeedModalError('');
-                  setFeedModalProvider(null);
-                }}
-                className="px-4 py-2 text-xs font-semibold border border-black/25 cursor-pointer disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingFeed}
-                className="px-5 py-2 text-xs font-semibold bg-[#8B6F63] text-white hover:bg-black disabled:opacity-60 cursor-pointer"
-              >
-                {savingFeed ? 'Saving SKU...' : 'Save SKU to Feed'}
-              </button>
-            </div>
-          </form>
         </div>
       )}
     </div>

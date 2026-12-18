@@ -109,7 +109,7 @@ export function buildHomeSeoMetadata(
           { '@type': 'City', name: 'Multan' },
           { '@type': 'City', name: 'Peshawar' },
         ],
-        sameAs: ['https://instagram.com/avor.womensfashion'],
+        sameAs: ['https://www.instagram.com/avorclo.store'],
       },
       {
         '@type': 'WebSite',
@@ -341,6 +341,7 @@ export function buildLlmsTxt(
       .filter(Boolean)
       .join(', ')}`,
     `- Client Concierge Email: ${supportEmail}`,
+    `- Official Instagram: https://www.instagram.com/avorclo.store`,
     '',
     '## Collections & Catalog Highlights',
     ...active.slice(0, 18).map(

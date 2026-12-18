@@ -177,14 +177,14 @@ export function BrandFooter({
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs">
             <a
-              href="https://instagram.com"
+              href="https://www.instagram.com/avorclo.store"
               target="_blank"
               rel="noreferrer"
               aria-label="AVOR on Instagram"
               className="inline-flex items-center gap-1.5 text-[#F9F7F3]/80 hover:text-[#D9A7A7] transition-colors"
             >
               <Instagram className="w-4 h-4" strokeWidth={1.5} />
-              <span>@avor.womensfashion</span>
+              <span>@avorclo.store</span>
             </a>
             <a
               href={`mailto:${supportAddress}`}
