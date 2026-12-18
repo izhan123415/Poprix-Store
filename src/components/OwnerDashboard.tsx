@@ -163,6 +163,7 @@ const STUDIO_IMAGE_PRESETS = [
 
 const ALL_IMAGE_ACCEPT =
   'image/*,.avif,.webp,.png,.jpg,.jpeg,.jfif,.pjpeg,.pjp,.gif,.svg,.bmp,.ico,.cur,.tif,.tiff,.heic,.heif,.apng';
+const ALL_VIDEO_ACCEPT = 'video/*,.mp4,.webm,.mov,.m4v,.ogg,.ogv';
 
 interface ImageAssetFieldProps {
   label: string;
@@ -585,6 +586,7 @@ export function OwnerDashboard({
   const MAX_IMAGE_BYTES = 100 * 1024 * 1024; // 100 MB
   const DIRECT_UPLOAD_THRESHOLD = 3.5 * 1024 * 1024; // Files > 3.5 MB stream in 2 MB chunks
   const IMAGE_EXT_REGEX = /\.(png|jpe?g|jfif|pjpeg|pjp|webp|avif|gif|svg|bmp|ico|cur|tiff?|heic|heif|apng)$/i;
+  const VIDEO_EXT_REGEX = /\.(mp4|m4v|webm|mov|ogg|ogv)$/i;
 
   const uploadAsset = async (
     file: File,
@@ -597,17 +599,18 @@ export function OwnerDashboard({
     };
 
     if (file.size <= 0) {
-      reportErr('Selected image file appears empty.');
+      reportErr('Selected file appears empty.');
       return null;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      reportErr('Image must be 100 MB or smaller.');
+      reportErr('File must be 100 MB or smaller.');
       return null;
     }
+    const looksLikeVideo = file.type.startsWith('video/') || VIDEO_EXT_REGEX.test(file.name);
     const looksLikeImage = file.type.startsWith('image/') || IMAGE_EXT_REGEX.test(file.name);
-    if (!looksLikeImage) {
+    if (!looksLikeImage && !looksLikeVideo) {
       reportErr(
-        'Please select an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC).'
+        'Please select an image (PNG, JPG, WEBP, AVIF, GIF, SVG) or video (MP4, WEBM, MOV).'
       );
       return null;
     }
@@ -623,9 +626,9 @@ export function OwnerDashboard({
         return `${fallback} (HTTP ${res.status})`;
       };
 
-      // Optimize large raster photos client-side (~1920px WebP/JPEG) so uploads finish in < 300ms
+      // Optimize large raster photos client-side; skip compression for videos
       onProgress?.(15);
-      const uploadFile = await optimizeImageForFastUpload(file);
+      const uploadFile = looksLikeVideo ? file : await optimizeImageForFastUpload(file);
 
       // Small/medium/optimized files upload in a single fast binary request
       if (uploadFile.size <= DIRECT_UPLOAD_THRESHOLD) {
@@ -1599,7 +1602,7 @@ export function OwnerDashboard({
                       </div>
 
                       <ImageAssetField
-                        label="Hero Banner Image"
+                        label="Hero Banner Image (Fallback Poster)"
                         value={slide.image}
                         onUploadFile={uploadAsset}
                         onChange={(url) => {
@@ -1617,6 +1620,87 @@ export function OwnerDashboard({
                           );
                         }}
                       />
+
+                      <div className="space-y-1.5 pt-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="block text-[11px] font-medium text-black/65">
+                            Hero Background Video (Optional · MP4 / WEBM / MOV, up to 100 MB)
+                          </label>
+                          {slide.videoUrl && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const current = settingsDraftRef.current;
+                                const nextSlides = [...current.heroSlides];
+                                nextSlides[idx] = { ...nextSlides[idx], videoUrl: '' };
+                                setSettingsDraft((s) => ({ ...s, heroSlides: nextSlides }));
+                                await persistCustomizerSettings(
+                                  { ...current, heroSlides: nextSlides },
+                                  `Hero Slide #${idx + 1} video removed.`
+                                );
+                              }}
+                              className="text-[11px] text-red-600 hover:underline cursor-pointer"
+                            >
+                              Remove Video
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="text"
+                            value={slide.videoUrl || ''}
+                            onChange={(e) => {
+                              const next = [...settingsDraft.heroSlides];
+                              next[idx] = { ...next[idx], videoUrl: e.target.value };
+                              setSettingsDraft((s) => ({ ...s, heroSlides: next }));
+                            }}
+                            onBlur={async () => {
+                              const current = settingsDraftRef.current;
+                              await persistCustomizerSettings(
+                                current,
+                                `Hero Slide #${idx + 1} video updated.`
+                              );
+                            }}
+                            placeholder="Paste https:// video URL or upload MP4 / WEBM / MOV"
+                            className="flex-1 min-w-[200px] px-2.5 py-1.5 text-[11px] font-mono bg-white border border-black/20 text-black"
+                          />
+                          <label className="inline-flex items-center gap-1 px-3 py-1.5 bg-black text-white text-[11px] font-semibold hover:bg-[#8B6F63] cursor-pointer shrink-0">
+                            <Upload className="w-3 h-3" />
+                            <span>Upload Video</span>
+                            <input
+                              type="file"
+                              accept={ALL_VIDEO_ACCEPT}
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (!file) return;
+                                const url = await uploadAsset(file);
+                                if (!url) return;
+                                const current = settingsDraftRef.current;
+                                const nextSlides = [...current.heroSlides];
+                                nextSlides[idx] = { ...nextSlides[idx], videoUrl: url };
+                                setSettingsDraft((s) => ({ ...s, heroSlides: nextSlides }));
+                                await persistCustomizerSettings(
+                                  { ...current, heroSlides: nextSlides },
+                                  `Hero Slide #${idx + 1} video uploaded live on storefront.`
+                                );
+                              }}
+                            />
+                          </label>
+                        </div>
+                        {slide.videoUrl && (
+                          <video
+                            src={slide.videoUrl}
+                            poster={slide.image}
+                            muted
+                            loop
+                            autoPlay
+                            playsInline
+                            className="w-full max-w-sm h-28 object-cover bg-black/5 mt-1"
+                          />
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>

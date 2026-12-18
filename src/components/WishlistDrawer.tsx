@@ -85,7 +85,7 @@ export function WishlistDrawer({
               return (
                 <div
                   key={product.id}
-                  className="p-3.5 bg-white border border-[#D7C2A8]/45 flex gap-4"
+                  className="p-3.5 bg-white flex gap-4"
                 >
                   <button
                     type="button"

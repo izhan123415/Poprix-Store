@@ -31,23 +31,7 @@ const PRIMARY_NAV_LINKS: { label: string; category: StoreCategoryFilter }[] = [
   { label: 'New Arrivals', category: 'New Arrivals' },
   { label: 'Stitched', category: 'Stitched' },
   { label: 'Unstitched', category: 'Unstitched' },
-  { label: 'Luxury Pret', category: 'Luxury Pret' },
-  { label: 'Formals', category: 'Formals' },
   { label: 'Sale', category: 'Sale' },
-];
-
-const DRAWER_SUBCATEGORIES: ProductSubCategory[] = [
-  '3-Piece Stitched',
-  '2-Piece Stitched',
-  '3-Piece Unstitched',
-  '2-Piece Unstitched',
-  'Luxury Pret',
-  'Festive Formals',
-  'Co-Ords & Kurtis',
-  'Lawn & Cotton',
-  'Silk & Organza',
-  'Velvet',
-  'Dupattas & Shawls',
 ];
 
 export function Navbar({
@@ -76,16 +60,10 @@ export function Navbar({
     onNavigateHome(category, 'All');
   };
 
-  const handleSubCategoryClick = (sub: ProductSubCategory) => {
-    setDrawerOpen(false);
-    onSearchChange('');
-    onNavigateHome('All', sub);
-  };
-
   return (
     <div className="sticky top-0 z-40">
       {settings.announcementEnabled && !bannerDismissed && activeView !== 'owner' && (
-        <div className="bg-[#1E1613] text-[#F9F7F3] text-[10.5px] py-1.5 px-9 flex items-center justify-center relative border-b border-[#D7C2A8]/15">
+        <div className="bg-[#1E1613] text-[#F9F7F3] text-[10.5px] py-1.5 px-9 flex items-center justify-center relative">
           <p className="text-center leading-snug tracking-[0.09em] font-medium max-w-5xl truncate">
             {settings.announcementText}
           </p>
@@ -95,22 +73,22 @@ export function Navbar({
             aria-label="Dismiss announcement"
             className="absolute right-3 p-1 text-[#F9F7F3]/75 hover:text-[#D9A7A7] transition-colors cursor-pointer"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3 h-3" strokeWidth={1.75} />
           </button>
         </div>
       )}
 
-      <header className="bg-[#F9F7F3]/92 backdrop-blur-2xl supports-[backdrop-filter]:bg-[#F9F7F3]/86 border-b border-[#D7C2A8]/55 transition-colors">
-        <div className="w-full px-4 sm:px-6 lg:px-10 h-[66px] flex items-center justify-between gap-6">
-          {/* Zone 1: Menu Trigger + Official White-Backed Brand Wordmark */}
+      <header className="bg-[#F9F7F3]/95 backdrop-blur-xl transition-colors">
+        <div className="w-full px-4 sm:px-6 lg:px-10 h-[64px] flex items-center justify-between gap-6">
+          {/* Menu Trigger + Brand Wordmark */}
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden p-2 -ml-2 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
+              className="lg:hidden p-1.5 -ml-1.5 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
             >
-              <Menu className="w-5 h-5" strokeWidth={1.75} />
+              <Menu className="w-5 h-5" strokeWidth={1.6} />
             </button>
 
             <button
@@ -131,8 +109,8 @@ export function Navbar({
             </button>
           </div>
 
-          {/* Zone 2: Minimal Architectural Single-Line Links */}
-          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-7">
+          {/* Clean 4-Item Navigation */}
+          <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-8">
             {PRIMARY_NAV_LINKS.map((item) => {
               const isSelected =
                 activeView === 'store' &&
@@ -145,7 +123,7 @@ export function Navbar({
                   key={item.category}
                   type="button"
                   onClick={() => handleCategoryClick(item.category)}
-                  className={`relative text-[11.5px] font-medium tracking-[0.12em] uppercase whitespace-nowrap shrink-0 py-1.5 transition-colors cursor-pointer group ${
+                  className={`relative text-[11.5px] font-medium tracking-[0.14em] uppercase whitespace-nowrap shrink-0 py-1.5 transition-colors cursor-pointer group ${
                     isSelected
                       ? 'text-[#3A2C26]'
                       : isSale
@@ -166,10 +144,10 @@ export function Navbar({
             })}
           </nav>
 
-          {/* Zone 3: Destination Currency & Essential Actions */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-            <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 border border-[#D7C2A8]/65 bg-white/80 hover:border-[#8B6F63] transition-colors">
-              <Globe className="w-3.5 h-3.5 text-[#8B6F63] shrink-0" />
+          {/* Borderless Vector Utility Actions */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="hidden md:flex items-center gap-1 pr-2">
+              <Globe className="w-3.5 h-3.5 text-[#8B6F63] shrink-0" strokeWidth={1.6} />
               <select
                 aria-label="Header country and currency selector"
                 value={countryCode}
@@ -189,31 +167,31 @@ export function Navbar({
               onClick={() => setSearchOpen((v) => !v)}
               aria-label="Search catalog"
               title="Search"
-              className="p-2 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
+              className="p-1.5 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
             >
-              <Search className="w-[18px] h-[18px]" strokeWidth={1.65} />
+              <Search className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </button>
 
             <button
               type="button"
               onClick={onOpenAccount}
               aria-label="Customer account and orders"
-              title="Account & Region"
-              className="p-2 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
+              title="Account"
+              className="p-1.5 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
             >
-              <User className="w-[18px] h-[18px]" strokeWidth={1.65} />
+              <User className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </button>
 
             <button
               type="button"
               onClick={onOpenWishlist}
               aria-label={`Favorites (${wishlistCount})`}
-              title="Saved Favorites"
-              className="hidden sm:flex relative p-2 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
+              title="Wishlist"
+              className="hidden sm:flex relative p-1.5 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
             >
-              <Heart className="w-[18px] h-[18px]" strokeWidth={1.65} />
+              <Heart className="w-[18px] h-[18px]" strokeWidth={1.5} />
               {wishlistCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-4 px-1 bg-[#8B6F63] text-[#F9F7F3] text-[9px] font-semibold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 text-[9px] font-bold text-[#8B6F63] tabular-nums">
                   {wishlistCount}
                 </span>
               )}
@@ -224,20 +202,18 @@ export function Navbar({
               onClick={onOpenCart}
               aria-label={`Shopping Bag with ${cartCount} items`}
               title="Shopping Bag"
-              className="relative p-2 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
+              className="relative p-1.5 flex items-center gap-1 text-[#3A2C26] hover:text-[#8B6F63] transition-colors cursor-pointer"
             >
-              <ShoppingBag className="w-[18px] h-[18px]" strokeWidth={1.65} />
-              <span className="absolute top-0.5 right-0 min-w-[16px] h-4 px-1 bg-[#3A2C26] text-[#F9F7F3] text-[9px] font-semibold flex items-center justify-center tabular-nums">
-                {cartCount}
-              </span>
+              <ShoppingBag className="w-[18px] h-[18px]" strokeWidth={1.5} />
+              <span className="text-[11px] font-semibold tabular-nums">{cartCount}</span>
             </button>
           </div>
         </div>
 
         {searchOpen && (
-          <div className="px-4 sm:px-6 lg:px-10 py-3.5 bg-[#F9F7F3]/98 border-t border-[#D7C2A8]/50">
-            <div className="w-full flex items-center gap-3 bg-white border border-[#D7C2A8]/70 px-4 py-2.5">
-              <Search className="w-4 h-4 text-[#8B6F63] shrink-0" />
+          <div className="px-4 sm:px-6 lg:px-10 py-3 bg-[#F9F7F3]">
+            <div className="w-full flex items-center gap-3 bg-white px-4 py-2.5">
+              <Search className="w-4 h-4 text-[#8B6F63] shrink-0" strokeWidth={1.6} />
               <input
                 type="search"
                 autoFocus
@@ -248,7 +224,7 @@ export function Navbar({
                     onNavigateHome('All', 'All');
                   }
                 }}
-                placeholder="Search stitched suits, unstitched lawn, luxury pret, festive formals..."
+                placeholder="Search stitched suits, unstitched lawn, formals..."
                 aria-label="Search AVOR Women's Fashion catalog"
                 className="flex-1 text-xs tracking-wide bg-transparent text-[#3A2C26] placeholder:text-[#3A2C26]/45 focus:outline-none"
               />
@@ -267,7 +243,7 @@ export function Navbar({
                 aria-label="Close search bar"
                 className="p-1 text-[#3A2C26]/65 hover:text-[#3A2C26] cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4" strokeWidth={1.6} />
               </button>
             </div>
           </div>
@@ -279,81 +255,58 @@ export function Navbar({
           role="dialog"
           aria-modal="true"
           aria-label="AVOR Women's Store Navigation"
-          className="fixed inset-0 z-50 flex bg-[#1E1613]/55 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex bg-[#1E1613]/45 backdrop-blur-xs"
         >
-          <div className="w-full max-w-xs bg-[#F9F7F3] h-full flex flex-col border-r border-[#D7C2A8]/55">
-            <div className="px-6 py-4 flex items-center justify-between border-b border-[#D7C2A8]/45 bg-white">
-              <div className="flex items-center py-0.5">
-                <img
-                  src="/assets/aistudio/Avor_56463e8d.png"
-                  alt="AVOR Women's Fashion"
-                  className="h-9 w-auto object-contain mix-blend-multiply"
-                />
-              </div>
+          <div className="w-full max-w-xs bg-[#F9F7F3] h-full flex flex-col">
+            <div className="px-6 py-4 flex items-center justify-between bg-white">
+              <img
+                src="/assets/aistudio/Avor_56463e8d.png"
+                alt="AVOR Women's Fashion"
+                className="h-9 w-auto object-contain mix-blend-multiply"
+              />
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close navigation menu"
                 className="p-1.5 text-[#3A2C26]/65 hover:text-[#3A2C26] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" strokeWidth={1.6} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
-              <div>
-                <p className="text-[10px] font-semibold tracking-[0.2em] text-[#8B6F63] uppercase mb-3">
-                  Collections
-                </p>
-                <div className="space-y-1">
+            <div className="flex-1 overflow-y-auto px-6 py-7 space-y-8">
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => handleCategoryClick('All')}
+                  className="w-full text-left py-2 text-sm font-medium text-[#3A2C26] hover:text-[#8B6F63] cursor-pointer"
+                >
+                  Home
+                </button>
+                {PRIMARY_NAV_LINKS.map((item) => (
                   <button
+                    key={item.category}
                     type="button"
-                    onClick={() => handleCategoryClick('All')}
-                    className="w-full text-left py-2 text-sm font-medium text-[#3A2C26] hover:text-[#8B6F63] cursor-pointer"
+                    onClick={() => handleCategoryClick(item.category)}
+                    className={`w-full text-left py-2 text-sm font-medium cursor-pointer ${
+                      item.category === 'Sale'
+                        ? 'text-[#8B6F63] hover:text-[#3A2C26]'
+                        : 'text-[#3A2C26] hover:text-[#8B6F63]'
+                    }`}
                   >
-                    Home
-                  </button>
-                  {PRIMARY_NAV_LINKS.map((item) => (
-                    <button
-                      key={item.category}
-                      type="button"
-                      onClick={() => handleCategoryClick(item.category)}
-                      className={`w-full text-left py-2 text-sm font-medium cursor-pointer ${
-                        item.category === 'Sale'
-                          ? 'text-[#8B6F63] hover:text-[#3A2C26]'
-                          : 'text-[#3A2C26] hover:text-[#8B6F63]'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="pt-2 space-y-1 border-t border-[#D7C2A8]/40">
-                <p className="text-[10px] font-semibold tracking-[0.2em] text-[#3A2C26]/60 uppercase mb-2.5 pt-3">
-                  Shop By Style
-                </p>
-                {DRAWER_SUBCATEGORIES.map((sub) => (
-                  <button
-                    key={sub}
-                    type="button"
-                    onClick={() => handleSubCategoryClick(sub)}
-                    className="w-full text-left py-1.5 text-xs font-medium text-[#3A2C26]/80 hover:text-[#8B6F63] cursor-pointer"
-                  >
-                    {sub}
+                    {item.label}
                   </button>
                 ))}
               </div>
 
-              <div className="space-y-4 pt-2 border-t border-[#D7C2A8]/40">
+              <div className="space-y-4">
                 <button
                   type="button"
                   onClick={() => {
                     setDrawerOpen(false);
                     onOpenWishlist();
                   }}
-                  className="w-full flex items-center justify-between px-4 py-3 bg-white border border-[#D7C2A8]/55 text-xs font-medium text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between px-4 py-3 bg-white text-xs font-medium text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
                 >
                   <span>Saved Wishlist</span>
                   <span className="tabular-nums opacity-75">({wishlistCount})</span>
@@ -361,13 +314,13 @@ export function Navbar({
 
                 <div>
                   <p className="text-[10px] font-semibold tracking-[0.18em] text-[#3A2C26]/60 uppercase mb-2">
-                    Country &amp; Currency
+                    Currency
                   </p>
                   <select
                     aria-label="Mobile drawer country selector"
                     value={countryCode}
                     onChange={(e) => onCountryChange(e.target.value as CountryCode)}
-                    className="w-full px-3.5 py-2.5 text-xs font-medium bg-white border border-[#D7C2A8]/60 text-[#3A2C26] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 text-xs font-medium bg-white text-[#3A2C26] focus:outline-none"
                   >
                     {COUNTRY_OPTIONS.map((opt) => (
                       <option key={opt.code} value={opt.code}>

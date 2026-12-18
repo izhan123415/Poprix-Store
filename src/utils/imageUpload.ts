@@ -1,8 +1,8 @@
 export const OPTIMIZE_SIZE_THRESHOLD_BYTES = 260 * 1024; // 260 KB
 export const MAX_IMAGE_DIMENSION_PX = 1920;
 
-const SKIP_OPTIMIZE_EXT = /\.(svg|gif|ico|cur|apng)$/i;
-const SKIP_OPTIMIZE_MIME = /^image\/(svg\+xml|gif|x-icon|vnd\.microsoft\.icon|apng)$/i;
+const SKIP_OPTIMIZE_EXT = /\.(svg|gif|ico|cur|apng|mp4|m4v|webm|mov|ogv|ogg)$/i;
+const SKIP_OPTIMIZE_MIME = /^(image\/(svg\+xml|gif|x-icon|vnd\.microsoft\.icon|apng)|video\/)/i;
 
 export function shouldOptimizeImageFile(
   filename: string,

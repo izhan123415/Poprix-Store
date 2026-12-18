@@ -63,7 +63,7 @@ export function CustomerAccountDrawer({
 
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6 bg-[#F9F7F3]">
           {/* Country & Currency Selector */}
-          <div className="bg-[#D7C2A8]/25 border border-[#D7C2A8]/50 p-5 space-y-3">
+          <div className="bg-[#EFE7DA] p-5 space-y-3">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#3A2C26]">
               <Globe className="w-4 h-4 text-[#8B6F63]" />
               <span>Shipping Destination &amp; Currency</span>
@@ -79,7 +79,7 @@ export function CustomerAccountDrawer({
               aria-label="Account country and currency selector"
               value={countryCode}
               onChange={(e) => onCountryChange(e.target.value as CountryCode)}
-              className="w-full px-3.5 py-2.5 text-xs font-medium bg-white border border-[#D7C2A8]/60 text-[#3A2C26] focus:outline-none focus:ring-2 focus:ring-[#8B6F63]/40 cursor-pointer"
+              className="w-full px-3.5 py-2.5 text-xs font-medium bg-white text-[#3A2C26] focus:outline-none focus:ring-2 focus:ring-[#8B6F63]/40 cursor-pointer"
             >
               {COUNTRY_OPTIONS.map((opt) => (
                 <option key={opt.code} value={opt.code}>
@@ -96,7 +96,7 @@ export function CustomerAccountDrawer({
               <span>Your Recent Orders ({recentOrders.length})</span>
             </div>
             {recentOrders.length === 0 ? (
-              <div className="p-5 text-center bg-white border border-[#D7C2A8]/45">
+              <div className="p-5 text-center bg-white">
                 <p className="text-xs font-medium text-[#3A2C26] mb-1">
                   No orders placed in this session yet
                 </p>
@@ -109,7 +109,7 @@ export function CustomerAccountDrawer({
                 {recentOrders.map((ord) => (
                   <div
                     key={ord.orderNumber}
-                    className="p-4 bg-white border border-[#D7C2A8]/45 flex items-center justify-between gap-3"
+                    className="p-4 bg-white flex items-center justify-between gap-3"
                   >
                     <div>
                       <p className="text-xs font-mono font-semibold text-[#3A2C26]">
@@ -139,7 +139,7 @@ export function CustomerAccountDrawer({
           </div>
 
           {/* Client Care & Concierge */}
-          <div className="bg-[#D7C2A8]/20 border border-[#D7C2A8]/45 p-5 space-y-3 text-xs text-[#3A2C26]/75">
+          <div className="bg-[#EFE7DA] p-5 space-y-3 text-xs text-[#3A2C26]/75">
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-4 h-4 text-[#8B6F63] shrink-0 mt-0.5" />
               <p>

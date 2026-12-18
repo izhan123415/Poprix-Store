@@ -1353,3 +1353,47 @@ export async function readUploadedAssetAsync(
     return null;
   }
 }
+
+export async function deleteUploadedAssetAsync(filename: string): Promise<boolean> {
+  const safeName = filename.trim();
+  if (!safeName || !/^[a-zA-Z0-9._-]+$/.test(safeName) || safeName.includes('..')) {
+    return false;
+  }
+  let removed = false;
+  if (memoryAssetFallback.delete(safeName)) {
+    removed = true;
+  }
+  try {
+    const uploadDir = getStoragePaths().uploadDir;
+    const target = path.resolve(uploadDir, safeName);
+    if (target.startsWith(uploadDir + path.sep) && fs.existsSync(target)) {
+      fs.unlinkSync(target);
+      removed = true;
+    }
+  } catch {
+    // Best-effort disk deletion
+  }
+
+  const kv = getCloudKvConfig();
+  if (kv) {
+    try {
+      const metaRaw = await kvCommand<string>(['GET', `avor:upload:${safeName}:meta`]);
+      if (typeof metaRaw === 'string' && metaRaw.trim()) {
+        const meta = JSON.parse(metaRaw) as { chunkCount?: number };
+        const chunkCount = Math.max(1, Number(meta.chunkCount) || 1);
+        const delPromises: Promise<unknown>[] = [
+          kvCommand(['DEL', `avor:upload:${safeName}:meta`]),
+        ];
+        for (let i = 0; i < chunkCount; i++) {
+          delPromises.push(kvCommand(['DEL', `avor:upload:${safeName}:c:${i}`]));
+        }
+        await Promise.all(delPromises);
+        removed = true;
+      }
+    } catch {
+      // Best-effort Cloud KV cleanup
+    }
+  }
+  return removed;
+}
+

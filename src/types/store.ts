@@ -194,6 +194,7 @@ export interface HeroSlide {
   subtitle: string;
   ctaLabel: string;
   image: string;
+  videoUrl?: string;
   targetFilter?: string;
 }
 

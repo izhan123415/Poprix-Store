@@ -83,7 +83,7 @@ export function CartDrawer({
         </div>
 
         {/* Free Shipping Progress Bar */}
-        <div className="px-6 py-3.5 bg-[#D7C2A8]/25 border-b border-[#D7C2A8]/45">
+        <div className="px-6 py-3.5 bg-[#EFE7DA]/65">
           <div className="flex items-center gap-2 text-xs text-[#3A2C26] mb-2">
             <Truck className="w-3.5 h-3.5 text-[#8B6F63] shrink-0" />
             {totals.qualifiesForFreeShipping && items.length > 0 ? (
@@ -133,7 +133,7 @@ export function CartDrawer({
             items.map((item) => (
               <div
                 key={`${item.productId}-${item.size}-${item.colorName}`}
-                className="p-3.5 bg-white border border-[#D7C2A8]/45 flex gap-4"
+                className="p-3.5 bg-white flex gap-4"
               >
                 <div className="w-20 h-24 bg-[#EFE7DA] shrink-0 overflow-hidden">
                   <StudioProductMedia
@@ -206,7 +206,7 @@ export function CartDrawer({
 
         {/* Sticky Checkout Footer */}
         {items.length > 0 && (
-          <div className="bg-white border-t border-[#D7C2A8]/55 px-6 py-5 space-y-4 shadow-[0_-12px_36px_rgba(58,44,38,0.06)]">
+          <div className="bg-white px-6 py-5 space-y-4 shadow-[0_-12px_36px_rgba(58,44,38,0.05)]">
             <form onSubmit={handleApplyPromo} className="flex gap-2">
               <input
                 type="text"
@@ -214,7 +214,7 @@ export function CartDrawer({
                 onChange={(e) => setPromoDraft(e.target.value)}
                 placeholder={`Discount code (try ${settings.promoCode})`}
                 aria-label="Discount code"
-                className="flex-1 px-3.5 py-2.5 text-xs bg-[#F9F7F3] border border-[#D7C2A8]/60 text-[#3A2C26] placeholder:text-[#3A2C26]/45 focus:outline-none focus:border-[#8B6F63]"
+                className="flex-1 px-3.5 py-2.5 text-xs bg-[#F9F7F3] text-[#3A2C26] placeholder:text-[#3A2C26]/45 focus:outline-none"
               />
               <button
                 type="submit"
@@ -266,7 +266,7 @@ export function CartDrawer({
                       )}
                 </span>
               </div>
-              <div className="flex justify-between text-sm font-semibold text-[#3A2C26] pt-2.5 border-t border-[#D7C2A8]/45">
+              <div className="flex justify-between text-sm font-semibold text-[#3A2C26] pt-2.5">
                 <span>Estimated Total</span>
                 <span className="tabular-nums">
                   {formatDisplayPrice(totals.total, settings.currencyCode, countryCode)}

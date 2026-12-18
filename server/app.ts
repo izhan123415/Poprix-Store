@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import {
+  deleteUploadedAssetAsync,
   getStoragePaths,
   hasCloudKvConfigured,
   MAX_UPLOAD_BYTES,
@@ -195,6 +196,55 @@ const MIME_TO_IMAGE_EXT: Record<string, string> = {
   'image/apng': 'apng',
 };
 
+const VIDEO_EXT_TO_MIME: Record<string, string> = {
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  ogg: 'video/ogg',
+  ogv: 'video/ogg',
+};
+
+const MIME_TO_VIDEO_EXT: Record<string, string> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'video/ogg': 'ogv',
+};
+
+export function resolveVideoMeta(
+  filename?: string,
+  mimeType?: string
+): { ext: string; contentType: string; isVideo: true } | null {
+  const cleanMime = String(mimeType || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  const extMatch = /\.([a-z0-9]{2,6})$/i.exec(String(filename || '').trim());
+  const rawExt = extMatch ? extMatch[1].toLowerCase() : '';
+
+  if (rawExt && VIDEO_EXT_TO_MIME[rawExt]) {
+    if (!cleanMime || cleanMime === 'application/octet-stream' || cleanMime.startsWith('video/')) {
+      return {
+        ext: rawExt,
+        contentType: cleanMime.startsWith('video/') ? cleanMime : VIDEO_EXT_TO_MIME[rawExt],
+        isVideo: true,
+      };
+    }
+    return null;
+  }
+
+  if (cleanMime && MIME_TO_VIDEO_EXT[cleanMime]) {
+    return {
+      ext: MIME_TO_VIDEO_EXT[cleanMime],
+      contentType: cleanMime,
+      isVideo: true,
+    };
+  }
+
+  return null;
+}
+
 export function resolveImageMeta(
   filename?: string,
   mimeType?: string
@@ -236,6 +286,30 @@ export function resolveImageMeta(
   return null;
 }
 
+export function resolveMediaMeta(
+  filename?: string,
+  mimeType?: string
+): { ext: string; contentType: string; isVideo?: boolean } | null {
+  return resolveVideoMeta(filename, mimeType) || resolveImageMeta(filename, mimeType);
+}
+
+export function sanitizeVideoUrl(url?: string): string | undefined {
+  if (!url || typeof url !== 'string') return undefined;
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/')) return trimmed;
+  if (/^uploads\/[a-zA-Z0-9._-]+$/i.test(trimmed)) return `/${trimmed}`;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function sanitizeImageUrl(url?: string): string | undefined {
   if (!url || typeof url !== 'string') return undefined;
   const trimmed = url.trim();
@@ -259,6 +333,44 @@ export function sanitizeImageUrl(url?: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+export function extractUploadFilename(url?: string): string | null {
+  if (!url || typeof url !== 'string') return null;
+  const trimmed = url.trim().split('?')[0];
+  const match = trimmed.match(/^(?:\/api)?\/?uploads\/([a-zA-Z0-9._-]+)$/i);
+  if (!match) return null;
+  const filename = match[1];
+  if (!filename || filename.includes('..')) return null;
+  return filename;
+}
+
+export function collectReferencedUploadFilenames(
+  settings: StoreSettings,
+  products: Product[]
+): Set<string> {
+  const used = new Set<string>();
+  const add = (url?: string) => {
+    const name = extractUploadFilename(url);
+    if (name) used.add(name);
+  };
+  for (const slide of settings.heroSlides || []) {
+    add(slide.image);
+    add(slide.videoUrl);
+  }
+  for (const cat of settings.categoryStripItems || []) {
+    add(cat.image);
+  }
+  for (const val of Object.values(settings.sectionImages || {})) {
+    add(val);
+  }
+  for (const prod of products || []) {
+    add(prod.image);
+    for (const g of prod.galleryImages || []) {
+      add(g);
+    }
+  }
+  return used;
 }
 
 function sanitizeHttpUrl(url?: string, fallback = 'https://api.supplier-bridge.io/v1/sync'): string {
@@ -431,7 +543,7 @@ export function createApiApp(): Express {
   const jsonParser = express.json({ limit: '140mb' });
   const urlencodedParser = express.urlencoded({ extended: true, limit: '140mb' });
   const rawBinaryParser = express.raw({
-    type: ['application/octet-stream', 'image/*'],
+    type: ['application/octet-stream', 'image/*', 'video/*'],
     limit: '105mb',
   });
 
@@ -469,7 +581,9 @@ export function createApiApp(): Express {
     const hasReadOnlyBodyGetter = Boolean(descriptor && descriptor.get && !descriptor.set);
     const contentType = String(req.headers['content-type'] || '').toLowerCase();
     const isBinaryUpload =
-      contentType.startsWith('application/octet-stream') || contentType.startsWith('image/');
+      contentType.startsWith('application/octet-stream') ||
+      contentType.startsWith('image/') ||
+      contentType.startsWith('video/');
 
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
       req._body = true;
@@ -541,7 +655,8 @@ export function createApiApp(): Express {
     if (
       req._body ||
       contentType.startsWith('application/octet-stream') ||
-      contentType.startsWith('image/')
+      contentType.startsWith('image/') ||
+      contentType.startsWith('video/')
     ) {
       next();
       return;
@@ -554,7 +669,8 @@ export function createApiApp(): Express {
     if (
       req._body ||
       contentType.startsWith('application/octet-stream') ||
-      contentType.startsWith('image/')
+      contentType.startsWith('image/') ||
+      contentType.startsWith('video/')
     ) {
       next();
       return;
@@ -577,7 +693,7 @@ export function createApiApp(): Express {
       return;
     }
 
-    const meta = resolveImageMeta(rawName);
+    const meta = resolveMediaMeta(rawName);
     const contentType = meta?.contentType || 'application/octet-stream';
     res.setHeader('Content-Type', contentType);
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -622,12 +738,30 @@ export function createApiApp(): Express {
     buf: Buffer,
     ext: string
   ): string => {
-    // Embed all compact raster uploads (<= 520 KB) directly as durable base64 data URIs so banners
+    // Embed compact raster uploads (<= 520 KB) directly as durable base64 data URIs so banners
     // and product photos survive container restarts or ephemeral filesystems without 404 reverts.
-    if (buf.byteLength <= 520 * 1024 && ext !== 'svg') {
+    // Videos always stream from /uploads/:filename so browsers can buffer and seek properly.
+    if (!contentType.startsWith('video/') && buf.byteLength <= 520 * 1024 && ext !== 'svg') {
       return `data:${contentType};base64,${buf.toString('base64')}`;
     }
     return `/uploads/${outName}`;
+  };
+
+  const cleanupReplacedUploadsAsync = async (
+    previousUrls: Array<string | undefined>,
+    settings: StoreSettings,
+    products: Product[]
+  ): Promise<void> => {
+    const stillUsed = collectReferencedUploadFilenames(settings, products);
+    const candidates = new Set<string>();
+    for (const url of previousUrls) {
+      const name = extractUploadFilename(url);
+      if (name && !stillUsed.has(name)) {
+        candidates.add(name);
+      }
+    }
+    if (candidates.size === 0) return;
+    await Promise.all(Array.from(candidates).map((name) => deleteUploadedAssetAsync(name)));
   };
 
   const resolveRequestOrigin = (req: Request): string => {
@@ -942,11 +1076,11 @@ export function createApiApp(): Express {
         return;
       }
 
-      const meta = resolveImageMeta(filename, mimeType);
+      const meta = resolveMediaMeta(filename, mimeType);
       if (!meta) {
         res.status(400).json({
           error:
-            'Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC).',
+            'Unsupported file type. Please choose an image (PNG, JPG, WEBP, AVIF, GIF, SVG) or video (MP4, WEBM, MOV, M4V, OGG).',
         });
         return;
       }
@@ -1053,7 +1187,7 @@ export function createApiApp(): Express {
 
       fs.renameSync(session.stagingPath, resolved);
       const completedBuf = fs.readFileSync(resolved);
-      const completedMeta = resolveImageMeta(session.outName, session.contentType);
+      const completedMeta = resolveMediaMeta(session.outName, session.contentType);
       await saveUploadedAssetAsync(
         session.outName,
         resolved,
@@ -1104,11 +1238,11 @@ export function createApiApp(): Express {
           headerFilename = rawHeaderName;
         }
         const headerMime = String(req.headers['x-mime-type'] || req.headers['content-type'] || '');
-        const meta = resolveImageMeta(headerFilename, headerMime);
+        const meta = resolveMediaMeta(headerFilename, headerMime);
         if (!meta) {
           res.status(400).json({
             error:
-              'Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC).',
+              'Unsupported file type. Please choose an image (PNG, JPG, WEBP, AVIF, GIF, SVG) or video (MP4, WEBM, MOV, M4V, OGG).',
           });
           return;
         }
@@ -1179,6 +1313,11 @@ export function createApiApp(): Express {
     asyncHandler(async (req, res) => {
       const data = await readStoreDataAsync();
       const incoming = readBodyObject<StoreSettings>(req);
+      const previousSettingsMediaUrls: Array<string | undefined> = [
+        ...data.settings.heroSlides.flatMap((s) => [s.image, s.videoUrl]),
+        ...data.settings.categoryStripItems.map((c) => c.image),
+        ...Object.values(data.settings.sectionImages || {}),
+      ];
 
       let sanitizedSlides = data.settings.heroSlides;
       if (Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0) {
@@ -1193,12 +1332,21 @@ export function createApiApp(): Express {
             });
             return;
           }
+          const rawVideo = typeof slide.videoUrl === 'string' ? slide.videoUrl.trim() : '';
+          const cleanVideo = rawVideo ? sanitizeVideoUrl(rawVideo) : undefined;
+          if (rawVideo && !cleanVideo) {
+            res.status(400).json({
+              error: `Invalid video URL for Hero Slide #${i + 1}. Please upload an MP4/WEBM/MOV video or paste a valid https:// URL.`,
+            });
+            return;
+          }
           nextSlides.push({
             ...slide,
             image:
               cleanImg ||
               data.settings.heroSlides[i]?.image ||
               '/src/assets/images/hero_womens_couture_1797526561879.jpg',
+            videoUrl: cleanVideo || undefined,
           });
         }
         sanitizedSlides = nextSlides;
@@ -1303,6 +1451,7 @@ export function createApiApp(): Express {
         settingsUpdatedAt: new Date().toISOString(),
       };
       await writeStoreDataAsync(data);
+      await cleanupReplacedUploadsAsync(previousSettingsMediaUrls, data.settings, data.products);
       res.json(data.settings);
     })
   );
@@ -1767,8 +1916,13 @@ export function createApiApp(): Express {
           : current.compareAtPrice,
     };
 
+    const previousProductMediaUrls: Array<string | undefined> = [
+      current.image,
+      ...(current.galleryImages || []),
+    ];
     data.products[index] = updated;
     await writeStoreDataAsync(data);
+    await cleanupReplacedUploadsAsync(previousProductMediaUrls, data.settings, data.products);
     res.json(updated);
   }));
 
@@ -1778,13 +1932,18 @@ export function createApiApp(): Express {
     requireOwnerAuth,
     asyncHandler(async (req, res) => {
       const data = await readStoreDataAsync();
-      const exists = data.products.some((p) => p.id === req.params.id);
-      if (!exists) {
+      const target = data.products.find((p) => p.id === req.params.id);
+      if (!target) {
         res.status(404).json({ error: 'Product not found.' });
         return;
       }
+      const previousProductMediaUrls: Array<string | undefined> = [
+        target.image,
+        ...(target.galleryImages || []),
+      ];
       data.products = data.products.filter((p) => p.id !== req.params.id);
       await writeStoreDataAsync(data);
+      await cleanupReplacedUploadsAsync(previousProductMediaUrls, data.settings, data.products);
       res.json({ deleted: true, id: req.params.id });
     })
   );

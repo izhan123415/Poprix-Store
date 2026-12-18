@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bookmark, Check, Plus, X } from 'lucide-react';
+import { Check, Heart, Plus, X } from 'lucide-react';
 import type { CountryCode, Product, ProductColor, StoreSettings } from '../types/store';
 import { formatDisplayPrice } from '../utils/commerce';
 import { StudioProductMedia } from './StudioProductMedia';
@@ -59,12 +59,7 @@ export function ProductCard({
   const hoverImage =
     product.galleryImages?.find((img) => img && img !== product.image) || null;
   const statusNote =
-    labelOverride ||
-    (hasDiscount
-      ? `Save ${discountPct}%`
-      : product.badgeText || (product.category === 'New Arrivals' ? 'New Arrival' : ''));
-
-  const colourCount = Math.max(1, product.colors.length);
+    labelOverride || (hasDiscount ? `-${discountPct}%` : '');
 
   const handleQuickSizePick = (size: string) => {
     onAddToCart(product, size, selectedColor, 1);
@@ -83,10 +78,8 @@ export function ProductCard({
       }}
     >
       <div
-        className={`relative aspect-[3/4] overflow-hidden border transition-colors duration-300 ${
-          dark
-            ? 'bg-[#2A1F1B] border-[#F9F7F3]/15 group-hover:border-[#D9A7A7]/60'
-            : 'bg-[#EFE7DA] border-[#D7C2A8]/55 group-hover:border-[#8B6F63]'
+        className={`relative aspect-[3/4] overflow-hidden ${
+          dark ? 'bg-[#2A1F1B]' : 'bg-[#EFE7DA]'
         }`}
       >
         <button
@@ -114,6 +107,7 @@ export function ProductCard({
           )}
         </button>
 
+        {/* Minimal Vector Wishlist Icon — No Box Background, No Border */}
         {onToggleWishlist && (
           <button
             type="button"
@@ -126,19 +120,28 @@ export function ProductCard({
                 ? `Remove ${product.title} from saved items`
                 : `Bookmark ${product.title}`
             }
-            className={`absolute top-2.5 right-2.5 w-8 h-8 flex items-center justify-center bg-[#F9F7F3]/90 backdrop-blur-sm border border-[#D7C2A8]/60 transition-colors cursor-pointer ${
-              wishlisted
-                ? 'text-[#8B6F63] border-[#8B6F63]'
-                : 'text-[#3A2C26]/80 hover:text-[#3A2C26] hover:bg-white'
-            }`}
+            className="absolute top-3 right-3 p-1 text-white drop-shadow-[0_1px_5px_rgba(30,22,19,0.88)] hover:scale-110 transition-transform cursor-pointer"
           >
-            <Bookmark
-              className={`w-3.5 h-3.5 ${wishlisted ? 'fill-[#8B6F63]' : ''}`}
+            <Heart
+              className={`w-[18px] h-[18px] ${
+                wishlisted ? 'fill-[#D9A7A7] text-[#D9A7A7]' : ''
+              }`}
               strokeWidth={1.65}
             />
           </button>
         )}
 
+        {/* Simple Padded Red Sale Tag */}
+        {statusNote && (
+          <span
+            aria-label={statusNote}
+            className="absolute top-2.5 left-2.5 z-10 px-2.5 py-1 bg-[#C8102E] text-white text-[10.5px] font-semibold tracking-[0.04em] leading-none tabular-nums pointer-events-none select-none"
+          >
+            {statusNote}
+          </span>
+        )}
+
+        {/* Minimal Vector Quick-Add Plus — No Box Background, No Border */}
         {!quickAddOpen && (
           <button
             type="button"
@@ -147,16 +150,16 @@ export function ProductCard({
               setQuickAddOpen(true);
             }}
             aria-label={`Quick add ${product.title}`}
-            className="absolute bottom-2.5 right-2.5 w-8 h-8 flex items-center justify-center bg-[#F9F7F3]/92 backdrop-blur-sm border border-[#D7C2A8]/70 text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] hover:border-[#3A2C26] transition-all duration-200 cursor-pointer"
+            className="absolute bottom-3 right-3 p-1 text-white drop-shadow-[0_1px_5px_rgba(30,22,19,0.88)] hover:scale-110 transition-transform cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
+            <Plus className="w-5 h-5" strokeWidth={1.8} />
           </button>
         )}
 
         {quickAddOpen && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute inset-x-2 bottom-2 bg-[#F9F7F3]/95 backdrop-blur-2xl border border-[#D7C2A8]/70 p-2.5 transition-all duration-200"
+            className="absolute inset-x-2 bottom-2 bg-[#F9F7F3]/95 backdrop-blur-xl p-2.5 shadow-[0_8px_24px_rgba(30,22,19,0.14)]"
           >
             <div className="flex items-center justify-between mb-1.5 px-0.5">
               <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#3A2C26]">
@@ -168,7 +171,7 @@ export function ProductCard({
                 aria-label="Close quick add"
                 className="text-[#3A2C26]/65 hover:text-[#3A2C26] cursor-pointer"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
             </div>
             <div className="flex items-center gap-1 overflow-x-auto">
@@ -186,7 +189,7 @@ export function ProductCard({
                         ? 'text-[#3A2C26]/30 line-through cursor-not-allowed'
                         : added
                         ? 'bg-[#8B6F63] text-[#F9F7F3] cursor-pointer'
-                        : 'bg-white text-[#3A2C26] border border-[#D7C2A8]/55 hover:bg-[#3A2C26] hover:text-[#F9F7F3] cursor-pointer'
+                        : 'bg-white text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] cursor-pointer'
                     }`}
                   >
                     {added ? <Check className="w-3 h-3 mx-auto" /> : sz}
@@ -198,22 +201,22 @@ export function ProductCard({
         )}
       </div>
 
-      {/* Architectural Metadata Footer */}
-      <div className="pt-3 pb-2 flex flex-col flex-1 border-b border-[#D7C2A8]/45">
-        <div className="flex items-baseline justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => onSelectProduct(product)}
-            className={`text-left text-[12px] sm:text-[13px] font-semibold tracking-[-0.01em] leading-snug hover:text-[#8B6F63] transition-colors truncate cursor-pointer ${
-              dark ? 'text-[#F9F7F3]' : 'text-[#3A2C26]'
-            }`}
-          >
-            {formatEditorialTitle(product.title)}
-          </button>
+      {/* Minimal Borderless Shopify Metadata */}
+      <div className="pt-2.5 pb-1 px-2 flex flex-col gap-1">
+        <button
+          type="button"
+          onClick={() => onSelectProduct(product)}
+          className={`text-left text-[12.5px] sm:text-[13px] font-medium tracking-[-0.005em] leading-snug hover:text-[#8B6F63] transition-colors truncate cursor-pointer ${
+            dark ? 'text-[#F9F7F3]' : 'text-[#3A2C26]'
+          }`}
+        >
+          {formatEditorialTitle(product.title)}
+        </button>
 
-          <div className="flex items-baseline gap-1.5 tabular-nums shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-1.5 tabular-nums">
             <span
-              className={`text-[12px] sm:text-[13px] font-medium ${
+              className={`text-[12px] sm:text-[12.5px] font-semibold ${
                 dark ? 'text-[#F9F7F3]' : 'text-[#3A2C26]'
               }`}
             >
@@ -229,49 +232,27 @@ export function ProductCard({
               </span>
             )}
           </div>
-        </div>
 
-        <div className="flex items-center justify-between gap-2 mt-1">
-          <p className={`text-[11px] truncate ${dark ? 'text-[#F9F7F3]/65' : 'text-[#3A2C26]/65'}`}>
-            {selectedColor.name} · {product.subCategory}
-          </p>
-          {statusNote && (
-            <span
-              className={`text-[10px] font-medium tracking-[0.06em] shrink-0 ${
-                hasDiscount ? 'text-[#8B6F63]' : dark ? 'text-[#D9A7A7]' : 'text-[#8B6F63]'
-              }`}
-            >
-              {statusNote}
-            </span>
+          {product.colors.length > 0 && (
+            <div className="flex items-center gap-1.5" aria-label="Color options">
+              {product.colors.slice(0, 4).map((color) => {
+                const active = selectedColor.name === color.name;
+                return (
+                  <button
+                    key={color.name}
+                    type="button"
+                    title={color.name}
+                    aria-label={`Select color ${color.name}`}
+                    onClick={() => setSelectedColor(color)}
+                    className={`w-2.5 h-2.5 rounded-full transition-transform cursor-pointer ${
+                      active ? 'scale-125' : 'opacity-70 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: color.hex }}
+                  />
+                );
+              })}
+            </div>
           )}
-        </div>
-
-        <div className="flex items-center gap-1.5 mt-2" aria-label="Color options">
-          <div className="flex items-center gap-1.5">
-            {product.colors.slice(0, 4).map((color) => {
-              const active = selectedColor.name === color.name;
-              return (
-                <button
-                  key={color.name}
-                  type="button"
-                  title={color.name}
-                  aria-label={`Select color ${color.name}`}
-                  onClick={() => setSelectedColor(color)}
-                  className={`w-2.5 h-2.5 rounded-full shadow-[inset_0_0_0_1px_rgba(58,44,38,0.28)] transition-all cursor-pointer ${
-                    active
-                      ? dark
-                        ? 'ring-1 ring-offset-2 ring-offset-[#1E1613] ring-[#D9A7A7]'
-                        : 'ring-1 ring-offset-1 ring-offset-[#F9F7F3] ring-[#3A2C26]'
-                      : 'opacity-80 hover:opacity-100'
-                  }`}
-                  style={{ backgroundColor: color.hex }}
-                />
-              );
-            })}
-          </div>
-          <span className={`text-[10.5px] ${dark ? 'text-[#F9F7F3]/60' : 'text-[#3A2C26]/60'}`}>
-            {colourCount} {colourCount === 1 ? 'Shade' : 'Shades'}
-          </span>
         </div>
       </div>
     </article>

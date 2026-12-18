@@ -12,10 +12,8 @@ import {
   Play,
   Plus,
   RefreshCw,
-  Ruler,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Truck,
   X,
 } from 'lucide-react';
@@ -25,7 +23,6 @@ import type {
   CountryCode,
   Product,
   ProductColor,
-  ProductSizeChartRow,
   StoreSettings,
 } from '../types/store';
 import { formatDisplayPrice } from '../utils/commerce';
@@ -59,28 +56,6 @@ interface ProductDetailPageProps {
   ) => void;
 }
 
-const DEFAULT_STITCHED_MEASUREMENTS: ProductSizeChartRow[] = [
-  { size: 'XS', chest: '34"', waist: '30"', hip: '38"', length: '40"', shoulder: '13.5"', sleeve: '20.5"' },
-  { size: 'S', chest: '36"', waist: '32"', hip: '40"', length: '41"', shoulder: '14.0"', sleeve: '21.0"' },
-  { size: 'M', chest: '39"', waist: '35"', hip: '43"', length: '42"', shoulder: '14.8"', sleeve: '21.5"' },
-  { size: 'L', chest: '42"', waist: '38"', hip: '46"', length: '43"', shoulder: '15.5"', sleeve: '22.0"' },
-  { size: 'XL', chest: '45"', waist: '41"', hip: '49"', length: '44"', shoulder: '16.2"', sleeve: '22.5"' },
-];
-
-type SizeColumnKey = Exclude<keyof ProductSizeChartRow, 'size'>;
-const SIZE_COLUMN_META: { key: SizeColumnKey; label: string }[] = [
-  { key: 'chest', label: 'Chest' },
-  { key: 'waist', label: 'Waist' },
-  { key: 'hip', label: 'Hip' },
-  { key: 'shoulder', label: 'Shoulder' },
-  { key: 'sleeve', label: 'Sleeve' },
-  { key: 'length', label: 'Length' },
-  { key: 'shirtCut', label: 'Shirt Cut' },
-  { key: 'trouserCut', label: 'Trouser Cut' },
-  { key: 'dupattaCut', label: 'Dupatta Cut' },
-  { key: 'footLength', label: 'Measure' },
-];
-
 export function ProductDetailPage({
   product,
   relatedProducts,
@@ -90,7 +65,6 @@ export function ProductDetailPage({
   promoCode = '',
   wishlisted,
   onToggleWishlist,
-  onApplyPromoCode,
   onOpenCart,
   onBack,
   onSelectProduct,
@@ -108,15 +82,12 @@ export function ProductDetailPage({
   const [activeStripIndex, setActiveStripIndex] = useState(0);
   const [marqueeRunning, setMarqueeRunning] = useState(true);
   const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [sizeChartInlineOpen, setSizeChartInlineOpen] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
   const [showStickyDock, setShowStickyDock] = useState(false);
 
   const pageRef = useRef<HTMLDivElement | null>(null);
-  const heroCardBodyRef = useRef<HTMLDivElement | null>(null);
   const marqueeTrackRef = useRef<HTMLDivElement | null>(null);
   const marqueeOffsetRef = useRef(0);
-  const editorialRef = useRef<HTMLElement | null>(null);
   const relatedRef = useRef<HTMLElement | null>(null);
 
   const isUnstitched = useMemo(
@@ -133,7 +104,6 @@ export function ProductDetailPage({
     setSelectedSize(nextSize);
     setSelectedColor(product.colors[0] || { name: 'Ivory Cream', hex: '#F9F7F3', stock: 15 });
     setQuantity(1);
-    setSizeChartInlineOpen(false);
   }, [product]);
 
   useEffect(() => {
@@ -161,13 +131,6 @@ export function ProductDetailPage({
           clearProps: 'transform,opacity',
         }
       );
-      if (editorialRef.current) {
-        revealOnScroll('.pdp-editorial-reveal', editorialRef.current, {
-          y: 24,
-          stagger: 0.1,
-          start: 'top 86%',
-        });
-      }
       if (relatedRef.current) {
         revealOnScroll('.pdp-related-card', relatedRef.current, {
           y: 22,
@@ -178,15 +141,6 @@ export function ProductDetailPage({
     }, pageRef);
     return () => ctx.revert();
   }, [product.id]);
-
-  useEffect(() => {
-    if (prefersReducedMotion() || !heroCardBodyRef.current) return;
-    gsap.fromTo(
-      heroCardBodyRef.current,
-      { opacity: 0, y: sizeChartInlineOpen ? 12 : -10 },
-      { opacity: 1, y: 0, duration: 0.38, ease: 'power3.out', clearProps: 'transform,opacity' }
-    );
-  }, [sizeChartInlineOpen]);
 
   useEffect(() => {
     let rafId = 0;
@@ -257,46 +211,6 @@ export function ProductDetailPage({
     return [...complementary, ...sameCategory].slice(0, 4);
   }, [relatedProducts, product.subCategory]);
 
-  const sizeChartRows = useMemo(() => {
-    if (product.sizeChart && product.sizeChart.length > 0) {
-      return product.sizeChart;
-    }
-    return DEFAULT_STITCHED_MEASUREMENTS;
-  }, [product.sizeChart]);
-
-  const activeSizeColumns = useMemo(() => {
-    const cols = SIZE_COLUMN_META.filter((col) =>
-      sizeChartRows.some((row) => Boolean(row[col.key]?.trim()))
-    );
-    return cols.length > 0
-      ? cols
-      : [
-          { key: 'chest' as const, label: 'Chest' },
-          { key: 'length' as const, label: 'Length' },
-          { key: 'shoulder' as const, label: 'Shoulder' },
-        ];
-  }, [sizeChartRows]);
-
-  const activeMeasurement = useMemo(() => {
-    const exact = sizeChartRows.find(
-      (r) => r.size.trim().toLowerCase() === selectedSize.trim().toLowerCase()
-    );
-    return exact || sizeChartRows[Math.min(2, sizeChartRows.length - 1)] || sizeChartRows[0];
-  }, [sizeChartRows, selectedSize]);
-
-  const activeMeasurementSummary = useMemo(() => {
-    if (!activeMeasurement) return selectedSize;
-    const parts = activeSizeColumns
-      .map((col) => {
-        const val = activeMeasurement[col.key]?.trim();
-        return val ? `${col.label} ${val}` : '';
-      })
-      .filter(Boolean);
-    return parts.length > 0
-      ? `${activeMeasurement.size}: ${parts.join(' · ')}`
-      : selectedSize;
-  }, [activeMeasurement, activeSizeColumns, selectedSize]);
-
   const sizeGridClass =
     product.sizes.length === 1
       ? 'grid-cols-1'
@@ -320,14 +234,6 @@ export function ProductDetailPage({
     onBuyNow(product, selectedSize, selectedColor, quantity);
   };
 
-  const handleSelectSizeFromChart = (rawSize: string) => {
-    const matched =
-      product.sizes.find((s) => s.trim().toLowerCase() === rawSize.trim().toLowerCase()) || rawSize;
-    const qty = product.stockBySize[matched];
-    if (qty !== undefined && qty <= 0) return;
-    setSelectedSize(matched);
-  };
-
   const stepFrame = (delta: number) => {
     setActiveStripIndex((prev) => (prev + delta + lookbookFrames.length) % lookbookFrames.length);
   };
@@ -340,12 +246,6 @@ export function ProductDetailPage({
     ? Math.round(product.price * (1 - settings.promoDiscountPercent / 100))
     : product.price;
 
-  const installmentAmount = formatDisplayPrice(
-    Math.round(effectiveUnitPrice / 3),
-    settings.currencyCode,
-    countryCode
-  );
-
   const qualifiesFreeDelivery =
     effectiveUnitPrice * quantity >= settings.freeShippingThreshold;
 
@@ -353,26 +253,26 @@ export function ProductDetailPage({
     <div ref={pageRef} className="bg-[#F9F7F3] text-[#3A2C26] overflow-x-clip">
       {/* FULL-BLEED AUTO-SLIDING MARQUEE LOOKBOOK + FLOATING PURCHASE CARD */}
       <section className="relative bg-[#F9F7F3] overflow-hidden">
-        {/* Distraction-Free Conversion Top Bar */}
+        {/* Distraction-Free Conversion Top Bar — Borderless Controls */}
         <div className="absolute top-4 left-4 right-4 sm:left-6 sm:right-6 z-20 flex items-center justify-between gap-3 pointer-events-none">
-          <div className="flex items-center gap-2 pointer-events-auto">
+          <div className="flex items-center gap-2.5 pointer-events-auto">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#F9F7F3]/90 backdrop-blur-xl border border-[#D7C2A8]/60 shadow-[0_8px_24px_rgba(58,44,38,0.1)] text-[11px] font-medium uppercase tracking-wider text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 bg-[#F9F7F3]/95 backdrop-blur-xl text-[11px] font-medium uppercase tracking-wider text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span>Store</span>
             </button>
-            <div className="hidden sm:flex items-center gap-2 px-3.5 py-2 bg-[#F9F7F3]/90 backdrop-blur-xl border border-[#D7C2A8]/60 shadow-[0_8px_24px_rgba(58,44,38,0.1)] text-[11px] text-[#3A2C26]/70">
+            <div className="hidden sm:flex items-center gap-2.5 px-4 py-2 bg-[#F9F7F3]/95 backdrop-blur-xl text-[11px] text-[#3A2C26]/70">
               <img
                 src="/assets/aistudio/Avor_56463e8d.png"
                 alt="AVOR Women's Fashion"
-                className="h-5 w-auto object-contain mix-blend-multiply"
+                className="h-5 w-auto object-contain mix-blend-multiply shrink-0"
                 referrerPolicy="no-referrer"
               />
-              <ChevronRight className="w-3 h-3" />
-              <span className="font-medium text-[#3A2C26] truncate max-w-[210px]">{product.title}</span>
+              <ChevronRight className="w-3 h-3 shrink-0" strokeWidth={1.6} />
+              <span className="font-medium text-[#3A2C26] truncate max-w-[320px]">{product.title}</span>
             </div>
           </div>
 
@@ -381,9 +281,9 @@ export function ProductDetailPage({
               type="button"
               onClick={onOpenCart}
               aria-label={`Open shopping bag with ${cartCount} items`}
-              className="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 bg-[#F9F7F3]/90 backdrop-blur-xl border border-[#D7C2A8]/60 shadow-[0_8px_24px_rgba(58,44,38,0.12)] text-[11px] font-semibold uppercase tracking-wider text-[#3A2C26] hover:bg-[#8B6F63] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+              className="pointer-events-auto inline-flex items-center gap-2 px-3.5 py-2 bg-[#F9F7F3]/95 backdrop-blur-xl text-[11px] font-semibold uppercase tracking-wider text-[#3A2C26] hover:bg-[#8B6F63] hover:text-[#F9F7F3] transition-colors cursor-pointer"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
+              <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.6} />
               <span className="tabular-nums">Bag ({cartCount})</span>
             </button>
           )}
@@ -406,7 +306,7 @@ export function ProductDetailPage({
                       setLightboxOpen(true);
                     }}
                     aria-label={`Inspect ${frame.label}`}
-                    className="relative w-[74vw] sm:w-[46vw] lg:w-[27vw] xl:w-[25.5vw] h-[440px] sm:h-[540px] lg:h-[690px] shrink-0 overflow-hidden bg-[#EFE7DA] group cursor-zoom-in"
+                    className="relative w-[88vw] sm:w-[62vw] lg:w-[44vw] xl:w-[40vw] h-[78svh] sm:h-[90svh] lg:h-[100vh] shrink-0 overflow-hidden bg-[#EFE7DA] group cursor-zoom-in"
                   >
                     <StudioProductMedia
                       src={frame.src}
@@ -423,187 +323,50 @@ export function ProductDetailPage({
             ))}
           </div>
 
-          {/* Floating Frosted Marquee Controls */}
-          <div className="flex items-center gap-1.5 absolute bottom-4 right-4 lg:right-auto lg:bottom-6 lg:left-[34%] lg:-translate-x-1/2 z-20">
+          {/* Bare Vector Marquee Controls — Zero Box Background, Zero Border */}
+          <div className="flex items-center gap-3 absolute bottom-5 right-5 lg:right-auto lg:bottom-6 lg:left-[34%] lg:-translate-x-1/2 z-20">
             <button
               type="button"
               onClick={() => nudgeMarquee(-340)}
               aria-label="Slide marquee left"
-              className="w-9 h-9 bg-[#F9F7F3]/85 backdrop-blur-xl border border-[#D7C2A8]/60 shadow-[0_8px_24px_rgba(58,44,38,0.14)] flex items-center justify-center text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+              className="p-1.5 text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.6)] hover:scale-110 transition-transform cursor-pointer"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-5 h-5" strokeWidth={1.7} />
             </button>
             <button
               type="button"
               onClick={() => setLightboxOpen(true)}
               aria-label="Zoom lookbook photography"
               title="Expand Gallery"
-              className="w-9 h-9 bg-[#F9F7F3]/85 backdrop-blur-xl border border-[#D7C2A8]/60 shadow-[0_8px_24px_rgba(58,44,38,0.14)] flex items-center justify-center text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+              className="p-1.5 text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.6)] hover:scale-110 transition-transform cursor-pointer"
             >
-              <Maximize2 className="w-4 h-4" />
+              <Maximize2 className="w-4 h-4" strokeWidth={1.7} />
             </button>
             <button
               type="button"
               onClick={() => setMarqueeRunning((v) => !v)}
               aria-label={marqueeRunning ? 'Pause lookbook marquee' : 'Play lookbook marquee'}
               title={marqueeRunning ? 'Pause Marquee Slider' : 'Resume Auto Marquee'}
-              className="w-9 h-9 bg-[#F9F7F3]/85 backdrop-blur-xl border border-[#D7C2A8]/60 shadow-[0_8px_24px_rgba(58,44,38,0.14)] flex items-center justify-center text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+              className="p-1.5 text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.6)] hover:scale-110 transition-transform cursor-pointer"
             >
-              {marqueeRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              {marqueeRunning ? <Pause className="w-4 h-4" strokeWidth={1.7} /> : <Play className="w-4 h-4" strokeWidth={1.7} />}
             </button>
             <button
               type="button"
               onClick={() => nudgeMarquee(340)}
               aria-label="Slide marquee right"
-              className="w-9 h-9 bg-[#F9F7F3]/85 backdrop-blur-xl border border-[#D7C2A8]/60 shadow-[0_8px_24px_rgba(58,44,38,0.14)] flex items-center justify-center text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+              className="p-1.5 text-white drop-shadow-[0_1px_5px_rgba(0,0,0,0.6)] hover:scale-110 transition-transform cursor-pointer"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-5 h-5" strokeWidth={1.7} />
             </button>
           </div>
         </div>
 
-        {/* FLOATING RIGHT-SIDE FROSTED PURCHASE CARD (WITH IN-PLACE SIZE / FABRIC CHART) */}
+        {/* FLOATING RIGHT-SIDE FROSTED PURCHASE CARD — Borderless */}
         <div className="pdp-hero-card lg:absolute lg:right-8 lg:top-1/2 lg:-translate-y-1/2 lg:w-[440px] z-30 p-4 sm:p-6 lg:p-0">
-          <div className="bg-[#F9F7F3]/90 backdrop-blur-2xl supports-[backdrop-filter]:bg-[#F9F7F3]/84 border border-[#D7C2A8]/70 shadow-[0_32px_84px_-14px_rgba(58,44,38,0.24)] p-6 sm:p-7">
-            <div ref={heroCardBodyRef}>
-              {sizeChartInlineOpen ? (
-                /* INLINE ANIMATED SIZE / CUT CHART VIEW */
-                <div>
-                  <div className="flex items-start justify-between gap-3 pb-4 mb-4 border-b border-[#D7C2A8]/45">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <Ruler className="w-3.5 h-3.5 text-[#8B6F63]" />
-                        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8B6F63]">
-                          {isUnstitched ? 'Fabric Cut Specifications' : 'Interactive Size Chart'}
-                        </span>
-                      </div>
-                      <h2
-                        className="text-base font-medium text-[#3A2C26] leading-tight"
-                        style={{ fontFamily: 'var(--font-display)' }}
-                      >
-                        {product.title}
-                      </h2>
-                      <p className="text-[11px] text-[#3A2C26]/65 mt-1">
-                        {product.sizeChartNote ||
-                          (isUnstitched
-                            ? 'Unstitched suite fabric yards included in box'
-                            : 'Flat stitched garment measurements in inches · Tap row to select')}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSizeChartInlineOpen(false)}
-                      aria-label="Close inline size chart"
-                      className="w-8 h-8 bg-[#D7C2A8]/25 text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* Interactive Size / Fabric Cut Table */}
-                  <div className="overflow-x-auto mb-4">
-                    <table className="w-full text-[11px] text-left tabular-nums">
-                      <thead>
-                        <tr className="bg-[#3A2C26] text-[#F9F7F3]">
-                          <th className="py-2 px-2.5 font-semibold uppercase tracking-wider">
-                            {isUnstitched ? 'Edition' : 'Size'}
-                          </th>
-                          {activeSizeColumns.map((col) => (
-                            <th
-                              key={col.key}
-                              className="py-2 px-2.5 font-semibold uppercase tracking-wider"
-                            >
-                              {col.label}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {sizeChartRows.map((row, idx) => {
-                          const normalizedSize =
-                            product.sizes.find(
-                              (s) => s.trim().toLowerCase() === row.size.trim().toLowerCase()
-                            ) || row.size;
-                          const rowStock = product.stockBySize[normalizedSize];
-                          const outOfStock = rowStock !== undefined && rowStock <= 0;
-                          const isSelected =
-                            selectedSize.trim().toLowerCase() === row.size.trim().toLowerCase();
-
-                          return (
-                            <tr
-                              key={`${row.size}-${idx}`}
-                              onClick={() => !outOfStock && handleSelectSizeFromChart(row.size)}
-                              role="button"
-                              tabIndex={outOfStock ? -1 : 0}
-                              aria-label={`Select ${row.size}`}
-                              onKeyDown={(e) => {
-                                if (!outOfStock && (e.key === 'Enter' || e.key === ' ')) {
-                                  e.preventDefault();
-                                  handleSelectSizeFromChart(row.size);
-                                }
-                              }}
-                              className={`transition-colors ${
-                                outOfStock
-                                  ? 'bg-[#3A2C26]/[0.04] text-[#3A2C26]/30 line-through cursor-not-allowed'
-                                  : isSelected
-                                  ? 'bg-[#8B6F63] text-[#F9F7F3] font-semibold cursor-pointer'
-                                  : idx % 2 === 0
-                                  ? 'bg-[#D7C2A8]/20 text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] cursor-pointer'
-                                  : 'bg-white/80 text-[#3A2C26] hover:bg-[#3A2C26] hover:text-[#F9F7F3] cursor-pointer'
-                              }`}
-                            >
-                              <td className="py-2.5 px-2.5 font-semibold">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <span>{row.size}</span>
-                                  {isSelected && <Check className="w-3 h-3 shrink-0" />}
-                                </span>
-                              </td>
-                              {activeSizeColumns.map((col) => (
-                                <td key={col.key} className="py-2.5 px-2.5">
-                                  {row[col.key] || '—'}
-                                </td>
-                              ))}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Active Selection Summary + Return / Bag CTAs */}
-                  <div className="bg-[#D7C2A8]/25 px-3.5 py-2.5 mb-4 flex items-center justify-between text-[11px]">
-                    <span className="font-medium text-[#3A2C26]">
-                      Selected: <strong className="text-[#8B6F63]">{selectedSize}</strong>
-                      {sizeStock > 0 && sizeStock <= 5 ? ` · ${sizeStock} left` : ''}
-                    </span>
-                    <span className="text-[#3A2C26]/65 truncate ml-2">{product.fit}</span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setSizeChartInlineOpen(false)}
-                      className="py-3 px-4 bg-[#D7C2A8]/30 text-[#3A2C26] text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-[#3A2C26] hover:text-[#F9F7F3] transition-colors cursor-pointer"
-                    >
-                      Done ({selectedSize})
-                    </button>
-                    <button
-                      type="button"
-                      disabled={sizeStock <= 0}
-                      onClick={() => {
-                        handleAdd();
-                        setSizeChartInlineOpen(false);
-                      }}
-                      className="py-3 px-4 bg-[#8B6F63] text-[#F9F7F3] text-[11px] font-semibold uppercase tracking-[0.14em] hover:bg-[#3A2C26] disabled:opacity-40 transition-colors cursor-pointer"
-                    >
-                      Add to Bag
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                /* STANDARD FLOATING PURCHASE VIEW */
-                <div>
-                  <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#D7C2A8]/40">
+          <div className="bg-[#F9F7F3]/92 backdrop-blur-2xl supports-[backdrop-filter]:bg-[#F9F7F3]/86 shadow-[0_24px_70px_-14px_rgba(58,44,38,0.2)] p-6 sm:p-7">
+            <div>
+                  <div className="flex items-center justify-between gap-2 pb-3 mb-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <img
                         src="/assets/aistudio/Avor_56463e8d.png"
@@ -656,48 +419,14 @@ export function ProductDetailPage({
                     )}
                   </div>
 
-                  {/* Interactive Marketing Strip */}
-                  <div className="flex items-center justify-between gap-2 py-2.5 px-3 mb-4 bg-[#D7C2A8]/25 border border-[#D7C2A8]/50 text-[11px] text-[#3A2C26]">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Sparkles className="w-3.5 h-3.5 text-[#8B6F63] shrink-0" />
-                      <span className="truncate">
-                        {isPromoApplied ? (
-                          <strong className="text-[#8B6F63]">
-                            Code {settings.promoCode} applied ({settings.promoDiscountPercent}% off)
-                          </strong>
-                        ) : (
-                          <>
-                            Pay in 3x of <strong className="tabular-nums">{installmentAmount}</strong> ·{' '}
-                            <strong className="text-[#8B6F63]">{settings.promoCode}</strong>
-                          </>
-                        )}
-                      </span>
-                    </div>
-                    {onApplyPromoCode && settings.promoCode && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onApplyPromoCode(isPromoApplied ? '' : settings.promoCode)
-                        }
-                        className={`px-2 py-1 text-[10px] font-semibold uppercase tracking-wider shrink-0 transition-colors cursor-pointer ${
-                          isPromoApplied
-                            ? 'bg-[#3A2C26] text-[#F9F7F3]'
-                            : 'bg-[#8B6F63] text-[#F9F7F3] hover:bg-[#3A2C26]'
-                        }`}
-                      >
-                        {isPromoApplied ? 'Active' : `Save ${settings.promoDiscountPercent}%`}
-                      </button>
-                    )}
-                  </div>
-
-                  {/* SKU + Color Shade Swatches */}
+                  {/* SKU + Color Shade Swatches — Borderless */}
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-3.5 text-[11px]">
-                    <span className="font-mono text-[#3A2C26]/60 tracking-wider uppercase">
+                    <span className="font-mono text-[#3A2C26]/55 tracking-wider uppercase">
                       {product.sku}
                     </span>
                     <div className="flex items-center gap-2.5">
                       <span className="text-[#3A2C26]/75">{selectedColor.name}</span>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         {product.colors.map((color) => {
                           const isSelected = selectedColor.name === color.name;
                           return (
@@ -706,8 +435,8 @@ export function ProductDetailPage({
                               type="button"
                               onClick={() => setSelectedColor(color)}
                               aria-label={`Select color ${color.name}`}
-                              className={`w-3 h-3 rounded-full shadow-[inset_0_0_0_1px_rgba(58,44,38,0.28)] transition-all cursor-pointer ${
-                                isSelected ? 'ring-1 ring-offset-2 ring-offset-[#F9F7F3] ring-[#3A2C26]' : 'opacity-80 hover:opacity-100'
+                              className={`w-3.5 h-3.5 rounded-full transition-transform cursor-pointer ${
+                                isSelected ? 'scale-125' : 'opacity-70 hover:opacity-100'
                               }`}
                               style={{ backgroundColor: color.hex }}
                             />
@@ -717,21 +446,13 @@ export function ProductDetailPage({
                     </div>
                   </div>
 
-                  {/* SIZE / EDITION Header + INLINE SIZE GUIDE Trigger */}
+                  {/* SIZE / FORMAT Selector */}
                   <div className="mb-3.5">
                     <div className="flex items-center justify-between text-[11px] mb-2.5">
                       <span className="font-semibold uppercase tracking-wider text-[#3A2C26]">
                         {isUnstitched ? 'FORMAT:' : 'SIZE:'}{' '}
                         <span className="text-[#8B6F63]">{selectedSize}</span>
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => setSizeChartInlineOpen(true)}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#3A2C26] hover:text-[#8B6F63] underline underline-offset-4 cursor-pointer"
-                      >
-                        <Ruler className="w-3.5 h-3.5" />
-                        <span>{isUnstitched ? 'FABRIC CUTS' : 'SIZE GUIDE'}</span>
-                      </button>
                     </div>
 
                     <div className={`grid ${sizeGridClass} gap-2`}>
@@ -750,7 +471,7 @@ export function ProductDetailPage({
                                 ? 'bg-[#3A2C26]/[0.05] text-[#3A2C26]/30 line-through cursor-not-allowed'
                                 : active
                                 ? 'bg-[#3A2C26] text-[#F9F7F3] cursor-pointer'
-                                : 'bg-white text-[#3A2C26] border border-[#D7C2A8]/60 hover:bg-[#8B6F63] hover:text-[#F9F7F3] cursor-pointer'
+                                : 'bg-white text-[#3A2C26] hover:bg-[#8B6F63] hover:text-[#F9F7F3] cursor-pointer'
                             }`}
                           >
                             {size}
@@ -777,7 +498,7 @@ export function ProductDetailPage({
                   {/* Quantity + Primary Dual Conversion CTAs */}
                   <div className="space-y-2.5">
                     <div className="flex items-stretch gap-2">
-                      <div className="inline-flex items-center bg-[#D7C2A8]/25 border border-[#D7C2A8]/55 shrink-0">
+                      <div className="inline-flex items-center bg-[#EFE7DA] shrink-0">
                         <button
                           type="button"
                           onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -829,146 +550,21 @@ export function ProductDetailPage({
                   </div>
 
                   {/* Minimal 3-Signal Conversion Trust Footer */}
-                  <div className="grid grid-cols-3 gap-2 pt-4 mt-4 border-t border-[#D7C2A8]/45 text-[10px] text-[#3A2C26]/70 text-center">
+                  <div className="grid grid-cols-3 gap-2 pt-4 mt-4 text-[10px] text-[#3A2C26]/70 text-center">
                     <div className="flex flex-col items-center gap-1">
-                      <Truck className="w-3.5 h-3.5 text-[#8B6F63]" />
+                      <Truck className="w-4 h-4 text-[#8B6F63]" strokeWidth={1.5} />
                       <span>2–4 Day Delivery</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
-                      <Landmark className="w-3.5 h-3.5 text-[#8B6F63]" />
+                      <Landmark className="w-4 h-4 text-[#8B6F63]" strokeWidth={1.5} />
                       <span>COD &amp; Bank</span>
                     </div>
                     <div className="flex flex-col items-center gap-1">
-                      <RefreshCw className="w-3.5 h-3.5 text-[#8B6F63]" />
+                      <RefreshCw className="w-4 h-4 text-[#8B6F63]" strokeWidth={1.5} />
                       <span>7-Day Exchange</span>
                     </div>
                   </div>
-                </div>
-              )}
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CONCISE FABRICATION & INTERACTIVE SIZE MATRIX */}
-      <section ref={editorialRef} className="w-full bg-[#F9F7F3] px-4 sm:px-6 lg:px-10 py-14 lg:py-18 border-t border-[#D7C2A8]/55">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-          {/* Left: Clean Essentials Spec List */}
-          <div className="pdp-editorial-reveal lg:col-span-5 space-y-6">
-            <div>
-              <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#8B6F63] mb-2">
-                {product.collection} · {product.sku}
-              </p>
-              <h2
-                className="text-2xl sm:text-3xl font-medium text-[#3A2C26] leading-tight mb-3"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                Fabric &amp; Fit Notes
-              </h2>
-              <p className="text-sm text-[#3A2C26]/75 leading-relaxed">
-                {product.description}
-              </p>
-            </div>
-
-            <div className="space-y-2.5 text-xs border-t border-[#D7C2A8]/55 pt-4">
-              <div className="flex items-baseline justify-between gap-4 py-2 border-b border-[#D7C2A8]/45">
-                <span className="uppercase tracking-[0.14em] text-[#3A2C26]/60 font-semibold shrink-0">
-                  Fabric
-                </span>
-                <span className="font-medium text-[#3A2C26] text-right">{product.fabric}</span>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 py-2 border-b border-[#D7C2A8]/45">
-                <span className="uppercase tracking-[0.14em] text-[#3A2C26]/60 font-semibold shrink-0">
-                  {isUnstitched ? 'Format' : 'Silhouette'}
-                </span>
-                <span className="font-medium text-[#3A2C26] text-right">{product.fit}</span>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 py-2 border-b border-[#D7C2A8]/45">
-                <span className="uppercase tracking-[0.14em] text-[#3A2C26]/60 font-semibold shrink-0">
-                  Care
-                </span>
-                <span className="font-medium text-[#3A2C26] text-right">
-                  {product.careInstructions[0] || 'Dry clean or gentle hand wash'}
-                </span>
-              </div>
-              <div className="flex items-baseline justify-between gap-4 py-2">
-                <span className="uppercase tracking-[0.14em] text-[#3A2C26]/60 font-semibold shrink-0">
-                  Dispatch
-                </span>
-                <span className="font-medium text-[#8B6F63] text-right">
-                  2–4 Days Nationwide · COD &amp; Bank Transfer
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Clean Interactive Size / Cut Matrix */}
-          <div className="pdp-editorial-reveal lg:col-span-7 bg-[#EFE7DA]/65 border border-[#D7C2A8]/60 p-5 sm:p-7">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#8B6F63]">
-                  {isUnstitched ? 'Included Yardage' : 'Measurement Guide'}
-                </p>
-                <p className="text-xs text-[#3A2C26]/70 mt-0.5">
-                  {product.sizeChartNote || 'Flat garment measurements in inches'} · Click row to select
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-[#F9F7F3] bg-[#3A2C26] px-3 py-1.5">
-                Selected: {selectedSize}
-              </span>
-            </div>
-
-            <div className="overflow-x-auto bg-white border border-[#D7C2A8]/55">
-              <table className="w-full text-xs text-left tabular-nums">
-                <thead>
-                  <tr className="bg-[#EFE7DA]/70 text-[#3A2C26] uppercase tracking-wider text-[10px] border-b border-[#D7C2A8]/55">
-                    <th className="py-3 px-4 font-semibold">
-                      {isUnstitched ? 'Edition' : 'Size'}
-                    </th>
-                    {activeSizeColumns.map((col) => (
-                      <th key={col.key} className="py-3 px-4 font-semibold">
-                        {col.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#D7C2A8]/35">
-                  {sizeChartRows.map((row, idx) => {
-                    const normalizedSize =
-                      product.sizes.find(
-                        (s) => s.trim().toLowerCase() === row.size.trim().toLowerCase()
-                      ) || row.size;
-                    const rowStock = product.stockBySize[normalizedSize];
-                    const outOfStock = rowStock !== undefined && rowStock <= 0;
-                    const isSelected =
-                      selectedSize.trim().toLowerCase() === row.size.trim().toLowerCase();
-                    return (
-                      <tr
-                        key={`${row.size}-${idx}`}
-                        onClick={() => !outOfStock && handleSelectSizeFromChart(row.size)}
-                        className={`transition-colors ${
-                          outOfStock
-                            ? 'text-[#3A2C26]/30 line-through cursor-not-allowed'
-                            : isSelected
-                            ? 'bg-[#8B6F63] text-[#F9F7F3] font-semibold cursor-pointer'
-                            : 'text-[#3A2C26] hover:bg-[#EFE7DA]/70 cursor-pointer'
-                        }`}
-                      >
-                        <td className="py-3 px-4 font-semibold">{row.size}</td>
-                        {activeSizeColumns.map((col) => (
-                          <td key={col.key} className="py-3 px-4">
-                            {row[col.key] || '—'}
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <p className="text-[11px] text-[#3A2C26]/65 mt-3 tabular-nums">
-              {activeMeasurementSummary}
-            </p>
           </div>
         </div>
       </section>
@@ -994,7 +590,7 @@ export function ProductDetailPage({
               </p>
             </div>
 
-            <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-2 gap-y-8 px-1 sm:px-2">
+            <div className="w-full grid grid-cols-2 lg:grid-cols-4 gap-x-[3px] gap-y-7 sm:gap-y-8 px-0">
               {styledPairings.map((item) => (
                 <div key={item.id} className="pdp-related-card">
                   <ProductCard
@@ -1024,18 +620,18 @@ export function ProductDetailPage({
             type="button"
             onClick={() => setLightboxOpen(false)}
             aria-label="Close enlarged gallery"
-            className="absolute top-5 right-5 w-10 h-10 bg-[#F9F7F3]/95 text-[#3A2C26] flex items-center justify-center hover:bg-[#8B6F63] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+            className="absolute top-6 right-6 p-2 text-white/90 hover:text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] hover:scale-110 transition-all cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-7 h-7" strokeWidth={1.5} />
           </button>
 
           <button
             type="button"
             onClick={() => stepFrame(-1)}
             aria-label="Previous lookbook photo"
-            className="hidden sm:flex w-10 h-10 bg-[#F9F7F3]/95 text-[#3A2C26] items-center justify-center mr-4 hover:bg-[#8B6F63] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+            className="hidden sm:flex p-3 mr-4 text-white/90 hover:text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] hover:scale-110 transition-all cursor-pointer"
           >
-            <ChevronLeft className="w-5 h-5" />
+            <ChevronLeft className="w-9 h-9" strokeWidth={1.4} />
           </button>
 
           <div className="max-w-xl w-full aspect-[3/4] bg-[#F9F7F3] overflow-hidden shadow-2xl relative">
@@ -1055,18 +651,18 @@ export function ProductDetailPage({
             type="button"
             onClick={() => stepFrame(1)}
             aria-label="Next lookbook photo"
-            className="hidden sm:flex w-10 h-10 bg-[#F9F7F3]/95 text-[#3A2C26] items-center justify-center ml-4 hover:bg-[#8B6F63] hover:text-[#F9F7F3] transition-colors cursor-pointer"
+            className="hidden sm:flex p-3 ml-4 text-white/90 hover:text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] hover:scale-110 transition-all cursor-pointer"
           >
-            <ChevronRight className="w-5 h-5" />
+            <ChevronRight className="w-9 h-9" strokeWidth={1.4} />
           </button>
         </div>
       )}
 
       {/* STICKY FROSTED CONVERSION BAR */}
-      {showStickyDock && !lightboxOpen && !sizeChartInlineOpen && (
+      {showStickyDock && !lightboxOpen && (
         <div
           aria-label="Quick order sticky bar"
-          className="fixed bottom-0 inset-x-0 z-40 bg-[#F9F7F3]/92 backdrop-blur-2xl supports-[backdrop-filter]:bg-[#F9F7F3]/84 border-t border-[#D7C2A8]/60 shadow-[0_-14px_42px_rgba(58,44,38,0.14)]"
+          className="fixed bottom-0 inset-x-0 z-40 bg-[#F9F7F3]/95 backdrop-blur-2xl shadow-[0_-12px_36px_rgba(58,44,38,0.1)]"
         >
           <div className="w-full px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
@@ -1099,7 +695,7 @@ export function ProductDetailPage({
                 aria-label="Sticky quick size selector"
                 value={selectedSize}
                 onChange={(e) => setSelectedSize(e.target.value)}
-                className="px-2.5 py-2 text-xs font-semibold bg-white border border-[#D7C2A8]/65 text-[#3A2C26] focus:outline-none cursor-pointer"
+                className="px-2.5 py-2 text-xs font-semibold bg-white text-[#3A2C26] focus:outline-none cursor-pointer"
               >
                 {product.sizes.map((size) => {
                   const qtyLeft = product.stockBySize[size] ?? 0;

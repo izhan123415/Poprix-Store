@@ -3,10 +3,15 @@ import type { AddressInfo } from 'node:net';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  collectReferencedUploadFilenames,
   createApiApp,
+  extractUploadFilename,
   hashPasscode,
   resolveImageMeta,
+  resolveMediaMeta,
+  resolveVideoMeta,
   sanitizeImageUrl,
+  sanitizeVideoUrl,
   signOwnerToken,
   validatePasscodeStrength,
   verifyOwnerToken,
@@ -1380,4 +1385,52 @@ test('Bank Account IBAN settings, bank_transfer checkout with paymentReference, 
   }
 });
 
+test('resolveVideoMeta, resolveMediaMeta, and sanitizeVideoUrl accept safe hero videos and reject unsafe URLs', () => {
+  assert.deepEqual(resolveVideoMeta('hero-campaign.mp4', ''), {
+    ext: 'mp4',
+    contentType: 'video/mp4',
+    isVideo: true,
+  });
+  assert.deepEqual(resolveVideoMeta('clip', 'video/webm'), {
+    ext: 'webm',
+    contentType: 'video/webm',
+    isVideo: true,
+  });
+  assert.equal(resolveVideoMeta('banner.png', 'image/png'), null);
+  assert.equal(resolveMediaMeta('lookbook.mov', 'video/quicktime')?.isVideo, true);
+  assert.equal(resolveMediaMeta('lookbook.webp', 'image/webp')?.ext, 'webp');
 
+  assert.equal(sanitizeVideoUrl('/uploads/hero-123.mp4'), '/uploads/hero-123.mp4');
+  assert.equal(sanitizeVideoUrl('https://cdn.example.com/hero.webm'), 'https://cdn.example.com/hero.webm');
+  assert.equal(sanitizeVideoUrl('javascript:alert(1)'), undefined);
+  assert.equal(sanitizeVideoUrl('data:video/mp4;base64,AAAA'), undefined);
+});
+
+test('extractUploadFilename and collectReferencedUploadFilenames track active media safely', () => {
+  assert.equal(extractUploadFilename('/uploads/hero-123.mp4'), 'hero-123.mp4');
+  assert.equal(extractUploadFilename('/api/uploads/banner-99.webp?v=2'), 'banner-99.webp');
+  assert.equal(extractUploadFilename('/src/assets/images/stitched_luxury_pret_1797526561347.jpg'), null);
+  assert.equal(extractUploadFilename('/uploads/../secret.txt'), null);
+  assert.equal(extractUploadFilename('https://cdn.example.com/photo.jpg'), null);
+
+  const refs = collectReferencedUploadFilenames(
+    {
+      heroSlides: [
+        { id: 's1', image: '/uploads/hero.jpg', videoUrl: '/uploads/hero.mp4' },
+      ],
+      categoryStripItems: [{ id: 'c1', image: '/uploads/cat.webp' }],
+      sectionImages: { focusBanner: '/uploads/focus.png' },
+    } as never,
+    [
+      {
+        id: 'p1',
+        image: '/uploads/prod-main.jpg',
+        galleryImages: ['/uploads/prod-alt.jpg', 'https://example.com/ext.jpg'],
+      } as never,
+    ]
+  );
+  assert.deepEqual(
+    Array.from(refs).sort(),
+    ['cat.webp', 'focus.png', 'hero.jpg', 'hero.mp4', 'prod-alt.jpg', 'prod-main.jpg']
+  );
+});

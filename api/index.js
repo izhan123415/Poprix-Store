@@ -61,36 +61,53 @@ var IMG_UNSTITCHED_CHIFFON = "/src/assets/images/unstitched_festive_chiffon_1797
 var DEFAULT_SETTINGS = {
   storeName: "AVOR",
   announcementEnabled: true,
-  announcementText: "Stitched Pret & Unstitched Suits \xB7 Nationwide COD \xB7 Code AVOR10",
+  announcementText: "Stitched Pret \xB7 Bridal Formals \xB7 Unstitched 3-Pc \xB7 Nationwide COD & Bank Transfer \xB7 Code AVOR10",
   currencyCode: "PKR",
   currencySymbol: "Rs. ",
   freeShippingThreshold: 1e4,
   standardShippingRate: 350,
   codEnabled: true,
+  bankAccount: {
+    enabled: true,
+    bankName: "",
+    accountTitle: "AVOR Women's Fashion",
+    accountNumber: "",
+    iban: "",
+    instructions: "Transfer your exact order total via IBAN or Raast and enter your Transaction ID below or reply to your order confirmation email."
+  },
   promoCode: "AVOR10",
   promoDiscountPercent: 10,
-  heroEyebrow: "Women's Couture 2026",
+  heroEyebrow: "Women's Couture 2027",
   heroTitle: "Grace in Every Thread",
-  heroSubtitle: "Hand-finished stitched luxury pret, festive chiffon formals, and three-piece embroidered unstitched lawn suites.",
+  heroSubtitle: "Hand-finished stitched luxury pret, bridal & festive chiffon formals, and three-piece embroidered unstitched lawn suites tailored across Pakistan.",
   heroCtaLabel: "EXPLORE COLLECTION",
   accentColor: "#8B6F63",
   ownerEmail: "avorclo252@gmail.com",
   supportEmail: "avorclo252@gmail.com",
   orderAlertsEnabled: true,
   newsletterWelcomeEnabled: true,
+  settingsUpdatedAt: "2026-12-01T00:00:00.000Z",
   heroSlides: [
     {
       id: "slide_1",
       title: "Grace in Every Thread",
-      subtitle: "Stitched three-piece raw silk pret and delicate zari embroidery designed for the modern Pakistani wardrobe.",
+      subtitle: "Hand-finished stitched three-piece raw silk pret and delicate zari embroidery tailored for the modern Pakistani wardrobe.",
       ctaLabel: "SHOP STITCHED PRET",
       image: IMG_HERO,
       targetFilter: "3-Piece Stitched"
     },
     {
       id: "slide_2",
+      title: "Bridal & Festive Formals",
+      subtitle: "Luminous blush chiffon peshwas cuts, zardozi motifs, and woven zari organza dupattas crafted for walima, nikah, and evening soir\xE9es.",
+      ctaLabel: "SHOP FESTIVE FORMALS",
+      image: IMG_STITCHED_BLUSH,
+      targetFilter: "Festive Formals"
+    },
+    {
+      id: "slide_3",
       title: "The Unstitched Lawn Edit",
-      subtitle: "Three-piece embroidered Swiss lawn and organza dupatta suites ready for your signature bespoke silhouette.",
+      subtitle: "Three-piece embroidered Swiss voile lawn and pure chiffon dupatta suites ready for your signature bespoke silhouette.",
       ctaLabel: "SHOP UNSTITCHED",
       image: IMG_UNSTITCHED_LAWN,
       targetFilter: "3-Piece Unstitched"
@@ -945,6 +962,15 @@ function normalizePersistedStoreRecord(parsed) {
       ownerEmail: !parsed.settings.ownerEmail || parsed.settings.ownerEmail === "izhanali3335@gmail.com" ? DEFAULT_SETTINGS.ownerEmail : parsed.settings.ownerEmail,
       supportEmail: !parsed.settings.supportEmail || parsed.settings.supportEmail === "support@avor.store" || parsed.settings.supportEmail === "concierge@avor.store" ? DEFAULT_SETTINGS.supportEmail : parsed.settings.supportEmail,
       accentColor: normalizeAccentColor(parsed.settings.accentColor),
+      bankAccount: {
+        enabled: typeof parsed.settings.bankAccount?.enabled === "boolean" ? parsed.settings.bankAccount.enabled : DEFAULT_SETTINGS.bankAccount?.enabled ?? true,
+        bankName: typeof parsed.settings.bankAccount?.bankName === "string" ? parsed.settings.bankAccount.bankName : DEFAULT_SETTINGS.bankAccount?.bankName ?? "",
+        accountTitle: typeof parsed.settings.bankAccount?.accountTitle === "string" ? parsed.settings.bankAccount.accountTitle : DEFAULT_SETTINGS.bankAccount?.accountTitle ?? "AVOR Women's Fashion",
+        accountNumber: typeof parsed.settings.bankAccount?.accountNumber === "string" ? parsed.settings.bankAccount.accountNumber : DEFAULT_SETTINGS.bankAccount?.accountNumber ?? "",
+        iban: typeof parsed.settings.bankAccount?.iban === "string" ? parsed.settings.bankAccount.iban : DEFAULT_SETTINGS.bankAccount?.iban ?? "",
+        instructions: typeof parsed.settings.bankAccount?.instructions === "string" ? parsed.settings.bankAccount.instructions : DEFAULT_SETTINGS.bankAccount?.instructions ?? ""
+      },
+      settingsUpdatedAt: typeof parsed.settings.settingsUpdatedAt === "string" && parsed.settings.settingsUpdatedAt.trim() ? parsed.settings.settingsUpdatedAt : DEFAULT_SETTINGS.settingsUpdatedAt,
       sectionImages: {
         ...DEFAULT_SETTINGS.sectionImages,
         ...parsed.settings.sectionImages || {}
@@ -1167,6 +1193,45 @@ async function readUploadedAssetAsync(filename) {
     return null;
   }
 }
+async function deleteUploadedAssetAsync(filename) {
+  const safeName = filename.trim();
+  if (!safeName || !/^[a-zA-Z0-9._-]+$/.test(safeName) || safeName.includes("..")) {
+    return false;
+  }
+  let removed = false;
+  if (memoryAssetFallback.delete(safeName)) {
+    removed = true;
+  }
+  try {
+    const uploadDir = getStoragePaths().uploadDir;
+    const target = path.resolve(uploadDir, safeName);
+    if (target.startsWith(uploadDir + path.sep) && fs.existsSync(target)) {
+      fs.unlinkSync(target);
+      removed = true;
+    }
+  } catch {
+  }
+  const kv = getCloudKvConfig();
+  if (kv) {
+    try {
+      const metaRaw = await kvCommand(["GET", `avor:upload:${safeName}:meta`]);
+      if (typeof metaRaw === "string" && metaRaw.trim()) {
+        const meta = JSON.parse(metaRaw);
+        const chunkCount = Math.max(1, Number(meta.chunkCount) || 1);
+        const delPromises = [
+          kvCommand(["DEL", `avor:upload:${safeName}:meta`])
+        ];
+        for (let i = 0; i < chunkCount; i++) {
+          delPromises.push(kvCommand(["DEL", `avor:upload:${safeName}:c:${i}`]));
+        }
+        await Promise.all(delPromises);
+        removed = true;
+      }
+    } catch {
+    }
+  }
+  return removed;
+}
 
 // src/utils/commerce.ts
 function applyMarkupRule(costPrice, markupPercent, currencyCode = "PKR") {
@@ -1248,6 +1313,117 @@ function formatMoney(amount, symbol = "Rs. ", currencyCode = "PKR") {
 function validateNewsletterEmail(email) {
   const trimmed = email.trim();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed);
+}
+
+// src/utils/seo.ts
+var AVOR_FAQ_ITEMS = [
+  {
+    question: "Does AVOR deliver women\u2019s stitched, unstitched, and bridal dresses across all of Pakistan?",
+    answer: "Yes. AVOR Women\u2019s Fashion dispatches insured Cash on Delivery (COD) and Bank Transfer orders nationwide across Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, Quetta, Sialkot, Hyderabad, and 150+ cities within 2\u20134 working days, plus international express delivery to UAE, Saudi Arabia, UK, US, and Canada."
+  },
+  {
+    question: "What is included in an AVOR 3-Piece Stitched Pret or Festive Formal suit?",
+    answer: "Every 3-piece stitched suit arrives ready-to-wear in sizes XS to XL with tailored pure raw silk, crinkle chiffon, or micro-velvet kameez, matching trouser, and hand-finished organza or chiffon dupatta with exact garment measurements listed on each product\u2019s Size Chart."
+  },
+  {
+    question: "How many meters of fabric come in AVOR 3-Piece Unstitched Lawn & Silk suites?",
+    answer: "Our 3-piece unstitched boxes include 8.0+ meters of fabric: 3.0m embroidered shirt front, printed back and sleeves (with zari/organza borders where specified), 2.5m dyed cotton cambric or raw silk trouser length, and a 2.5m chiffon or zari organza dupatta ready for custom tailoring."
+  },
+  {
+    question: "What payment methods does AVOR accept in Pakistan?",
+    answer: "Customers across Pakistan can pay seamlessly via Cash on Delivery (COD) nationwide or Direct Bank Transfer (IBAN / Raast) directly to AVOR Women\u2019s Fashion verified bank account."
+  },
+  {
+    question: "Can I exchange stitched or unstitched suits if the size or shade does not fit?",
+    answer: "Yes. Unworn stitched dresses and unopened unstitched boxes with original tags and packaging qualify for a 7-day complimentary size exchange across Pakistan by emailing your AVOR order number to concierge."
+  }
+];
+function normalizeOrigin(origin) {
+  const clean = (origin || "").trim().replace(/\/+$/, "");
+  return clean || "https://avor.pk";
+}
+function buildRobotsTxt(origin = "https://avor.pk") {
+  const baseOrigin = normalizeOrigin(origin);
+  return [
+    "User-agent: *",
+    "Allow: /",
+    "Disallow: /owner",
+    "Disallow: /api/owner/",
+    "",
+    "User-agent: GPTBot",
+    "Allow: /",
+    "",
+    "User-agent: OAI-SearchBot",
+    "Allow: /",
+    "",
+    "User-agent: PerplexityBot",
+    "Allow: /",
+    "",
+    "User-agent: Google-Extended",
+    "Allow: /",
+    "",
+    `Sitemap: ${baseOrigin}/sitemap.xml`,
+    `LLMs: ${baseOrigin}/llms.txt`
+  ].join("\n");
+}
+function escapeXml(val) {
+  return val.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+function buildSitemapXml(origin = "https://avor.pk", products = []) {
+  const baseOrigin = normalizeOrigin(origin);
+  const nowDate = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
+  const staticUrls = [
+    { loc: `${baseOrigin}/`, priority: "1.0", changefreq: "daily" },
+    { loc: `${baseOrigin}/llms.txt`, priority: "0.7", changefreq: "weekly" }
+  ];
+  const productUrls = products.filter((p) => p.active).map((p) => ({
+    loc: `${baseOrigin}/#product-${encodeURIComponent(p.slug || p.id)}`,
+    priority: "0.8",
+    changefreq: "weekly"
+  }));
+  const entries = [...staticUrls, ...productUrls].map(
+    (entry) => `  <url>
+    <loc>${escapeXml(entry.loc)}</loc>
+    <lastmod>${nowDate}</lastmod>
+    <changefreq>${entry.changefreq}</changefreq>
+    <priority>${entry.priority}</priority>
+  </url>`
+  ).join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries}
+</urlset>`;
+}
+function buildLlmsTxt(origin = "https://avor.pk", settings, products = []) {
+  const baseOrigin = normalizeOrigin(origin);
+  const storeName = settings.storeName || "AVOR";
+  const supportEmail = settings.supportEmail || settings.ownerEmail || "avorclo252@gmail.com";
+  const active = products.filter((p) => p.active);
+  const lines = [
+    `# ${storeName} Women's Fashion Pakistan`,
+    "",
+    `> Signature Pakistani women's fashion boutique specializing in Ready-to-Wear Stitched Luxury Pret, Bridal & Festive Formals, Embroidered 3-Piece Unstitched Swiss Lawn, Silk Organza, and Velvet ensembles. Shipping nationwide across Pakistan (2-4 working days via COD & Direct Bank Transfer) and worldwide.`,
+    "",
+    "## Store Essentials",
+    `- Official Website: ${baseOrigin}`,
+    `- Primary Audience: Women (Pakistan & International Diaspora)`,
+    `- Base Currency: ${settings.currencyCode} (${settings.currencySymbol.trim()})`,
+    `- Free Shipping Threshold: ${settings.currencySymbol}${settings.freeShippingThreshold.toLocaleString("en-US")}`,
+    `- Payment Options: ${[
+      settings.codEnabled ? "Cash on Delivery (COD)" : null,
+      settings.bankAccount?.enabled ? `Direct Bank Transfer (${settings.bankAccount.bankName || "IBAN / Raast"})` : "Direct Bank Transfer (IBAN / Raast)"
+    ].filter(Boolean).join(", ")}`,
+    `- Client Concierge Email: ${supportEmail}`,
+    "",
+    "## Collections & Catalog Highlights",
+    ...active.slice(0, 18).map(
+      (p) => `- **${p.title}** (${p.subCategory || p.category}) \u2014 ${settings.currencySymbol}${p.price.toLocaleString("en-US")} | ${p.fabric} | Sizes: ${p.sizes.join(", ")}`
+    ),
+    "",
+    "## Frequently Asked Questions (AEO)",
+    ...AVOR_FAQ_ITEMS.flatMap((faq) => [`### ${faq.question}`, faq.answer, ""])
+  ];
+  return lines.join("\n");
 }
 
 // server/mailer.ts
@@ -1434,8 +1610,40 @@ function wrapAtelierLayout(opts) {
 }
 function formatPaymentLabel(method) {
   if (method === "cod") return "Cash on Delivery (COD)";
+  if (method === "bank_transfer") return "Direct Bank Transfer (IBAN / Raast)";
   if (method === "card") return "Credit / Debit Card";
   return "Digital Wallet";
+}
+function buildBankTransferSummaryHtml(order, settings) {
+  if (order.paymentMethod !== "bank_transfer") return "";
+  const bank = settings.bankAccount;
+  const hasBankInfo = Boolean(bank && (bank.iban?.trim() || bank.accountNumber?.trim()));
+  if (!hasBankInfo && !order.paymentReference) return "";
+  return `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#EFE7DA;border:1px solid #D7C2A8;padding:16px 20px;margin-bottom:20px;">
+      <tr>
+        <td>
+          <p style="margin:0 0 6px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#3A2C26;">
+            Direct Bank Transfer / IBAN Details
+          </p>
+          ${bank?.bankName ? `<p style="margin:0 0 3px 0;font-size:13px;color:#3A2C26;"><strong>Bank:</strong> ${escapeHtml(
+    bank.bankName
+  )}</p>` : ""}
+          ${bank?.accountTitle ? `<p style="margin:0 0 3px 0;font-size:13px;color:#3A2C26;"><strong>Account Title:</strong> ${escapeHtml(
+    bank.accountTitle
+  )}</p>` : ""}
+          ${bank?.accountNumber ? `<p style="margin:0 0 3px 0;font-size:13px;color:#3A2C26;font-family:monospace;"><strong>Account No:</strong> ${escapeHtml(
+    bank.accountNumber
+  )}</p>` : ""}
+          ${bank?.iban ? `<p style="margin:0 0 3px 0;font-size:13px;color:#3A2C26;font-family:monospace;"><strong>IBAN:</strong> ${escapeHtml(
+    bank.iban
+  )}</p>` : ""}
+          ${order.paymentReference ? `<p style="margin:6px 0 0 0;font-size:12px;color:#8B6F63;"><strong>Submitted Transaction Reference:</strong> ${escapeHtml(
+    order.paymentReference
+  )}</p>` : ""}
+        </td>
+      </tr>
+    </table>`;
 }
 function buildCustomerOrderEmail(order, settings) {
   const supportEmail = resolveStoreSupportEmail(settings);
@@ -1481,11 +1689,12 @@ function buildCustomerOrderEmail(order, settings) {
             #${escapeHtml(order.orderNumber)}
           </p>
           <p style="margin:6px 0 0 0;font-size:12px;color:#6E5A51;">
-            Payment: ${escapeHtml(formatPaymentLabel(order.paymentMethod))} &middot; Estimated Delivery: 2&ndash;4 Working Days
+            Payment: ${escapeHtml(formatPaymentLabel(order.paymentMethod))}${order.paymentReference ? ` &middot; Ref: ${escapeHtml(order.paymentReference)}` : ""} &middot; Estimated Delivery: 2&ndash;4 Working Days
           </p>
         </td>
       </tr>
     </table>
+    ${buildBankTransferSummaryHtml(order, settings)}
 
     <!-- Atelier Fulfillment Progress -->
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:24px;background-color:#FBF9F6;padding:14px 16px;">
@@ -1639,6 +1848,9 @@ function buildOwnerOrderEmail(order, settings) {
           <p style="margin:0;font-size:13px;font-weight:700;color:#F9F7F3;">${escapeHtml(
     formatPaymentLabel(order.paymentMethod)
   )}</p>
+          ${order.paymentReference ? `<p style="margin:4px 0 0 0;font-size:11px;color:#D7C2A8;font-family:monospace;">Ref: ${escapeHtml(
+    order.paymentReference
+  )}</p>` : ""}
         </td>
       </tr>
     </table>
@@ -2141,6 +2353,43 @@ var MIME_TO_IMAGE_EXT = {
   "image/heif": "heif",
   "image/apng": "apng"
 };
+var VIDEO_EXT_TO_MIME = {
+  mp4: "video/mp4",
+  m4v: "video/mp4",
+  webm: "video/webm",
+  mov: "video/quicktime",
+  ogg: "video/ogg",
+  ogv: "video/ogg"
+};
+var MIME_TO_VIDEO_EXT = {
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+  "video/ogg": "ogv"
+};
+function resolveVideoMeta(filename, mimeType) {
+  const cleanMime = String(mimeType || "").split(";")[0].trim().toLowerCase();
+  const extMatch = /\.([a-z0-9]{2,6})$/i.exec(String(filename || "").trim());
+  const rawExt = extMatch ? extMatch[1].toLowerCase() : "";
+  if (rawExt && VIDEO_EXT_TO_MIME[rawExt]) {
+    if (!cleanMime || cleanMime === "application/octet-stream" || cleanMime.startsWith("video/")) {
+      return {
+        ext: rawExt,
+        contentType: cleanMime.startsWith("video/") ? cleanMime : VIDEO_EXT_TO_MIME[rawExt],
+        isVideo: true
+      };
+    }
+    return null;
+  }
+  if (cleanMime && MIME_TO_VIDEO_EXT[cleanMime]) {
+    return {
+      ext: MIME_TO_VIDEO_EXT[cleanMime],
+      contentType: cleanMime,
+      isVideo: true
+    };
+  }
+  return null;
+}
 function resolveImageMeta(filename, mimeType) {
   const cleanMime = String(mimeType || "").split(";")[0].trim().toLowerCase();
   const extMatch = /\.([a-z0-9]{2,6})$/i.exec(String(filename || "").trim());
@@ -2168,6 +2417,25 @@ function resolveImageMeta(filename, mimeType) {
   }
   return null;
 }
+function resolveMediaMeta(filename, mimeType) {
+  return resolveVideoMeta(filename, mimeType) || resolveImageMeta(filename, mimeType);
+}
+function sanitizeVideoUrl(url) {
+  if (!url || typeof url !== "string") return void 0;
+  const trimmed = url.trim();
+  if (!trimmed) return void 0;
+  if (trimmed.startsWith("/")) return trimmed;
+  if (/^uploads\/[a-zA-Z0-9._-]+$/i.test(trimmed)) return `/${trimmed}`;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return trimmed;
+    }
+    return void 0;
+  } catch {
+    return void 0;
+  }
+}
 function sanitizeImageUrl(url) {
   if (!url || typeof url !== "string") return void 0;
   const trimmed = url.trim();
@@ -2189,6 +2457,39 @@ function sanitizeImageUrl(url) {
   } catch {
     return void 0;
   }
+}
+function extractUploadFilename(url) {
+  if (!url || typeof url !== "string") return null;
+  const trimmed = url.trim().split("?")[0];
+  const match = trimmed.match(/^(?:\/api)?\/?uploads\/([a-zA-Z0-9._-]+)$/i);
+  if (!match) return null;
+  const filename = match[1];
+  if (!filename || filename.includes("..")) return null;
+  return filename;
+}
+function collectReferencedUploadFilenames(settings, products) {
+  const used = /* @__PURE__ */ new Set();
+  const add = (url) => {
+    const name = extractUploadFilename(url);
+    if (name) used.add(name);
+  };
+  for (const slide of settings.heroSlides || []) {
+    add(slide.image);
+    add(slide.videoUrl);
+  }
+  for (const cat of settings.categoryStripItems || []) {
+    add(cat.image);
+  }
+  for (const val of Object.values(settings.sectionImages || {})) {
+    add(val);
+  }
+  for (const prod of products || []) {
+    add(prod.image);
+    for (const g of prod.galleryImages || []) {
+      add(g);
+    }
+  }
+  return used;
 }
 function sanitizeHttpUrl(url, fallback = "https://api.supplier-bridge.io/v1/sync") {
   if (!url || typeof url !== "string") return fallback;
@@ -2221,8 +2522,12 @@ function sanitizeSizeChart(raw) {
       length: cleanField(obj.length),
       shoulder: cleanField(obj.shoulder),
       waist: cleanField(obj.waist),
+      hip: cleanField(obj.hip),
       sleeve: cleanField(obj.sleeve),
-      footLength: cleanField(obj.footLength)
+      footLength: cleanField(obj.footLength),
+      shirtCut: cleanField(obj.shirtCut),
+      trouserCut: cleanField(obj.trouserCut),
+      dupattaCut: cleanField(obj.dupattaCut)
     });
   }
   return cleaned;
@@ -2325,7 +2630,7 @@ function createApiApp() {
   const jsonParser = express.json({ limit: "140mb" });
   const urlencodedParser = express.urlencoded({ extended: true, limit: "140mb" });
   const rawBinaryParser = express.raw({
-    type: ["application/octet-stream", "image/*"],
+    type: ["application/octet-stream", "image/*", "video/*"],
     limit: "105mb"
   });
   const MAX_LOGIN_ATTEMPTS = 5;
@@ -2348,7 +2653,7 @@ function createApiApp() {
     const descriptor = Object.getOwnPropertyDescriptor(req, "body");
     const hasReadOnlyBodyGetter = Boolean(descriptor && descriptor.get && !descriptor.set);
     const contentType = String(req.headers["content-type"] || "").toLowerCase();
-    const isBinaryUpload = contentType.startsWith("application/octet-stream") || contentType.startsWith("image/");
+    const isBinaryUpload = contentType.startsWith("application/octet-stream") || contentType.startsWith("image/") || contentType.startsWith("video/");
     if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
       req._body = true;
       next();
@@ -2410,7 +2715,7 @@ function createApiApp() {
   });
   app.use((req, res, next) => {
     const contentType = String(req.headers["content-type"] || "").toLowerCase();
-    if (req._body || contentType.startsWith("application/octet-stream") || contentType.startsWith("image/")) {
+    if (req._body || contentType.startsWith("application/octet-stream") || contentType.startsWith("image/") || contentType.startsWith("video/")) {
       next();
       return;
     }
@@ -2418,7 +2723,7 @@ function createApiApp() {
   });
   app.use((req, res, next) => {
     const contentType = String(req.headers["content-type"] || "").toLowerCase();
-    if (req._body || contentType.startsWith("application/octet-stream") || contentType.startsWith("image/")) {
+    if (req._body || contentType.startsWith("application/octet-stream") || contentType.startsWith("image/") || contentType.startsWith("video/")) {
       next();
       return;
     }
@@ -2437,7 +2742,7 @@ function createApiApp() {
       res.status(400).json({ error: "Invalid image path." });
       return;
     }
-    const meta = resolveImageMeta(rawName);
+    const meta = resolveMediaMeta(rawName);
     const contentType = meta?.contentType || "application/octet-stream";
     res.setHeader("Content-Type", contentType);
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
@@ -2470,11 +2775,58 @@ function createApiApp() {
   app.use("/uploads", express.static(uploadDir));
   const resolveStorageMode = () => hasCloudKvConfigured() ? "cloud_kv" : isEphemeral ? "ephemeral" : "persistent";
   const resolveUploadedAssetUrl = (outName, contentType, buf, ext) => {
-    if (isEphemeral && !hasCloudKvConfigured() && buf.byteLength <= 450 * 1024 && ext !== "svg") {
+    if (!contentType.startsWith("video/") && buf.byteLength <= 520 * 1024 && ext !== "svg") {
       return `data:${contentType};base64,${buf.toString("base64")}`;
     }
     return `/uploads/${outName}`;
   };
+  const cleanupReplacedUploadsAsync = async (previousUrls, settings, products) => {
+    const stillUsed = collectReferencedUploadFilenames(settings, products);
+    const candidates = /* @__PURE__ */ new Set();
+    for (const url of previousUrls) {
+      const name = extractUploadFilename(url);
+      if (name && !stillUsed.has(name)) {
+        candidates.add(name);
+      }
+    }
+    if (candidates.size === 0) return;
+    await Promise.all(Array.from(candidates).map((name) => deleteUploadedAssetAsync(name)));
+  };
+  const resolveRequestOrigin = (req) => {
+    const envOrigin = (process.env.APP_URL || "").trim().replace(/\/+$/, "");
+    if (envOrigin) return envOrigin;
+    const rawProto = String(req.headers["x-forwarded-proto"] || req.protocol || "https").split(",")[0].trim();
+    const rawHost = String(req.headers["x-forwarded-host"] || req.headers.host || "avor.pk").split(",")[0].trim();
+    const safeProto = rawProto === "http" || rawProto === "https" ? rawProto : "https";
+    const safeHost = /^[a-zA-Z0-9.:-]+$/.test(rawHost) ? rawHost : "avor.pk";
+    return `${safeProto}://${safeHost}`;
+  };
+  app.get("/robots.txt", (req, res) => {
+    const origin = resolveRequestOrigin(req);
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    res.send(buildRobotsTxt(origin));
+  });
+  app.get(
+    "/sitemap.xml",
+    asyncHandler(async (req, res) => {
+      const origin = resolveRequestOrigin(req);
+      const data = await readStoreDataAsync();
+      res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=1800");
+      res.send(buildSitemapXml(origin, data.products));
+    })
+  );
+  app.get(
+    "/llms.txt",
+    asyncHandler(async (req, res) => {
+      const origin = resolveRequestOrigin(req);
+      const data = await readStoreDataAsync();
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=1800");
+      res.send(buildLlmsTxt(origin, data.settings, data.products));
+    })
+  );
   app.get(
     "/api/store",
     asyncHandler(async (_req, res) => {
@@ -2685,10 +3037,10 @@ function createApiApp() {
         res.status(413).json({ error: "Image must be 100 MB or smaller." });
         return;
       }
-      const meta = resolveImageMeta(filename, mimeType);
+      const meta = resolveMediaMeta(filename, mimeType);
       if (!meta) {
         res.status(400).json({
-          error: "Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC)."
+          error: "Unsupported file type. Please choose an image (PNG, JPG, WEBP, AVIF, GIF, SVG) or video (MP4, WEBM, MOV, M4V, OGG)."
         });
         return;
       }
@@ -2779,7 +3131,7 @@ function createApiApp() {
       }
       fs2.renameSync(session.stagingPath, resolved);
       const completedBuf = fs2.readFileSync(resolved);
-      const completedMeta = resolveImageMeta(session.outName, session.contentType);
+      const completedMeta = resolveMediaMeta(session.outName, session.contentType);
       await saveUploadedAssetAsync(
         session.outName,
         resolved,
@@ -2825,10 +3177,10 @@ function createApiApp() {
           headerFilename = rawHeaderName;
         }
         const headerMime = String(req.headers["x-mime-type"] || req.headers["content-type"] || "");
-        const meta2 = resolveImageMeta(headerFilename, headerMime);
+        const meta2 = resolveMediaMeta(headerFilename, headerMime);
         if (!meta2) {
           res.status(400).json({
-            error: "Unsupported file type. Please choose an image file (PNG, JPG, WEBP, AVIF, GIF, SVG, BMP, ICO, TIFF, or HEIC)."
+            error: "Unsupported file type. Please choose an image (PNG, JPG, WEBP, AVIF, GIF, SVG) or video (MP4, WEBM, MOV, M4V, OGG)."
           });
           return;
         }
@@ -2894,6 +3246,11 @@ function createApiApp() {
     asyncHandler(async (req, res) => {
       const data = await readStoreDataAsync();
       const incoming = readBodyObject(req);
+      const previousSettingsMediaUrls = [
+        ...data.settings.heroSlides.flatMap((s) => [s.image, s.videoUrl]),
+        ...data.settings.categoryStripItems.map((c) => c.image),
+        ...Object.values(data.settings.sectionImages || {})
+      ];
       let sanitizedSlides = data.settings.heroSlides;
       if (Array.isArray(incoming.heroSlides) && incoming.heroSlides.length > 0) {
         const nextSlides = [];
@@ -2907,9 +3264,18 @@ function createApiApp() {
             });
             return;
           }
+          const rawVideo = typeof slide.videoUrl === "string" ? slide.videoUrl.trim() : "";
+          const cleanVideo = rawVideo ? sanitizeVideoUrl(rawVideo) : void 0;
+          if (rawVideo && !cleanVideo) {
+            res.status(400).json({
+              error: `Invalid video URL for Hero Slide #${i + 1}. Please upload an MP4/WEBM/MOV video or paste a valid https:// URL.`
+            });
+            return;
+          }
           nextSlides.push({
             ...slide,
-            image: cleanImg || data.settings.heroSlides[i]?.image || "/src/assets/images/hero_womens_couture_1797526561879.jpg"
+            image: cleanImg || data.settings.heroSlides[i]?.image || "/src/assets/images/hero_womens_couture_1797526561879.jpg",
+            videoUrl: cleanVideo || void 0
           });
         }
         sanitizedSlides = nextSlides;
@@ -2950,17 +3316,37 @@ function createApiApp() {
           }
         }
       }
+      const existingBank = data.settings.bankAccount || {
+        enabled: true,
+        bankName: "",
+        accountTitle: "AVOR Women's Fashion",
+        accountNumber: "",
+        iban: "",
+        instructions: ""
+      };
+      const incomingBank = incoming.bankAccount;
+      const mergedBankAccount = incomingBank && typeof incomingBank === "object" ? {
+        enabled: typeof incomingBank.enabled === "boolean" ? incomingBank.enabled : existingBank.enabled,
+        bankName: typeof incomingBank.bankName === "string" ? incomingBank.bankName.trim().slice(0, 80) : existingBank.bankName,
+        accountTitle: typeof incomingBank.accountTitle === "string" ? incomingBank.accountTitle.trim().slice(0, 100) : existingBank.accountTitle,
+        accountNumber: typeof incomingBank.accountNumber === "string" ? incomingBank.accountNumber.trim().slice(0, 60) : existingBank.accountNumber,
+        iban: typeof incomingBank.iban === "string" ? incomingBank.iban.trim().toUpperCase().slice(0, 64) : existingBank.iban,
+        instructions: typeof incomingBank.instructions === "string" ? incomingBank.instructions.trim().slice(0, 320) : existingBank.instructions
+      } : existingBank;
       data.settings = {
         ...data.settings,
         ...incoming,
+        bankAccount: mergedBankAccount,
         sectionImages: mergedSectionImages,
         categoryStripItems: sanitizedCategories,
         promoBanner: incoming.promoBanner ? { ...data.settings.promoBanner, ...incoming.promoBanner } : data.settings.promoBanner,
         sectionTitles: incoming.sectionTitles ? { ...data.settings.sectionTitles, ...incoming.sectionTitles } : data.settings.sectionTitles,
         sectionVisibility: incoming.sectionVisibility ? { ...data.settings.sectionVisibility, ...incoming.sectionVisibility } : data.settings.sectionVisibility,
-        heroSlides: sanitizedSlides
+        heroSlides: sanitizedSlides,
+        settingsUpdatedAt: (/* @__PURE__ */ new Date()).toISOString()
       };
       await writeStoreDataAsync(data);
+      await cleanupReplacedUploadsAsync(previousSettingsMediaUrls, data.settings, data.products);
       res.json(data.settings);
     })
   );
@@ -3344,8 +3730,13 @@ function createApiApp() {
         costPrice: patch.costPrice !== void 0 ? Number(patch.costPrice) : current.costPrice,
         compareAtPrice: patch.compareAtPrice !== void 0 ? patch.compareAtPrice && Number(patch.compareAtPrice) > 0 ? Number(patch.compareAtPrice) : void 0 : current.compareAtPrice
       };
+      const previousProductMediaUrls = [
+        current.image,
+        ...current.galleryImages || []
+      ];
       data.products[index] = updated;
       await writeStoreDataAsync(data);
+      await cleanupReplacedUploadsAsync(previousProductMediaUrls, data.settings, data.products);
       res.json(updated);
     })
   );
@@ -3354,13 +3745,18 @@ function createApiApp() {
     requireOwnerAuth,
     asyncHandler(async (req, res) => {
       const data = await readStoreDataAsync();
-      const exists = data.products.some((p) => p.id === req.params.id);
-      if (!exists) {
+      const target = data.products.find((p) => p.id === req.params.id);
+      if (!target) {
         res.status(404).json({ error: "Product not found." });
         return;
       }
+      const previousProductMediaUrls = [
+        target.image,
+        ...target.galleryImages || []
+      ];
       data.products = data.products.filter((p) => p.id !== req.params.id);
       await writeStoreDataAsync(data);
+      await cleanupReplacedUploadsAsync(previousProductMediaUrls, data.settings, data.products);
       res.json({ deleted: true, id: req.params.id });
     })
   );
@@ -3566,7 +3962,7 @@ function createApiApp() {
     "/api/orders",
     asyncHandler(async (req, res) => {
       const data = await readStoreDataAsync();
-      const { customer, items, promoCode, paymentMethod } = readBodyObject(req);
+      const { customer, items, promoCode, paymentMethod, paymentReference } = readBodyObject(req);
       if (!Array.isArray(items) || items.length === 0) {
         res.status(400).json({ error: "Your shopping bag is empty." });
         return;
@@ -3625,6 +4021,15 @@ function createApiApp() {
         return m ? Math.max(max, Number(m[1])) : max;
       }, 1042);
       const nextOrderNumber = isEphemeral && !hasCloudKvConfigured() ? `AVR-${String(Date.now()).slice(-4)}${crypto.randomInt(10, 99)}` : `AVR-${existingMaxNum + 1}`;
+      if (paymentMethod === "card" || paymentMethod === "wallet") {
+        res.status(400).json({
+          error: "Card and wallet payments are disabled. Please select Cash on Delivery (COD) or Direct Bank Transfer (IBAN / Raast)."
+        });
+        return;
+      }
+      const allowedMethod = paymentMethod === "bank_transfer" ? "bank_transfer" : "cod";
+      const derivedPaymentStatus = allowedMethod === "bank_transfer" ? "pending_transfer" : "pending_cod";
+      const cleanRef = typeof paymentReference === "string" && paymentReference.trim() ? paymentReference.trim().slice(0, 80) : void 0;
       const newOrder = {
         id: `ord_${Date.now()}_${crypto.randomInt(100, 999)}`,
         orderNumber: nextOrderNumber,
@@ -3638,8 +4043,9 @@ function createApiApp() {
         total: totals.total,
         totalCost: totals.totalCost,
         grossProfit: totals.grossProfit,
-        paymentMethod: paymentMethod || "cod",
-        paymentStatus: paymentMethod === "cod" ? "pending_cod" : "paid",
+        paymentMethod: allowedMethod,
+        paymentStatus: derivedPaymentStatus,
+        paymentReference: cleanRef,
         fulfillmentStatus: hasDropshippedItem ? "sent_to_dropshipper" : "processing"
       };
       for (const item of authoritativeItems) {
@@ -3684,7 +4090,9 @@ function createApiApp() {
       }
       const { fulfillmentStatus, paymentStatus } = readBodyObject(req);
       if (fulfillmentStatus) order.fulfillmentStatus = fulfillmentStatus;
-      if (paymentStatus) order.paymentStatus = paymentStatus;
+      if (paymentStatus === "paid" || paymentStatus === "pending_cod" || paymentStatus === "pending_transfer") {
+        order.paymentStatus = paymentStatus;
+      }
       await writeStoreDataAsync(data);
       res.json(order);
     })

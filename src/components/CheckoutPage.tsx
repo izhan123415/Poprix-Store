@@ -15,7 +15,6 @@ import {
   Printer,
   ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Truck,
 } from 'lucide-react';
 import gsap from 'gsap';
@@ -240,7 +239,7 @@ export function CheckoutPage({
     return (
       <div className="bg-[#F9F7F3] min-h-screen py-14 text-[#3A2C26]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#F9F7F3]/95 backdrop-blur-2xl border border-[#D7C2A8]/50 p-8 sm:p-12 shadow-[0_28px_72px_rgba(58,44,38,0.09)]">
+          <div className="bg-white p-8 sm:p-12 shadow-[0_24px_60px_rgba(58,44,38,0.06)]">
             <div className="flex items-start gap-4 pb-6 mb-5">
               <CheckCircle2 className="w-8 h-8 text-[#8B6F63] shrink-0 mt-0.5" />
               <div>
@@ -275,7 +274,7 @@ export function CheckoutPage({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 mb-6 bg-[#EFE7DA]/75 border border-[#D7C2A8]/45 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 p-5 mb-6 bg-[#EFE7DA]/65 text-xs">
               <div>
                 <p className="font-semibold text-[#3A2C26] mb-1.5">Shipping Destination</p>
                 <p className="text-[#3A2C26]/70">{confirmedOrder.customer.fullName}</p>
@@ -332,7 +331,7 @@ export function CheckoutPage({
             {confirmedOrder.paymentMethod === 'bank_transfer' &&
               settings.bankAccount &&
               isBankTransferConfigured(settings) && (
-                <div className="p-5 mb-6 bg-white border border-[#8B6F63]/40 text-xs space-y-2">
+                <div className="p-5 mb-6 bg-[#F9F7F3] text-xs space-y-2">
                   <div className="flex items-center gap-2 text-[#8B6F63] font-semibold uppercase tracking-[0.14em] text-[11px]">
                     <Landmark className="w-3.5 h-3.5" />
                     <span>AVOR Official Bank Transfer Details</span>
@@ -402,7 +401,7 @@ export function CheckoutPage({
               ))}
             </div>
 
-            <div className="bg-[#EFE7DA]/75 border border-[#D7C2A8]/45 p-5 space-y-2 text-sm mb-8">
+            <div className="bg-[#EFE7DA]/65 p-5 space-y-2 text-sm mb-8">
               <div className="flex justify-between text-[#3A2C26]/65">
                 <span>Subtotal</span>
                 <span className="tabular-nums text-[#3A2C26]">
@@ -434,7 +433,7 @@ export function CheckoutPage({
                       )}
                 </span>
               </div>
-              <div className="flex justify-between text-base font-semibold text-[#3A2C26] pt-2.5 border-t border-[#D7C2A8]/50">
+              <div className="flex justify-between text-base font-semibold text-[#3A2C26] pt-2.5">
                 <span>Total</span>
                 <span className="tabular-nums">
                   {formatDisplayPrice(confirmedOrder.total, settings.currencyCode, countryCode)}
@@ -560,11 +559,8 @@ export function CheckoutPage({
             onClick={() => handleApplyPromo(settings.promoCode)}
             className="w-full py-2 px-3 bg-[#EFE7DA] hover:bg-[#8B6F63] text-[#8B6F63] hover:text-[#F9F7F3] text-[11px] font-semibold flex items-center justify-between transition-colors cursor-pointer"
           >
-            <span className="inline-flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>
-                Tap to claim {settings.promoDiscountPercent}% off ({settings.promoCode})
-              </span>
+            <span>
+              Use {settings.promoCode} for {settings.promoDiscountPercent}% off
             </span>
             <span className="uppercase tracking-wider text-[10px]">Apply</span>
           </button>
@@ -586,7 +582,7 @@ export function CheckoutPage({
       </div>
 
       {/* Totals Breakdown */}
-      <div className="space-y-2 text-xs bg-[#EFE7DA]/75 border border-[#D7C2A8]/45 p-5">
+      <div className="space-y-2 text-xs bg-[#EFE7DA]/60 p-5">
         <div className="flex justify-between text-[#3A2C26]/70">
           <span>
             Subtotal · {totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}
@@ -611,7 +607,7 @@ export function CheckoutPage({
               : formatDisplayPrice(totals.shippingFee, settings.currencyCode, countryCode)}
           </span>
         </div>
-        <div className="flex items-baseline justify-between pt-3 border-t border-[#D7C2A8]/50 text-[#3A2C26]">
+        <div className="flex items-baseline justify-between pt-3 text-[#3A2C26]">
           <span className="text-sm font-semibold">Total</span>
           <div className="text-right tabular-nums">
             <span className="text-[10px] uppercase tracking-wider text-[#3A2C26]/55 mr-1.5">
@@ -629,7 +625,7 @@ export function CheckoutPage({
   return (
     <div ref={containerRef} className="bg-[#F9F7F3] min-h-screen text-[#3A2C26]">
       {/* Focused Distraction-Free Top Bar */}
-      <div className="bg-[#F9F7F3]/92 backdrop-blur-2xl border-b border-[#D7C2A8]/45 shadow-[0_8px_28px_rgba(58,44,38,0.04)] sticky top-0 z-30">
+      <div className="bg-[#F9F7F3]/95 backdrop-blur-2xl sticky top-0 z-30">
         <div className="w-full px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-4">
           <button
             type="button"
@@ -689,7 +685,7 @@ export function CheckoutPage({
           {/* Left Compact Form Column */}
           <form onSubmit={handleSubmit} noValidate className="checkout-animate lg:col-span-7 space-y-6">
             {/* Quick Payment Method Selector Bar */}
-            <div className="bg-[#EFE7DA]/65 backdrop-blur-xl border border-[#D7C2A8]/50 p-4 sm:p-5 shadow-[0_14px_38px_rgba(58,44,38,0.05)] space-y-2.5">
+            <div className="bg-[#EFE7DA]/60 p-4 sm:p-5 space-y-2.5">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-semibold uppercase tracking-[0.16em] text-[#3A2C26]/65">
                   Express Method
@@ -866,7 +862,7 @@ export function CheckoutPage({
                   <label
                     className={`flex items-start gap-3 p-3.5 cursor-pointer transition-all ${
                       paymentMethod === 'cod'
-                        ? 'bg-[#EFE7DA] border border-[#8B6F63]/40 shadow-[0_10px_28px_rgba(58,44,38,0.06)]'
+                        ? 'bg-[#EFE7DA]'
                         : 'bg-[#EFE7DA]/45 hover:bg-[#EFE7DA]/80'
                     }`}
                   >
@@ -898,7 +894,7 @@ export function CheckoutPage({
                   <label
                     className={`flex items-start gap-3 p-3.5 cursor-pointer transition-all ${
                       paymentMethod === 'bank_transfer'
-                        ? 'bg-[#EFE7DA] border border-[#8B6F63]/40 shadow-[0_10px_28px_rgba(58,44,38,0.06)]'
+                        ? 'bg-[#EFE7DA]'
                         : 'bg-[#EFE7DA]/45 hover:bg-[#EFE7DA]/80'
                     }`}
                   >
@@ -918,7 +914,7 @@ export function CheckoutPage({
                         <Landmark className="w-4 h-4 text-[#8B6F63] shrink-0" />
                       </div>
                       {paymentMethod === 'bank_transfer' && (
-                        <div className="mt-3 p-4 bg-white border border-[#D7C2A8] space-y-3 text-xs">
+                        <div className="mt-3 p-4 bg-white space-y-3 text-xs">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             {settings.bankAccount.bankName && (
                               <div>
@@ -943,7 +939,7 @@ export function CheckoutPage({
                           </div>
 
                           {settings.bankAccount.accountNumber && (
-                            <div className="flex items-center justify-between gap-2 bg-[#F9F7F3] px-3 py-2 border border-[#D7C2A8]/60">
+                            <div className="flex items-center justify-between gap-2 bg-[#F9F7F3] px-3 py-2">
                               <div className="min-w-0">
                                 <span className="text-[10px] uppercase tracking-wider text-[#3A2C26]/55 block">
                                   Account Number
@@ -974,7 +970,7 @@ export function CheckoutPage({
                           )}
 
                           {settings.bankAccount.iban && (
-                            <div className="flex items-center justify-between gap-2 bg-[#F9F7F3] px-3 py-2 border border-[#D7C2A8]/60">
+                            <div className="flex items-center justify-between gap-2 bg-[#F9F7F3] px-3 py-2">
                               <div className="min-w-0">
                                 <span className="text-[10px] uppercase tracking-wider text-[#3A2C26]/55 block">
                                   IBAN (For IBFT / Raast)
@@ -1020,7 +1016,7 @@ export function CheckoutPage({
                               value={paymentReference}
                               onChange={(e) => setPaymentReference(e.target.value)}
                               placeholder="e.g. RAAST-948201 or IBFT Slip Reference"
-                              className="w-full px-3.5 py-2 text-xs bg-[#F9F7F3] text-[#3A2C26] placeholder:text-[#3A2C26]/45 border border-[#D7C2A8]/60 focus:outline-none focus:bg-white focus:shadow-[0_0_0_2px_#8B6F63]"
+                              className="w-full px-3.5 py-2 text-xs bg-[#F9F7F3] text-[#3A2C26] placeholder:text-[#3A2C26]/45 focus:outline-none focus:bg-white focus:shadow-[0_0_0_2px_#8B6F63]"
                             />
                           </div>
                         </div>
@@ -1088,9 +1084,9 @@ export function CheckoutPage({
           </form>
 
           {/* Right Sticky Frosted Liquid-Glass Summary Column */}
-          <aside className="checkout-animate hidden lg:block lg:col-span-5 bg-[#F9F7F3]/92 backdrop-blur-2xl border border-[#D7C2A8]/55 p-7 xl:p-8 lg:sticky lg:top-20 shadow-[0_28px_72px_rgba(58,44,38,0.08)]">
+          <aside className="checkout-animate hidden lg:block lg:col-span-5 bg-white p-7 xl:p-8 lg:sticky lg:top-20 shadow-[0_18px_50px_rgba(58,44,38,0.05)]">
             <h2
-              className="text-base font-medium text-[#3A2C26] pb-4 mb-4 border-b border-[#D7C2A8]/45"
+              className="text-base font-medium text-[#3A2C26] pb-4 mb-2"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Order Summary ({totals.itemCount})
